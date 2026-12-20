@@ -1,0 +1,682 @@
+/* Sill site take on page sections. The shared layout is Sill's
+   components/sections.css; these rules give it the site kit's look: soft
+   white cards on cream with no borders, ink buttons, a violet accent, the
+   comparison table with Sill's violet column, and the install command on ink.
+   Scoped to this theme, since a build bundles every theme's CSS. */
+:where(html[data-theme="sill-site"]) {
+  /* Rhythm: 64-128 px between sections, none before the first. */
+  .cms-section {
+    --cms-section-pad: 0px;
+    margin-block: var(--sill-section-gap) 0;
+  }
+
+  .sill-page > .cms-section:first-of-type,
+  .sill-cta-card > .cms-section {
+    margin-block-start: 0;
+  }
+
+  .cms-section-space-none { --cms-section-pad: 0px; }
+  .cms-section-space-small { --cms-section-pad: var(--space-5); }
+  .cms-section-space-medium { --cms-section-pad: var(--space-7); }
+  .cms-section-space-large { --cms-section-pad: clamp(48px, 7vw, 96px); }
+
+  .cms-section-bg-default.cms-section-space-medium,
+  .cms-section-bg-default.cms-section-space-small {
+    --cms-section-pad: 0px;
+  }
+
+  .cms-section-bg-muted { --cms-section-bg: var(--sill-sand); }
+  .cms-section-bg-dark { --cms-section-bg: var(--sill-ink); color: var(--sill-on-dark); }
+
+  .cms-section:is(.cms-section-bg-muted, .cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) {
+    padding-inline: clamp(24px, 5vw, 64px);
+    border-radius: var(--radius-3);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-cta-accent) {
+    background-image: var(--sill-grid);
+    background-size: 72px 72px;
+    background-position: center top;
+  }
+
+  .cms-section-width-full:is(.cms-section-bg-muted, .cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) {
+    border-radius: 0;
+  }
+
+  /* Section headings: medium weight, tight, large (Main: 36-56 px). */
+  .cms-section h2 {
+    max-inline-size: 22ch;
+    margin-block: 0 var(--space-5);
+    font-size: clamp(2.25rem, 1.4rem + 2.6vw, 3.5rem);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+
+  .cms-section > .cms-section-inner > p:not(.cms-section-actions) {
+    max-inline-size: 62ch;
+    color: var(--sill-ink-2);
+    font-size: clamp(17px, 0.95rem + 0.4vw, 19px);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) > .cms-section-inner > p:not(.cms-section-actions) {
+    color: inherit;
+  }
+
+  /* Focus: violet on light grounds, white on violet and ink. A link-styled
+     button's own text colour would vanish against the page. */
+  .cms-section :is(a, summary, button):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) :is(a, summary, button):focus-visible,
+  .cms-section .cms-install-box :is(a, button):focus-visible,
+  .cms-comparison-highlight :is(a, button):focus-visible {
+    outline-color: #fff;
+  }
+
+  /* Buttons: the first is ink (main action), the rest are white ghosts. */
+  .cms-section-actions {
+    gap: 10px;
+    max-inline-size: none;
+    margin-block: var(--space-5) 0;
+  }
+
+  /* Restated here at section strength so the order in which a build bundles
+     Sill's and this theme's stylesheets cannot change the look. */
+  .cms-section .cms-button {
+    min-block-size: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: var(--sill-ink);
+    color: #fff;
+    font: 600 0.9375rem/1.1 var(--font-body);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(36 28 74 / 0.24);
+  }
+
+  .cms-section .cms-button-secondary {
+    background: #fff;
+    color: var(--sill-ink);
+    box-shadow: inset 0 0 0 1px var(--sill-hairline);
+  }
+
+  .cms-section .cms-button-secondary:hover {
+    color: var(--sill-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cms-section .cms-button:not(.cms-button-secondary):hover {
+      background: #362b66;
+    }
+
+    .cms-section .cms-button-secondary:hover {
+      background: var(--sill-lavender);
+    }
+  }
+
+  /* On violet and ink: white button with ink text, then a white outline. */
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) .cms-button:not(.cms-button-secondary) {
+    border: 0;
+    background: #fff;
+    color: var(--sill-ink);
+    box-shadow: 0 1px 2px rgb(36 28 74 / 0.12);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) .cms-button-secondary {
+    background: transparent;
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) .cms-button:not(.cms-button-secondary):hover {
+      background: #e2d9ff;
+    }
+
+    .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) .cms-button-secondary:hover {
+      background: rgb(255 255 255 / 0.08);
+    }
+  }
+
+  /* Hero: display type (40-84 px, bold, tight) and a lead in Ink 2. */
+  .cms-section-hero h2 {
+    max-inline-size: 18ch;
+    font-size: clamp(2.5rem, 1.5rem + 4.4vw, 5.25rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .cms-hero-subheading {
+    max-inline-size: 60ch;
+    color: var(--sill-ink-2);
+    font-size: clamp(17px, 0.95rem + 0.4vw, 20px);
+    line-height: 1.6;
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-hero-subheading {
+    color: inherit;
+  }
+
+  .cms-hero-align-center :is(h2, .cms-hero-subheading) {
+    margin-inline: auto;
+  }
+
+  .cms-hero-align-right :is(h2, .cms-hero-subheading) {
+    margin-inline-start: auto;
+  }
+
+  .cms-hero-media :is(img, .cms-image) {
+    border-radius: var(--radius-3);
+    box-shadow: 0 40px 80px -30px rgb(28 21 56 / 0.45);
+  }
+
+  /* Home: the opening hero is the violet band with its 72 px grid, painted
+     full width under the violet header (layout.css).
+     White on violet is 6.0:1; the lavender lead is 5.3:1. */
+  .sill-home-hero > .cms-section-hero:first-of-type {
+    position: relative;
+    isolation: isolate;
+    margin-block: 0;
+    padding: clamp(48px, 7vw, 96px) 0 clamp(72px, 9vw, 128px);
+    border-radius: 0;
+    border-image: none;
+    background: none;
+    color: #fff;
+    text-align: center;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: 0;
+      inset-inline: calc(50% - 50vw);
+      background-color: var(--sill-violet);
+      background-image: var(--sill-grid);
+      background-size: 72px 72px;
+      /* The header is 64 px tall on one line; this keeps the grid unbroken. */
+      background-position: center -64px;
+    }
+
+    h2 {
+      max-inline-size: 980px;
+      margin-inline: auto;
+      color: #fff;
+      font-size: clamp(48px, 8vw, 108px);
+      font-weight: 500;
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+    }
+
+    .cms-hero-subheading {
+      margin-inline: auto;
+      color: var(--sill-on-dark);
+      font-size: clamp(17px, 1.5vw, 19px);
+    }
+
+    .cms-section-actions {
+      justify-content: center;
+    }
+
+    .cms-button:not(.cms-button-secondary) {
+      min-block-size: 54px;
+      padding-inline: 28px;
+      border: 0;
+      border-radius: 11px;
+      background: #fff;
+      color: var(--sill-ink);
+      font-size: 1.0625rem;
+      box-shadow: 0 1px 2px rgb(36 28 74 / 0.12);
+    }
+
+    .cms-button-secondary {
+      min-block-size: 54px;
+      padding-inline: 24px;
+      border-radius: 11px;
+      background: transparent;
+      color: #fff;
+      font-size: 1.0625rem;
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
+    }
+
+    :is(a, button):focus-visible {
+      outline-color: #fff;
+    }
+
+    &.cms-hero-has-image {
+      text-align: start;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sill-home-hero > .cms-section-hero:first-of-type .cms-button:not(.cms-button-secondary):hover {
+      background: #e2d9ff;
+    }
+
+    .sill-home-hero > .cms-section-hero:first-of-type .cms-button-secondary:hover {
+      background: rgb(255 255 255 / 0.08);
+    }
+  }
+
+  /* Columns */
+  .cms-columns {
+    gap: clamp(24px, 4vw, 48px);
+  }
+
+  .cms-column {
+    color: var(--sill-ink-2);
+  }
+
+  .cms-column :is(h3, h4) {
+    margin-block-start: 0;
+    color: var(--color-text);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) .cms-column {
+    color: inherit;
+  }
+
+  /* Cards: white, 14 px corners, a hairline and a soft drop, no border. A
+     card with a link is one big target and lifts 2 px on hover. */
+  /* auto-fit, so two or three cards share the row instead of leaving a gap. */
+  .cms-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 16px;
+  }
+
+  .cms-card {
+    position: relative;
+    gap: 8px;
+    padding: 24px;
+    border: 0;
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+    box-shadow: var(--sill-shadow-card);
+    transition: translate 200ms var(--sill-ease-out), box-shadow 200ms var(--sill-ease-out);
+  }
+
+  .cms-card h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .cms-card h3 a {
+    text-decoration: none;
+  }
+
+  .cms-card h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .cms-card h3 a:focus-visible {
+    outline: none;
+  }
+
+  .cms-card:has(h3 a:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .cms-card p {
+    color: var(--sill-ink-2);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .cms-card :is(.cms-card-image, .cms-image) {
+    border-radius: var(--radius-1);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .cms-card:has(h3 a):hover {
+      translate: 0 -2px;
+      box-shadow: var(--sill-shadow-lift);
+    }
+  }
+
+  /* Dark tiles: cards on ink turn into ink-tint panels (white 11:1, lilac 9:1). */
+  .cms-section-bg-dark .cms-card {
+    background: #352b66;
+    color: #fff;
+    box-shadow: none;
+  }
+
+  .cms-section-bg-dark .cms-card :is(h3, h3 a) {
+    color: #fff;
+  }
+
+  .cms-section-bg-dark .cms-card p {
+    color: #e4defa;
+  }
+
+  .cms-section:is(.cms-section-bg-dark, .cms-section-bg-accent) .cms-card:has(h3 a:focus-visible) {
+    outline-color: #fff;
+  }
+
+  /* Call to action: a white card, 20 px corners, copy on the left. */
+  .cms-section-cta {
+    padding: clamp(32px, 5vw, 64px);
+    border-radius: var(--radius-3);
+    background: var(--color-surface);
+    box-shadow: 0 30px 60px -36px rgb(36 28 74 / 0.35);
+  }
+
+  .cms-section-cta .cms-section-inner {
+    text-align: start;
+  }
+
+  .cms-section-cta .cms-section-actions {
+    justify-content: flex-start;
+  }
+
+  .cms-section-cta h2 {
+    max-inline-size: 560px;
+  }
+
+  .cms-section-cta .cms-section-inner > p:not(.cms-section-actions) {
+    max-inline-size: 46ch;
+  }
+
+  .cms-section-cta.cms-section-bg-dark {
+    background: var(--sill-ink);
+  }
+
+  .cms-section-cta.cms-section-bg-muted {
+    background: var(--sill-sand);
+  }
+
+  /* Home: the last call to action shares a card with the cache board. */
+  .sill-cta-card {
+    display: flex;
+    flex-wrap: wrap;
+    margin-block-start: var(--sill-section-gap);
+    overflow: hidden;
+    border-radius: var(--radius-3);
+    background: var(--color-surface);
+    box-shadow: 0 30px 60px -36px rgb(36 28 74 / 0.35);
+  }
+
+  .sill-cta-card > .cms-section-cta {
+    display: flex;
+    flex: 1 1 420px;
+    flex-direction: column;
+    justify-content: center;
+    min-inline-size: 0;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .sill-cta-board {
+    display: flex;
+    flex: 1.15 1 460px;
+    align-items: center;
+    min-inline-size: 0;
+    padding: clamp(16px, 4vw, 48px);
+    background: var(--sill-lavender);
+  }
+
+  /* FAQ: native disclosure in a white card, a plus that turns to a minus. */
+  .cms-faq {
+    padding-inline: 24px;
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+    box-shadow: var(--sill-shadow-card);
+  }
+
+  .cms-faq details {
+    border-block-end: 1px solid var(--sill-hairline);
+  }
+
+  .cms-faq details:last-child {
+    border-block-end: 0;
+  }
+
+  .cms-faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-block-size: 44px;
+    padding-block: 18px;
+    color: var(--color-text);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    list-style: none;
+  }
+
+  .cms-faq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .cms-faq summary::after {
+    content: "+" / "";
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 999px;
+    background: var(--sill-lavender);
+    color: var(--color-accent);
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .cms-faq details[open] summary::after {
+    content: "\2212" / "";
+  }
+
+  .cms-faq-answer {
+    padding-block-end: 20px;
+    color: var(--sill-ink-2);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-faq {
+    color: var(--color-text);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-faq details {
+    border-color: var(--sill-hairline);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-faq summary {
+    color: var(--color-text);
+  }
+
+  /* The FAQ is a white card even inside a dark or accent section, so the
+     section's white ring would vanish on it: keep the violet one. */
+  .cms-section .cms-faq details :is(a, summary, button):focus-visible {
+    outline-color: var(--color-accent);
+  }
+
+  /* Quote: large medium-weight text, no rule. */
+  .cms-quote blockquote {
+    max-inline-size: 36ch;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  .cms-quote blockquote p {
+    max-inline-size: none;
+  }
+
+  .cms-quote figcaption {
+    font-size: 0.9375rem;
+  }
+
+  .cms-quote-role {
+    color: var(--color-muted);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-quote-role {
+    color: inherit;
+  }
+
+  /* Logos */
+  .cms-logos {
+    justify-content: flex-start;
+    gap: 24px 48px;
+  }
+
+  .cms-logos a {
+    border-radius: 6px;
+  }
+
+  /* Install command: ink box, Fragment Mono, a violet prompt (7.4:1) that is
+     drawn, not part of the command, so Copy and selection leave it out. */
+  .cms-install-label {
+    color: var(--color-text);
+    font-size: 0.9375rem;
+  }
+
+  .cms-section .cms-install-box,
+  .cms-section:is(.cms-section-bg-muted, .cms-section-bg-accent, .cms-section-bg-dark, .cms-cta-accent) .cms-install-box {
+    gap: 4px;
+    max-inline-size: 44rem;
+    min-block-size: 48px;
+    padding: 4px 4px 4px 16px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--sill-ink);
+    color: #ece8fb;
+  }
+
+  .cms-section-bg-dark .cms-install-box {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  }
+
+  .cms-section .cms-install-box pre {
+    min-block-size: 40px;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  .cms-section .cms-install-box pre::before {
+    content: "$\00a0" / "";
+    color: #b9a6ff;
+    user-select: none;
+  }
+
+  .cms-copy-button {
+    min-inline-size: 4.5rem;
+    min-block-size: 40px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #ece8fb;
+    font-size: 0.875rem;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cms-copy-button:hover {
+      background: rgb(255 255 255 / 0.08);
+    }
+  }
+
+  .cms-copy-button:focus-visible {
+    outline-color: #fff;
+  }
+
+  /* Comparison table: a white card that scrolls inside itself on small
+     screens. Sill's column is the violet one; heads are in Fragment Mono. */
+  .cms-comparison-scroll {
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+    box-shadow: var(--sill-shadow-card);
+    color: var(--color-text);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-comparison-scroll {
+    color: var(--color-text);
+  }
+
+  .cms-comparison-scroll:focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
+
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-comparison-scroll:focus-visible {
+    outline-color: #fff;
+  }
+
+  .cms-comparison :is(th, td),
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-comparison :is(th, td) {
+    padding: 16px 20px;
+    border-block-end: 1px solid var(--sill-hairline);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  .cms-comparison tbody tr:last-child :is(th, td) {
+    border-block-end: 0;
+  }
+
+  .cms-comparison thead th {
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  .cms-comparison tbody th {
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .cms-comparison td {
+    color: var(--sill-ink-2);
+    font-size: 0.9375rem;
+  }
+
+  .cms-comparison-note,
+  .cms-section:is(.cms-section-bg-accent, .cms-section-bg-dark) .cms-comparison-note {
+    margin-block-start: 2px;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+
+  .cms-comparison .cms-comparison-highlight,
+  .cms-comparison thead .cms-comparison-highlight {
+    border-block-start: 0;
+    border-block-end-color: rgb(255 255 255 / 0.18);
+    background: var(--sill-violet);
+    color: #fff;
+  }
+
+  .cms-comparison thead .cms-comparison-highlight {
+    color: #fff;
+  }
+
+  .cms-comparison-yes .cms-comparison-icon::before {
+    color: #15803d; /* 5.0:1 on white */
+  }
+
+  .cms-comparison-no .cms-comparison-icon::before {
+    color: var(--color-muted);
+  }
+
+  .cms-comparison-partial .cms-comparison-icon::before {
+    color: var(--sill-peach-ink);
+  }
+
+  .cms-comparison .cms-comparison-highlight .cms-comparison-icon::before {
+    color: #fff;
+  }
+}

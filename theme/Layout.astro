@@ -1,0 +1,128 @@
+---
+import type { Language, SiteSettings } from "../../lib/cms";
+import Analytics from "../../components/Analytics.astro";
+import LanguageSwitcher from "../../components/LanguageSwitcher.astro";
+import { feedPath } from "../../lib/feed";
+import MenuList from "../../components/MenuList.astro";
+import GlobalsFooter from "../../components/GlobalsFooter.astro";
+import { loadGlobals } from "../../lib/globals";
+import type { LanguageLink } from "../../lib/language-links";
+import { FOOTER_MENU, HEADER_MENU, loadMenu, navLinks, type NavLink } from "../../lib/menus";
+import { homePath } from "../../lib/paths";
+import { siteNameFor, verificationMeta } from "../../lib/site";
+import Logo from "./components/Logo.astro";
+import "./layout.css";
+
+interface Props {
+  lang: string;
+  langs: Language[];
+  settings: SiteSettings;
+  languageLinks?: LanguageLink[];
+}
+const { lang, langs, settings, languageLinks } = Astro.props;
+const dir = langs.find((l) => l.code === lang)?.direction ?? "ltr";
+const siteName = siteNameFor(settings, lang);
+const home = homePath(lang, langs);
+const links = languageLinks ?? langs.map((item) => ({
+  lang: item.code,
+  href: homePath(item.code, langs),
+  current: item.code === lang,
+}));
+const [headerMenu, footerMenu, globals] = await Promise.all([loadMenu(HEADER_MENU, lang), loadMenu(FOOTER_MENU, lang), loadGlobals(lang, Astro.locals)]);
+
+// The site kit allows one repository button in the bar: a header menu item
+// that points at a code host becomes that button, the rest are text links.
+const isRepo = (link: NavLink) => Boolean(link.href && /^https:\/\/(www\.)?github\.com\//.test(link.href));
+const headerLinks = navLinks(headerMenu, [{ label: "Home", href: home, newTab: false, children: [] }]);
+const textLinks = headerLinks.filter((link) => !isRepo(link));
+const repoLink = headerLinks.find(isRepo);
+const here = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isCurrent = (href?: string) => Boolean(href && (href.replace(/\/$/, "") || "/") === here);
+
+// Footer columns: each top-level footer menu item with children is a column
+// headed by its label; loose top-level links share one column at the end.
+const footerLinks = navLinks(footerMenu, []);
+const footerColumns = footerLinks.filter((link) => link.children.length > 0);
+const looseLinks = footerLinks.filter((link) => link.children.length === 0);
+---
+<!doctype html>
+<html lang={lang} dir={dir} data-theme="sill-site">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* The design has one scheme, light. This pins it; there is no toggle. */}
+    <meta name="color-scheme" content="light" />
+    <link rel="stylesheet" href="/theme/sill-site.css" />
+    <link rel="alternate" type="application/rss+xml" title={`${siteName} (${lang})`} href={feedPath(lang)} />
+    {verificationMeta(settings).map((meta) => <meta name={meta.name} content={meta.content} />)}
+    <Analytics settings={settings} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href={home}>
+          <Logo class="site-logo" label={siteName} />
+          <span class="status-pill">early access</span>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <ul class="site-nav-list">
+            {textLinks.map((link) => (
+              <li>
+                {link.href ? (
+                  <a
+                    href={link.href}
+                    aria-current={isCurrent(link.href) ? "page" : undefined}
+                    target={link.newTab ? "_blank" : undefined}
+                    rel={link.newTab ? "noopener noreferrer" : undefined}
+                  >{link.label}</a>
+                ) : (
+                  <span class="menu-heading" tabindex="0">{link.label}</span>
+                )}
+                {link.children.length > 0 && <MenuList links={link.children} />}
+              </li>
+            ))}
+          </ul>
+          {repoLink && (
+            <a class="sill-button sill-button-ghost sill-button-small site-nav-repo" href={repoLink.href}>
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
+              <span class="site-nav-repo-label">{repoLink.label}</span>
+            </a>
+          )}
+        </nav>
+        {langs.length > 1 && (
+          <div class="site-actions">
+            <LanguageSwitcher links={links} langs={langs} />
+          </div>
+        )}
+      </div>
+    </header>
+    <main id="content" tabindex="-1"><slot /></main>
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div class="site-footer-brand">
+          <a class="site-footer-logo" href={home}><Logo class="site-logo site-logo-small" label={siteName} /></a>
+          <GlobalsFooter globals={globals} />
+        </div>
+        {(footerColumns.length > 0 || looseLinks.length > 0) && (
+          <nav class="footer-nav" aria-label="Footer">
+            {footerColumns.map((column) => (
+              <div class="footer-column">
+                {column.href
+                  ? <a class="footer-heading" href={column.href}>{column.label}</a>
+                  : <p class="footer-heading">{column.label}</p>}
+                <MenuList links={column.children} />
+              </div>
+            ))}
+            {looseLinks.length > 0 && (
+              <div class="footer-column">
+                <MenuList links={looseLinks} />
+              </div>
+            )}
+          </nav>
+        )}
+      </div>
+    </footer>
+  </body>
+</html>

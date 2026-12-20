@@ -1,0 +1,37 @@
+---
+// The home page (slug "home"). Same sections as any page, with two parts of
+// the design that only the home page has: the opening hero is the violet band
+// the header sits on, and the last call to action shares its card with the
+// split-flap cache board.
+import type { Entry as CmsEntry, Language, SiteSettings } from "../../lib/cms";
+import PortableText from "../../components/PortableText.astro";
+import { isSection } from "../../lib/sections";
+import Board from "./components/Board.astro";
+import "./sections.css";
+
+interface Props {
+  entry: CmsEntry;
+  langs: Language[];
+  settings: SiteSettings;
+}
+const { entry } = Astro.props;
+const body = entry.body;
+const first = body[0];
+const opensWithHero = Boolean(first && isSection(first) && first._type === "sectionHero");
+const ctaIndex = body.findLastIndex((block) => isSection(block) && block._type === "sectionCta");
+const before = ctaIndex >= 0 ? body.slice(0, ctaIndex) : body;
+const cta = ctaIndex >= 0 ? body.slice(ctaIndex, ctaIndex + 1) : [];
+const after = ctaIndex >= 0 ? body.slice(ctaIndex + 1) : [];
+const warn = (type: string) => console.warn(`[cms] no renderer for block "${type}" on ${entry.slug}`);
+---
+<article class:list={["sill-page", "sill-page-sections", "sill-home", { "sill-home-hero": opensWithHero }]}>
+  <h1 class:list={[{ "visually-hidden": opensWithHero }, "sill-page-title"]}>{entry.title}</h1>
+  <PortableText blocks={before} onUnknown={warn} />
+  {cta.length > 0 && (
+    <div class="sill-cta-card">
+      <PortableText blocks={cta} onUnknown={warn} idPrefix="cta-" />
+      <div class="sill-cta-board"><Board /></div>
+    </div>
+  )}
+  {after.length > 0 && <PortableText blocks={after} onUnknown={warn} idPrefix="end-" />}
+</article>
