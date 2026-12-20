@@ -174,5 +174,136 @@ expect "linked file fails" 1 "a link" "$d"
 d="$(case_dir m-stray)"; edit "$d" 'write("notes.txt", b"hello")' no-manifest
 expect "unmanaged file fails" 1 "not a file an export writes" "$d"
 
+# --- round 2: paths by policy, not by a list of folders (item 4)
+d="$(case_dir usr-path)"; edit "$d" 'new_entry(excerpt="see /usr/local/share/site.png")'
+expect "path under /usr fails" 1 "local path '/usr/local/share/site.png'" "$d"
+d="$(case_dir data-path)"; edit "$d" 'new_entry(excerpt="see /data/editor/draft.png")'
+expect "path under /data fails" 1 "local path '/data/editor/draft.png'" "$d"
+d="$(case_dir other-path)"; edit "$d" 'new_entry(excerpt="copied from /srv2/build/out/page.html")'
+expect "any multi-segment path outside the site routes fails" 1 "local path '/srv2/build" "$d"
+d="$(case_dir site-routes)"; edit "$d" 'new_entry(excerpt="See /en/features/, /features/#g-dev, /theme/default.css, /media/ab/a.png, /pricing and /test-entry/part")'
+expect "site routes (slugs, languages, media, theme, one segment) pass" 0 "content-check: ok" "$d"
+
+# --- round 2: images nested in columns (item 5)
+d="$(case_dir col-img-ok)"; edit "$d" "new_entry(body=[{'_type': 'sectionColumns', 'columns': [{'blocks': [json.loads('$(img 'A chart')') | {'_type': 'image'}]}, {'blocks': []}]}])"
+expect "image block with alt inside a column passes" 0 "content-check: ok" "$d"
+d="$(case_dir col-img-ext)"; edit "$d" "new_entry(body=[{'_type': 'sectionColumns', 'columns': [{'blocks': [{'_type': 'image', 'src': 'https://example.org/a.png'}]}, {'blocks': []}]}])"
+expect "external image without alt inside a column fails" 1 "body[0].columns[0].blocks[0] has an image without alt text" "$d"
+d="$(case_dir col-gallery)"; edit "$d" "new_entry(body=[{'_type': 'sectionColumns', 'columns': [{'blocks': [{'_type': 'gallery', 'images': [json.loads('$(img '')')]}]}, {'blocks': []}]}])"
+expect "gallery image without alt inside a column fails" 1 "body[0].columns[0].blocks[0].images[0] has an image without alt" "$d"
+
+# --- round 2: personal data at any depth (new item B)
+d="$(case_dir nested-author)"; edit "$d" 'new_entry(body=[{"_type": "sectionCards", "cards": [{"title": "a", "author_name": "Someone Else"}, {"title": "b"}]}])'
+expect "nested author_name fails" 1 "author_name names a person" "$d"
+d="$(case_dir seo-author)"; edit "$d" 'new_entry(seo={"title": "x", "author": "Someone Else"})'
+expect "author in SEO fails" 1 ".seo.author names a person" "$d"
+d="$(case_dir nested-quote)"; edit "$d" 'new_entry(body=[{"_type": "sectionColumns", "columns": [{"blocks": [{"_type": "sectionQuote", "quote": "q", "name": "A Person"}]}, {"blocks": []}]}])'
+expect "named quote nested in a column fails" 1 "quotes a named person" "$d"
+d="$(case_dir media-uploader)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":"a.txt","mime":"text/plain","meta":{"uploaded_by":"Someone Else"}}).encode()+b"\n"); write("media/ab/a.txt", b"x"); m=manifest(); m["files"]=[{"path":"media/ab/a.txt","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
+expect "nested uploader in a media record fails" 1 "uploaded_by names a person" "$d"
+
+# --- round 2: manifest against the files present (item 6)
+printf '{"id":"00000000-0000-0000-0000-0000000000aa","filename":"leak@example.org"}\n' >"$work/outside.jsonl"
+d="$(case_dir m-linked-required)"; rm "$d/media.jsonl"; ln -s "$work/outside.jsonl" "$d/media.jsonl"
+out="$("$check" "$d" 2>&1)" && code=0 || code=$?
+if [[ "$code" == 1 && "$out" == *"media.jsonl: a link"* && "$out" != *"leak@example.org"* ]]; then echo "ok   linked required file is reported and not read (exit 1)"
+else echo "FAIL linked required file: $code $out"; fails=$((fails + 1)); fi
+media_pair='write("media.jsonl", b"".join(json.dumps({"id":i,"filename":i[-2:]+".txt","mime":"text/plain"}).encode()+b"\n" for i in ("00000000-0000-0000-0000-0000000000aa","00000000-0000-0000-0000-0000000000bb"))); write("media/aa/a.txt", b"a"); write("media/bb/b.txt", b"b")'
+d="$(case_dir m-media-ok)"; edit "$d" "$media_pair"'; m=manifest(); m["files"]=[{"path":"media/aa/a.txt","media_id":"00000000-0000-0000-0000-0000000000aa"},{"path":"media/bb/b.txt","media_id":"00000000-0000-0000-0000-0000000000bb"}]; save(m)'
+expect "two media files with their media_ids pass" 0 "content-check: ok" "$d"
+d="$(case_dir m-media-noid)"; edit "$d" "$media_pair"'; m=manifest(); m["files"]=[{"path":"media/aa/a.txt","media_id":"00000000-0000-0000-0000-0000000000aa"},{"path":"media/bb/b.txt"}]; save(m)'
+expect "one media file without media_id still fails" 1 "media/bb/b.txt has no media_id" "$d"
+d="$(case_dir m-media-same)"; edit "$d" "$media_pair"'; m=manifest(); m["files"]=[{"path":"media/aa/a.txt","media_id":"00000000-0000-0000-0000-0000000000aa"},{"path":"media/bb/b.txt","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
+expect "two media files with one media_id fail" 1 "have the same media_id" "$d"
+
+# --- scripts/content-export, against a local stand-in for Sill's export API
+# (items 1 and A). Each run uses a copy of the repository, so content/ here is
+# never touched.
+cat >"$work/fake-sill.py" <<'EOF'
+import http.server, json, sys
+zip_path, port_file = sys.argv[1], sys.argv[2]
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def reply(self, body, ctype="application/json", cookie=False):
+        self.send_response(200)
+        self.send_header("content-type", ctype)
+        if cookie:
+            self.send_header("set-cookie", "sid=1; Path=/")
+        self.end_headers()
+        self.wfile.write(body)
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("content-length") or 0))
+        if self.path.endswith("/session"):
+            self.reply(b"{}", cookie=True)
+        else:
+            self.reply(json.dumps({"data": {"id": "e1", "status": "queued"}}).encode())
+    def do_GET(self):
+        if self.path.endswith("/download"):
+            with open(zip_path, "rb") as f:
+                self.reply(f.read(), "application/zip")
+        else:
+            self.reply(json.dumps({"data": {"id": "e1", "status": "succeeded", "progress": 5}}).encode())
+srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+with open(port_file, "w") as f:
+    f.write(str(srv.server_address[1]))
+srv.serve_forever()
+EOF
+# make_zip <export dir> [extra name ...]: the export's files, a media/ folder entry and the extras
+make_zip() {
+  python3 -I - "$work/export.zip" "$@" <<'EOF'
+import os, sys, zipfile
+out, src, extra = sys.argv[1], sys.argv[2], sys.argv[3:]
+with zipfile.ZipFile(out, "w") as z:
+    for n in ("entries.jsonl", "media.jsonl"):
+        z.write(os.path.join(src, n), n)
+    z.writestr("media/", b"")
+    for n in extra:
+        z.writestr(n, b"extra\n")
+    z.write(os.path.join(src, "manifest.json"), "manifest.json")
+EOF
+}
+fresh_repo() {
+  rm -rf "$work/repo" "$work/before"; mkdir -p "$work/repo/scripts"
+  cp "$here/scripts/content-export" "$here/scripts/content-check" "$work/repo/scripts/"
+  cp -R "$here/content" "$work/repo/content"
+  cp -R "$work/repo/content" "$work/before"
+}
+same_as_before() { diff -r "$work/before" "$work/repo/content" >/dev/null && ! ls -A "$work/repo" | grep -q '^\.content-'; }
+: >"$work/export.zip"
+python3 -I "$work/fake-sill.py" "$work/export.zip" "$work/port" & server=$!; disown "$server"
+trap 'kill $server 2>/dev/null; rm -rf "$work"' EXIT
+for _ in $(seq 50); do [[ -s "$work/port" ]] && break; sleep 0.1; done
+export SILL_API="http://127.0.0.1:$(cat "$work/port")" SILL_EMAIL=admin@example.org SILL_PASSWORD=x
+d="$(case_dir export-new)"; edit "$d" 'new_entry()'
+
+make_zip "$d"; fresh_repo
+out="$("$work/repo/scripts/content-export" 2>&1)" && code=0 || code=$?
+if [[ "$code" == 0 ]] && cmp -s "$d/entries.jsonl" "$work/repo/content/entries.jsonl" && [[ -f "$work/repo/content/README.md" ]]; then
+  echo "ok   export of an archive with an empty media/ folder replaces the export (exit 0)"
+else echo "FAIL export with empty media/: $code $out"; fails=$((fails + 1)); fi
+
+make_zip "$d" README.md; fresh_repo
+out="$("$work/repo/scripts/content-export" 2>&1)" && code=0 || code=$?
+if [[ "$code" != 0 && "$out" == *"unexpected file in the export: README.md"* ]] && same_as_before; then
+  echo "ok   archive with an unexpected README.md is refused and content/ is unchanged"
+else echo "FAIL archive with README.md: $code $out"; fails=$((fails + 1)); fi
+
+make_zip "$d"; fresh_repo
+out="$(python3 -I - "$work/repo/scripts/content-export" 2>&1 <<'EOF'
+import os, runpy, sys
+real = os.rename
+def failing(src, dst, *a, **kw):  # moving the new entries.jsonl into content/ fails
+    if ".content-stage-" in str(src) and os.path.basename(dst) == "entries.jsonl":
+        raise OSError("injected failure")
+    return real(src, dst, *a, **kw)
+os.rename = failing
+sys.argv = [sys.argv[1]]
+runpy.run_path(sys.argv[0], run_name="__main__")
+EOF
+)" && code=0 || code=$?
+if [[ "$code" != 0 && "$out" == *"injected failure"* ]] && same_as_before; then
+  echo "ok   a failed move during the swap restores the previous export"
+else echo "FAIL rollback: $code $out"; fails=$((fails + 1)); fi
+
 if (( fails )); then echo "$fails failed"; exit 1; fi
 echo "all passed"

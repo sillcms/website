@@ -3,9 +3,12 @@
 
 Starts an admin export (format json, pages, published only, include_media), waits
 for it, downloads the zip and unpacks it into content/: entries.jsonl, media.jsonl,
-the media files under media/ and manifest.json. The zip is extracted and checked in a temporary folder inside the repository; only if
-scripts/content-check passes are the managed files (entries.jsonl, media.jsonl, media/,
-manifest.json) replaced, and content/README.md and anything else there is left alone.
+the media files under media/ and manifest.json. The whole zip is first extracted
+into a temporary folder inside the repository; what replaces what is read from that
+folder (anything but those four names is refused), and scripts/content-check runs on
+it. Only then are the managed files swapped in: the previous ones are moved aside
+and moved back if any step fails. content/README.md and anything else there is left
+alone.
 A symlinked content/ is refused. Files Sill wrote are kept as Sill
 wrote them, with one exception: manifest.json records when the export ran, so when
 nothing else in the export changed, the committed manifest.json is kept and a
@@ -36,6 +39,7 @@ LANGS = [lang for lang in os.environ.get("SILL_LANGS", "en").split(",") if lang]
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(HERE, "content")
 MANAGED_TOP = {"entries.jsonl", "media.jsonl", "manifest.json", "media"}  # what an export writes
+REQUIRED = ("entries.jsonl", "media.jsonl", "manifest.json")
 
 if not (API and EMAIL and PASSWORD):
     sys.exit("set SILL_API, SILL_EMAIL and SILL_PASSWORD (see the docstring)")
@@ -84,21 +88,56 @@ def strip_time(manifest_bytes):
     return manifest
 
 
-def replace_managed(stage, names):
-    """Swap the managed export files in content/ for the checked candidate.
-    Anything else in content/ (README.md, untracked files) is left alone."""
-    for top in sorted(MANAGED_TOP):
-        old = os.path.join(OUT, top)
-        if os.path.islink(old):
-            os.remove(old)
-        elif os.path.isdir(old):
-            shutil.rmtree(old)
-        elif os.path.exists(old):
-            os.remove(old)
-    for name in sorted({n.split("/")[0] for n in names}):
+def plan_from(stage):
+    """What the candidate replaces, read from the staged folder itself: its top-level
+    names. Refused, before content/ is touched, unless every name is a managed one
+    and the required files are plain files."""
+    names = sorted(os.listdir(stage))
+    for name in names:
         if name not in MANAGED_TOP:
-            sys.exit(f"unexpected file in the export: {name}")
-        os.rename(os.path.join(stage, name), os.path.join(OUT, name))
+            sys.exit(f"unexpected file in the export: {name}; content/ is unchanged")
+    for name in REQUIRED:
+        full = os.path.join(stage, name)
+        if os.path.islink(full) or not os.path.isfile(full):
+            sys.exit(f"the export has no {name}; content/ is unchanged")
+    return names
+
+
+def replace_managed(stage, plan):
+    """Swap the managed files in content/ for the checked candidate. The previous
+    ones are first moved aside (renames on one filesystem), and moved back if any
+    step fails, so content/ holds either the old export or the new one. Anything
+    else in content/ (README.md, untracked files) is left alone."""
+    backup = tempfile.mkdtemp(prefix=".content-previous-", dir=os.path.dirname(OUT))
+    moved_out, moved_in = [], []
+    try:
+        for name in sorted(MANAGED_TOP):
+            if os.path.lexists(os.path.join(OUT, name)):
+                os.rename(os.path.join(OUT, name), os.path.join(backup, name))
+                moved_out.append(name)
+        for name in plan:
+            os.rename(os.path.join(stage, name), os.path.join(OUT, name))
+            moved_in.append(name)
+    except BaseException:
+        try:
+            for name in moved_in:
+                remove(os.path.join(OUT, name))
+            for name in moved_out:
+                os.rename(os.path.join(backup, name), os.path.join(OUT, name))
+        except OSError:
+            # Never delete the only copy of the previous export.
+            print(f"content-export: could not restore content/; the previous files are in {backup}", file=sys.stderr)
+            raise
+        shutil.rmtree(backup, ignore_errors=True)
+        raise
+    shutil.rmtree(backup, ignore_errors=True)
+
+
+def remove(path):
+    if os.path.isdir(path) and not os.path.islink(path):
+        shutil.rmtree(path)
+    elif os.path.lexists(path):
+        os.remove(path)
 
 
 def main():
@@ -126,40 +165,49 @@ def main():
     if os.path.realpath(OUT) != os.path.join(real_root, "content"):
         sys.exit("refusing to write: content/ does not resolve inside the repository")
 
-    old_manifest = os.path.join(OUT, "manifest.json")
-    keep_manifest = None
-    if os.path.isfile(old_manifest) and not os.path.islink(old_manifest):
-        with open(old_manifest, "rb") as f:
-            previous = f.read()
-        try:
-            if strip_time(previous) == strip_time(archive.read("manifest.json")):
-                keep_manifest = previous
-        except ValueError:
-            pass
-
-    # Extract and check the candidate in a temporary folder inside the repository
-    # (same filesystem, so the moves below are renames). content/ is not touched
-    # until the whole candidate passes scripts/content-check.
+    # 1. Extract the whole archive into a temporary folder inside the repository
+    #    (same filesystem, so the swap below is renames). Folder entries, such as
+    #    an empty media/, are created too.
+    # 2. Decide from that folder what replaces what, and refuse anything else.
+    # 3. Run scripts/content-check on it. 4. Swap, with rollback.
+    # content/ is not touched before step 4.
     stage = tempfile.mkdtemp(prefix=".content-stage-", dir=real_root)
+    real_stage = os.path.realpath(stage)
     try:
         for name in names:
-            if name.endswith("/"):
-                continue
             target = os.path.join(stage, name)
-            if os.path.commonpath([os.path.realpath(stage), os.path.realpath(target)]) != os.path.realpath(stage):
+            if os.path.commonpath([real_stage, os.path.realpath(target)]) != real_stage:
                 sys.exit(f"refusing a zip entry outside content/: {name}")
+            if name.endswith("/"):
+                os.makedirs(target, exist_ok=True)
+                continue
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            data = keep_manifest if name == "manifest.json" and keep_manifest is not None else archive.read(name)
             with open(target, "wb") as f:
-                f.write(data)
+                f.write(archive.read(name))
+        plan = plan_from(stage)
+
+        # manifest.json records when the export ran: keep the committed one when
+        # nothing else differs, so an unchanged install re-exports byte for byte.
+        old_manifest = os.path.join(OUT, "manifest.json")
+        if os.path.isfile(old_manifest) and not os.path.islink(old_manifest):
+            with open(old_manifest, "rb") as f:
+                previous = f.read()
+            with open(os.path.join(stage, "manifest.json"), "rb") as f:
+                staged = f.read()
+            try:
+                if strip_time(previous) == strip_time(staged):
+                    with open(os.path.join(stage, "manifest.json"), "wb") as f:
+                        f.write(previous)
+            except (ValueError, AttributeError):
+                pass
+
         status = subprocess.call([os.path.join(HERE, "scripts", "content-check"), stage])
         if status != 0:
             sys.exit(f"content-check failed on the candidate export (status {status}); content/ is unchanged")
-        replace_managed(stage, names)
+        replace_managed(stage, plan)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
     print(f"exported {run.get('progress', '?')} entries into content/ ({len(names)} files)")
     sys.exit(subprocess.call([os.path.join(HERE, "scripts", "content-check"), OUT]))
-
 
 main()

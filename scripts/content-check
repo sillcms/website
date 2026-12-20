@@ -3,60 +3,72 @@
 
   scripts/content-check [content-dir]     (default: content/ beside this script)
 
-Fails (exit 1, one line per problem) when the export holds, in any decoded string
-value of entries.jsonl, media.jsonl or manifest.json (keys included), or in the raw
-text of any other file such as README.md:
-  - a local path: a home directory (/Users, /home, /root, C:\\Users, ~/), a system or
-    temporary folder (/tmp, /var, /private, /etc, /opt, /mnt, /Volumes, /srv), a
-    drive-letter or UNC path, $HOME or %USERPROFILE%, or a file:// link;
+Reads entries.jsonl, media.jsonl and manifest.json as JSON and walks every decoded
+value once, recursively, wherever it sits (keys included); any other file, such as
+README.md, is read as text. Fails (exit 1, one line per problem) on:
+  - a local path. Any absolute path whose first folder is not a route of this site
+    is local: the site's routes are its pages' slugs and languages, media/, theme/,
+    api/ and .well-known/, and a one-segment path such as /pricing. A system or
+    home folder (/Users, /home, /tmp, /usr, /var, ...) is local even alone. Also
+    drive-letter and UNC paths, ~/, $HOME, %USERPROFILE% and file:// links;
   - an email address;
   - a personal name from the optional file named by CONTENT_CHECK_NAMES_FILE (one
     name per line; the file must live outside the repository);
-and, structurally:
-  - the name on a quote section, or an author or uploader field holding more than
-    an opaque id;
+  - an author, uploader or user field holding more than an opaque id, at any depth,
+    in entries and media records alike;
+  - a quote section with a name, at any depth;
   - an entry that is not published;
-  - an image without its own alt text (or "decorative": true with empty alt): the
-    block image, gallery images, sectionHero.image, sectionCards cards' image,
-    sectionQuote.photo and sectionLogos logos, and image records in media.jsonl;
-    an object with a /media/ src anywhere else also fails;
-  - a manifest that does not describe the export: every managed file (entries.jsonl,
-    media.jsonl, media/**) listed once with its size and SHA-256, nothing listed
-    missing, nothing unlisted or linked in the folder, and an entry count equal to
-    the lines of entries.jsonl.
+  - an image without its own alt text in the entry (or "decorative": true with an
+    empty alt), or with a src that is not a /media/ path. Images are found where
+    Sill keeps them, at any depth (so inside sectionColumns too): image blocks,
+    gallery images, sectionHero.image, sectionCards cards' image, sectionQuote.photo
+    and sectionLogos logos. Any other object with a src fails as an image in an
+    unknown place. An image record in media.jsonl needs alt text for every
+    language the entries use;
+  - a manifest that does not match the files present: every file in the folder
+    except manifest.json and README.md listed once with its size and SHA-256,
+    nothing listed that is missing, no links or special files, every media file
+    with the media_id of a record in media.jsonl and every record with one file,
+    and an entry count equal to the lines of entries.jsonl.
+A required file that is a link or not a plain file is reported and never read.
 
 No script can recognise every personal name. This check finds the names it is given,
-emails and named quotes; a person must read the export before a commit.
-Exit 2 when the folder is not an export. Needs only Python 3.
+emails, named quotes and named author fields; a person must read the export before a
+commit. Exit 2 when the folder is not an export. Needs only Python 3.
 """
 import hashlib
 import json
 import os
 import re
+import stat
 import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "content")
 README = "README.md"  # the one file in content/ that the export does not write
+REQUIRED = ("entries.jsonl", "media.jsonl", "manifest.json")
 
-PATH_RE = re.compile(
-    r"(?<![\w.~:/-])(/(Users|home|root|tmp|var|private|etc|opt|mnt|Volumes|srv)(/|\b)"
-    r"|[A-Za-z]:[\\/]|\\\\[\w.$-]+\\|~[\\/]|\$HOME\b|%USERPROFILE%|%HOMEPATH%)"
-    r"|file:/{2,}",
+# An absolute path token: starts after a space, quote or bracket, not inside a URL,
+# a word ("and/or") or a placeholder ("<repo>/content").
+ABS_PATH_RE = re.compile(r"(?<![\w.~:/>\]-])/[\w.~%+@-]+(?:/[\w.~%+@#?=&-]*)*")
+OTHER_PATH_RE = re.compile(
+    r"(?<![\w.~:/-])(?:[A-Za-z]:[\\/]|\\\\[\w.$-]+\\|~[\\/])|\$HOME\b|%USERPROFILE%|%HOMEPATH%|file:/{2,}",
     re.IGNORECASE,
 )
+# Folders that are local even as a one-segment path.
+SYSTEM_DIRS = {
+    "users", "home", "root", "tmp", "var", "private", "etc", "opt", "mnt", "volumes", "srv",
+    "usr", "bin", "sbin", "lib", "dev", "proc", "sys", "run", "boot", "data", "library",
+    "applications", "system", "nix", "snap", "cygdrive", "workspace", "workspaces",
+}
+SITE_ROOTS = {"media", "theme", "api", ".well-known"}  # Sill's own multi-segment routes
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
-PERSON_FIELDS = {"author", "author_id", "author_name", "uploaded_by", "user", "user_id", "created_by", "updated_by"}
+PERSON_FIELDS = {"author", "author_id", "author_name", "uploaded_by", "uploader", "user", "user_id",
+                 "user_name", "created_by", "updated_by", "owner"}
 
 problems = []
-
-
-def names_person(value):
-    """A filled author or uploader field that is more than an opaque id."""
-    if value in (None, "", [], {}):
-        return False
-    return not (isinstance(value, str) and UUID_RE.match(value))
+site_roots = set(SITE_ROOTS)  # plus the entries' slugs and languages, added in main()
 
 
 def load_names():
@@ -80,8 +92,21 @@ def load_names():
 BLOCKED = load_names()
 
 
+def is_local(token):
+    segments = token[1:].split("/")
+    first = segments[0].lower()
+    if first in SYSTEM_DIRS:
+        return True
+    if first in site_roots:
+        return False
+    return any(s and not s.startswith(("#", "?")) for s in segments[1:])
+
+
 def scan_text(where, text):
-    for m in PATH_RE.finditer(text):
+    for m in ABS_PATH_RE.finditer(text):
+        if is_local(m.group(0)):
+            problems.append(f"{where}: local path {m.group(0)!r}")
+    for m in OTHER_PATH_RE.finditer(text):
         problems.append(f"{where}: local path {m.group(0)!r}")
     for m in EMAIL_RE.finditer(text):
         problems.append(f"{where}: email address {m.group(0)!r}")
@@ -91,76 +116,72 @@ def scan_text(where, text):
             problems.append(f"{where}: personal name from the names file")
 
 
-def scan_values(where, node, path=""):
-    """Scan every decoded string value and key, however the JSON spelled it."""
-    if isinstance(node, str):
-        scan_text(f"{where} {path or '.'}", node)
-    elif isinstance(node, dict):
-        for k, v in node.items():
-            scan_text(f"{where} {path or '.'} (key)", str(k))
-            scan_values(where, v, f"{path}.{k}")
-    elif isinstance(node, list):
-        for i, v in enumerate(node):
-            scan_values(where, v, f"{path}[{i}]")
+def names_person(value):
+    """A filled author or uploader field that is more than an opaque id."""
+    if value in (None, "", [], {}):
+        return False
+    return not (isinstance(value, str) and UUID_RE.match(value))
+
+
+def image_places(node, path):
+    """The images a Sill block or section holds, by the fields Sill gives them."""
+    t = node.get("_type")
+    if t == "image":
+        return [(node, path)]
+    if t == "gallery":
+        return [(img, f"{path}.images[{j}]") for j, img in enumerate(node.get("images") or [])]
+    if t == "sectionHero" and node.get("image") is not None:
+        return [(node["image"], f"{path}.image")]
+    if t == "sectionCards":
+        return [(c["image"], f"{path}.cards[{j}].image") for j, c in enumerate(node.get("cards") or [])
+                if isinstance(c, dict) and c.get("image") is not None]
+    if t == "sectionQuote" and node.get("photo") is not None:
+        return [(node["photo"], f"{path}.photo")]
+    if t == "sectionLogos":
+        return [(logo, f"{path}.logos[{j}]") for j, logo in enumerate(node.get("logos") or [])]
+    return []
 
 
 def check_image(where, path, img, known):
-    """An image object (the image block's fields) needs its own alt text, or
-    decorative: true with an empty alt. The alt is the entry's own: it is not
-    taken from the media library, whose text is in the default language."""
+    """An image needs its own alt text in the entry, which is in the entry's
+    language (the media library's alt is the default language's), or
+    decorative: true with an empty alt; and a /media/ src, as Sill requires."""
     if not isinstance(img, dict):
         problems.append(f"{where}: {path} is not an image object")
         return
     known.add(id(img))
-    alt = img.get("alt")
+    src, alt = img.get("src"), img.get("alt")
+    if not (isinstance(src, str) and src.startswith("/media/")):
+        problems.append(f"{where}: {path} has an image whose src is not a /media/ path ({src!r})")
     if img.get("decorative") is True:
         if alt not in (None, ""):
             problems.append(f"{where}: {path} is decorative but has alt text")
     elif not (isinstance(alt, str) and alt.strip()):
-        problems.append(f"{where}: {path} has an image without alt text in the entry's language ({img.get('src', '?')})")
+        problems.append(f"{where}: {path} has an image without alt text in the entry's language ({src})")
 
 
-def objects(value):
-    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
-
-
-def check_blocks(where, body):
-    known = set()
-    for i, block in enumerate(objects(body)):
-        path = f"body[{i}]"
-        t = block.get("_type")
-        if t == "sectionQuote" and str(block.get("name") or "").strip():
-            problems.append(f"{where}: {path} quotes a named person")
-        if t == "image":
-            check_image(where, path, block, known)
-        elif t == "gallery":
-            for j, img in enumerate(block.get("images") or []):
-                check_image(where, f"{path}.images[{j}]", img, known)
-        elif t == "sectionHero" and block.get("image") is not None:
-            check_image(where, f"{path}.image", block["image"], known)
-        elif t == "sectionCards":
-            for j, card in enumerate(objects(block.get("cards"))):
-                if card.get("image") is not None:
-                    check_image(where, f"{path}.cards[{j}].image", card["image"], known)
-        elif t == "sectionQuote" and block.get("photo") is not None:
-            check_image(where, f"{path}.photo", block["photo"], known)
-        elif t == "sectionLogos":
-            for j, logo in enumerate(block.get("logos") or []):
-                check_image(where, f"{path}.logos[{j}]", logo, known)
-    stray(where, "body", body, known)
-
-
-def stray(where, path, node, known):
-    """An object with a /media/ src that is not one of the known image places."""
-    if isinstance(node, dict):
-        src = node.get("src")
-        if isinstance(src, str) and src.startswith("/media/") and id(node) not in known:
-            problems.append(f"{where}: {path} holds an image in a place this check does not know ({src})")
-        for k, v in node.items():
-            stray(where, f"{path}.{k}", v, known)
+def walk(where, node, path, known=None):
+    """Every rule, applied once to every decoded value. known is the set of image
+    objects already checked; None outside entries (no image rules there)."""
+    if isinstance(node, str):
+        scan_text(f"{where} {path or '.'}", node)
     elif isinstance(node, list):
         for i, v in enumerate(node):
-            stray(where, f"{path}[{i}]", v, known)
+            walk(where, v, f"{path}[{i}]", known)
+    elif isinstance(node, dict):
+        here = path or "."
+        if node.get("_type") == "sectionQuote" and str(node.get("name") or "").strip():
+            problems.append(f"{where}: {here} quotes a named person")
+        if known is not None:
+            for img, ipath in image_places(node, path):
+                check_image(where, ipath, img, known)
+            if "src" in node and id(node) not in known:
+                problems.append(f"{where}: {here} holds an image in a place this check does not know ({node['src']})")
+        for k, v in node.items():
+            scan_text(f"{where} {here} (key)", str(k))
+            if k in PERSON_FIELDS and names_person(v):
+                problems.append(f"{where}: {path}.{k} names a person or user")
+            walk(where, v, f"{path}.{k}", known)
 
 
 def read_jsonl(name):
@@ -187,24 +208,24 @@ def sha256_of(path):
 
 
 def actual_files():
-    """Every file in the export folder, relative with forward slashes; links are
-    reported and not followed."""
+    """Every plain file in the export folder, relative with forward slashes. Links
+    and special files are reported and never followed or read."""
     found = {}
     for root, dirs, files in os.walk(DIR):
         for name in dirs + files:
             full = os.path.join(root, name)
-            if os.path.islink(full):
-                problems.append(f"{os.path.relpath(full, DIR)}: a link; the export holds only plain files")
-        for name in files:
-            full = os.path.join(root, name)
-            if not os.path.islink(full):
-                found[os.path.relpath(full, DIR).replace(os.sep, "/")] = full
+            rel = os.path.relpath(full, DIR).replace(os.sep, "/")
+            mode = os.lstat(full).st_mode
+            if stat.S_ISLNK(mode):
+                problems.append(f"{rel}: a link; the export holds only plain files")
+            elif stat.S_ISREG(mode):
+                found[rel] = full
+            elif not stat.S_ISDIR(mode):
+                problems.append(f"{rel}: not a plain file")
     return found
 
 
-def check_manifest(entries_count, media_ids):
-    with open(os.path.join(DIR, "manifest.json"), encoding="utf-8") as f:
-        manifest = json.load(f)
+def check_manifest(manifest, files, entries_count, media_ids):
     if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), list):
         problems.append("manifest.json: no files list")
         return
@@ -212,8 +233,6 @@ def check_manifest(entries_count, media_ids):
         problems.append(f"manifest.json: format is {manifest.get('format')!r}, not 'json'")
     if manifest.get("entries") != entries_count:
         problems.append(f"manifest.json: entries is {manifest.get('entries')!r}, entries.jsonl holds {entries_count}")
-    files = actual_files()
-    root = os.path.realpath(DIR)
     listed = {}
     for record in manifest["files"]:
         path = record.get("path") if isinstance(record, dict) else None
@@ -226,9 +245,6 @@ def check_manifest(entries_count, media_ids):
         listed[path] = record
         if path not in files:
             problems.append(f"manifest.json: {path} is listed but missing")
-            continue
-        if os.path.commonpath([root, os.path.realpath(files[path])]) != root:
-            problems.append(f"manifest.json: {path} is outside the export folder")
             continue
         size, digest = sha256_of(files[path])
         if size != record.get("size") or digest != record.get("sha256"):
@@ -243,51 +259,77 @@ def check_manifest(entries_count, media_ids):
             problems.append(f"{path}: not a file an export writes")
         elif path not in listed:
             problems.append(f"manifest.json: {path} is in the export but not listed")
-    media_files = [p for p in listed if p.startswith("media/")]
-    listed_ids = {r.get("media_id") for p, r in listed.items() if p.startswith("media/")}
-    if len(media_files) != len(media_ids) or (None not in listed_ids and listed_ids != media_ids):
-        problems.append(f"manifest.json: {len(media_files)} media file(s) listed for {len(media_ids)} record(s) in media.jsonl")
+    # Media files and media records correspond one to one, by media_id.
+    seen = {}
+    for path, record in listed.items():
+        if not path.startswith("media/"):
+            continue
+        mid = record.get("media_id")
+        if not isinstance(mid, str) or not mid:
+            problems.append(f"manifest.json: {path} has no media_id")
+        elif mid in seen:
+            problems.append(f"manifest.json: {path} and {seen[mid]} have the same media_id")
+        elif mid not in media_ids:
+            problems.append(f"manifest.json: {path} has media_id {mid}, which no record in media.jsonl has")
+        else:
+            seen[mid] = path
+    for mid in sorted(str(m) for m in media_ids - set(seen)):
+        problems.append(f"manifest.json: media record {mid} has no file listed")
 
 
 def main():
-    for required in ("entries.jsonl", "media.jsonl", "manifest.json"):
-        if not os.path.isfile(os.path.join(DIR, required)):
-            print(f"content-check: {DIR} is not an export: {required} is missing", file=sys.stderr)
+    readable = {}
+    for name in REQUIRED:
+        full = os.path.join(DIR, name)
+        if not os.path.lexists(full):
+            print(f"content-check: {DIR} is not an export: {name} is missing", file=sys.stderr)
             return 2
+        readable[name] = stat.S_ISREG(os.lstat(full).st_mode)  # a link is reported by actual_files()
+    files = actual_files()
 
-    for rel in actual_files():
-        if rel.startswith("media/") or rel in ("entries.jsonl", "media.jsonl", "manifest.json"):
-            continue  # media bytes, and JSON that is scanned by decoded value below
-        with open(os.path.join(DIR, rel), encoding="utf-8", errors="replace") as f:
+    entries = read_jsonl("entries.jsonl") if readable["entries.jsonl"] else []
+    media = read_jsonl("media.jsonl") if readable["media.jsonl"] else []
+    manifest = None
+    if readable["manifest.json"]:
+        try:
+            with open(os.path.join(DIR, "manifest.json"), encoding="utf-8") as f:
+                manifest = json.load(f)
+        except json.JSONDecodeError as err:
+            problems.append(f"manifest.json: not JSON ({err})")
+
+    langs = set()
+    for _, entry in entries:
+        if isinstance(entry, dict):
+            langs.add(entry.get("lang"))
+            site_roots.add(str(entry.get("lang")).lower())
+            site_roots.add(str(entry.get("slug") or "").strip("/").split("/")[0].lower())
+
+    for rel in sorted(files):
+        if rel.startswith("media/") or rel in REQUIRED:
+            continue  # media bytes, and the JSON walked by decoded value below
+        with open(files[rel], encoding="utf-8", errors="replace") as f:
             for n, line in enumerate(f, 1):
                 scan_text(f"{rel}:{n}", line)
 
-    entries = read_jsonl("entries.jsonl")
-    langs = set()
     for n, entry in entries:
         where = f"entries.jsonl:{n}"
         if not isinstance(entry, dict):
             problems.append(f"{where}: not an object")
             continue
-        langs.add(entry.get("lang"))
         where += f" ({entry.get('type')} {entry.get('lang')}/{entry.get('slug')})"
-        scan_values(where, entry)
         if entry.get("status") != "published":
             problems.append(f"{where}: status is {entry.get('status') or 'draft'!r}, not published")
-        check_blocks(where, entry.get("body"))
-        for key in PERSON_FIELDS & entry.keys():
-            if names_person(entry[key]):
-                problems.append(f"{where}: {key} names a person or user")
+        walk(where, entry, "", known=set())
 
     media_ids = set()
-    for n, item in read_jsonl("media.jsonl"):
+    for n, item in media:
         where = f"media.jsonl:{n}"
         if not isinstance(item, dict):
             problems.append(f"{where}: not an object")
             continue
         where += f" ({item.get('filename')})"
         media_ids.add(item.get("id"))
-        scan_values(where, item)
+        walk(where, item, "")
         alt = item.get("alt")
         if str(item.get("mime", "")).startswith("image/"):
             if isinstance(alt, dict):  # alt text per language: every entry language needs its own
@@ -296,16 +338,10 @@ def main():
                     problems.append(f"{where}: image without alt text in {', '.join(missing)}")
             elif not (isinstance(alt, str) and alt.strip()):
                 problems.append(f"{where}: image without alt text")
-        for key in PERSON_FIELDS & item.keys():
-            if names_person(item[key]):
-                problems.append(f"{where}: {key} names a person or user")
 
-    try:
-        with open(os.path.join(DIR, "manifest.json"), encoding="utf-8") as f:
-            scan_values("manifest.json", json.load(f))
-        check_manifest(len(entries), media_ids)
-    except json.JSONDecodeError as err:
-        problems.append(f"manifest.json: not JSON ({err})")
+    if manifest is not None:
+        walk("manifest.json", manifest, "")
+        check_manifest(manifest, files, len(entries), media_ids)
 
     for p in problems:
         print(p)
