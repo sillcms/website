@@ -11,7 +11,7 @@ unpacked. Edit the pages in the admin, then export again; do not edit these file
 | `manifest.json` | Every file with its size and SHA-256 |
 
 Menus (`main`, `footer`) and the globals the theme reads (`footer_text`, `social_links`) are not part of an entry
-export. `scripts/build-content.py` sets them on an install.
+export. `scripts/build-content.py` sets them on an install; it never writes a page.
 
 ## Who can do this
 
@@ -28,8 +28,8 @@ With the install running and an administrator account:
 SILL_API=<api url> SILL_EMAIL=<admin email> SILL_PASSWORD=<password> scripts/content-export
 ```
 
-It starts the admin export (`POST /api/v1/admin/exports` with `include_media`), downloads the zip, unpacks it here
-and runs `scripts/content-check`. `manifest.json` records when the export ran; the script keeps the committed one
+It starts the admin export (`POST /api/v1/admin/exports` with `include_media`), downloads the zip, unpacks it
+into a temporary folder inside the repository and runs `scripts/content-check` on it there. Only when the check passes does it replace the managed files here (`entries.jsonl`, `media.jsonl`, `media/`, `manifest.json`); this README and any other file in the folder are left alone, and a failed export leaves the folder as it was. It refuses a symlinked `content/`. `manifest.json` records when the export ran; the script keeps the committed one
 when nothing else changed, so exporting an unchanged install leaves this folder unchanged. Commit only when
 `scripts/content-check` passes.
 
@@ -50,8 +50,9 @@ The pages are imported published. Then set the menus and globals:
 SILL_API=<api url> SILL_EMAIL=<admin email> SILL_PASSWORD=<password> python3 scripts/build-content.py
 ```
 
-That script also rewrites the pages from its own copy; skip it and set the menus by hand if the pages were edited
-since.
+That script sets the `main` and `footer` menus and the `footer_text` and `social_links` globals only. It does not
+touch pages, so `entries.jsonl` is the one source of page text and an edit made in the admin and exported is not
+undone by a rebuild.
 
 ### Media
 
@@ -66,6 +67,33 @@ scripts/content-check            # this folder
 scripts/content-check.test.sh    # the check's own tests
 ```
 
-It fails on a local path, an email address, a personal name (from `git config user.name`, `CONTENT_CHECK_NAMES` or
-an untracked `.content-check-names` file), a page that is not published, an image without alt text, or a file that
-no longer matches `manifest.json`.
+It fails on a local path (home and system folders, drive-letter and UNC paths, the home-directory shorthand, file links), an email address, a
+named quote, a person's name in an author or uploader field, a page that is not published, an image without its own
+alt text, or a manifest that does not match the export. Paths, emails and names are looked for in every decoded
+string of `entries.jsonl`, `media.jsonl` and `manifest.json` (so JSON escapes do not hide them) and in the raw text
+of any other file here.
+
+Alt text: the image fields Sill's page sections and body blocks use are checked: image and gallery blocks,
+`sectionHero.image`, the cards' `image`, `sectionQuote.photo` and each `sectionLogos` logo. Each needs its own `alt`
+in the entry (or `decorative: true` with an empty alt), not one borrowed from the media library, which holds the
+default language's text; an image anywhere else fails as unknown. A record in `media.jsonl` needs alt text too. The
+check can see that alt text is there, not that it is written in the entry's language: a person checks that.
+
+The manifest must list every managed file (`entries.jsonl`, `media.jsonl`, each file under `media/`) once with its
+size and SHA-256, list nothing that is missing, leave nothing unlisted or linked in the folder, and state an
+`entries` count equal to the lines in `entries.jsonl`.
+
+### Personal names
+
+**No script can recognise every personal name.** `scripts/content-check` finds only the names it is given, email
+addresses and named quotes. Read the export (`entries.jsonl`, and the diff) yourself before every commit.
+
+To have the check look for particular names, such as yours and your team's, put one per line in a file kept outside
+this repository and name it in `CONTENT_CHECK_NAMES_FILE`:
+
+```sh
+CONTENT_CHECK_NAMES_FILE=<names file outside the repo> scripts/content-check
+```
+
+The check reads nothing from `git config`, so its result does not depend on whose machine runs it, and it refuses a
+names file inside the repository so the names are never committed.

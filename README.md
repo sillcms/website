@@ -18,9 +18,9 @@ Sill is in early access. This repository holds the site's theme and its pages, a
 | `scripts/run-local.sh` | Mounts the theme into a Sill checkout |
 | `scripts/seed-local.py` | Fills a local Sill with a test page, placeholder home sections, menus and the footer text |
 | `content/` | The pages (home, features, live or static, Sill and WordPress) as Sill exported them; see [content/README.md](content/README.md) |
-| `scripts/build-content.py` | Writes the pages, menus and footer globals to an install through the admin API |
+| `scripts/build-content.py` | Sets the menus and footer globals on an install through the admin API (never the pages) |
 | `scripts/content-export` | Exports the pages from an install into `content/` and checks them |
-| `scripts/content-check` | Fails on a local path, email address, personal name, unpublished page, image without alt text or changed file in the export |
+| `scripts/content-check` | Fails on a local path, email address, named quote, listed personal name, unpublished page, image without alt text or a manifest that does not match the export |
 
 The theme has no inline JavaScript or CSS: no `<style>` element, no `style` attribute and no inline `<script>`, so it
 runs under a strict Content Security Policy. Styles are `.css` files, each rule scoped to
@@ -71,7 +71,7 @@ renderer's own URL) to see a change at once.
 2. Import the pages, as an administrator with the install's `DATABASE_URL`, from the Sill checkout's `api/` folder:
    `go run ./cmd/sill entries import <this repo>/content/entries.jsonl`.
 3. Set the menus and footer globals: `SILL_API=... SILL_EMAIL=... SILL_PASSWORD=... python3 scripts/build-content.py`
-   (it also rewrites the pages from its copy, which matches the export).
+   (menus and globals only; it never writes a page, so the export stays the one source of page text).
 
 After editing pages in the admin, run `scripts/content-export` and commit `content/` when the check passes.
 [content/README.md](content/README.md) has the details, the capabilities each step needs, and what the import does

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Tests for scripts/content-check: it passes on the committed export and fails on
-# a copy with one bad entry added. Each case copies content/ to a temporary
-# folder, appends one entry and rewrites manifest.json to match, so the only
-# problem left is the one under test.
+# a copy changed in exactly one way. Each case copies content/ to a temporary
+# folder, applies one python edit, and then rebuilds manifest.json from the folder
+# (entry count, sizes, hashes, file list) so the manifest stays consistent; the
+# manifest cases are the only ones that break it, and they break one thing each.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,22 +12,50 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fails=0
 
-# Run python with -I so nothing in the work folder is imported.
-add_entry() { # <dir> <python expression that edits the dict e>
-  python3 -I - "$1" "$2" <<'EOF'
+# edit <dir> <python statements> [no-manifest]
+# The statements run with d (the folder) and helpers path(), new_entry(),
+# write(), manifest(), save(); python runs with -I so nothing in the work
+# folder is imported.
+edit() {
+  python3 -I - "$1" "$2" "${3:-}" <<'EOF'
 import hashlib, json, os, sys
-d, edit = sys.argv[1], sys.argv[2]
-with open(os.path.join(d, "entries.jsonl")) as f:
-    e = json.loads(f.readline())
-e.update({"id": "00000000-0000-0000-0000-000000000001", "slug": "test-entry", "title": "Test entry"})
-exec(edit)
-with open(os.path.join(d, "entries.jsonl"), "a") as f:
-    f.write(json.dumps(e) + "\n")
-m = json.load(open(os.path.join(d, "manifest.json")))
-for rec in m["files"]:
-    data = open(os.path.join(d, rec["path"]), "rb").read()
-    rec["size"], rec["sha256"] = len(data), hashlib.sha256(data).hexdigest()
-json.dump(m, open(os.path.join(d, "manifest.json"), "w"), indent=2)
+d, code, keep_manifest = sys.argv[1], sys.argv[2], sys.argv[3] == "no-manifest"
+def path(n): return os.path.join(d, n)
+def new_entry(**kw):
+    with open(path("entries.jsonl")) as f:
+        e = json.loads(f.readline())
+    e.update({"id": "00000000-0000-0000-0000-000000000001", "slug": "test-entry", "title": "Test entry"})
+    e.update(kw)
+    with open(path("entries.jsonl"), "a") as f:
+        f.write(json.dumps(e) + "\n")
+def write(name, data):
+    os.makedirs(os.path.dirname(path(name)), exist_ok=True)
+    with open(path(name), "wb") as f:
+        f.write(data)
+def manifest():
+    with open(path("manifest.json")) as f:
+        return json.load(f)
+def save(m):
+    with open(path("manifest.json"), "w") as f:
+        json.dump(m, f, indent=2)
+exec(code)
+if not keep_manifest:
+    m = manifest()
+    with open(path("entries.jsonl")) as f:
+        m["entries"] = sum(1 for l in f if l.strip())
+    files = ["entries.jsonl", "media.jsonl"]
+    for root, _, names in os.walk(path("media")):
+        for n in names:
+            files.append(os.path.relpath(os.path.join(root, n), d))
+    old = {r["path"]: r for r in m["files"]}
+    m["files"] = []
+    for p in files:
+        data = open(path(p), "rb").read()
+        rec = {"path": p, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+        if "media_id" in old.get(p, {}):
+            rec["media_id"] = old[p]["media_id"]
+        m["files"].append(rec)
+    save(m)
 EOF
 }
 
@@ -41,40 +70,109 @@ expect() { # <name> <want exit> <want text or ""> <dir>
 }
 
 case_dir() { rm -rf "$work/$1"; cp -R "$here/content" "$work/$1"; echo "$work/$1"; }
+jstr() { python3 -I -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$1"; }
+text_body() { printf '[{"_type": "block", "style": "normal", "markDefs": [], "children": [{"_type": "span", "text": %s, "marks": []}]}]' "$(jstr "$1")"; }
+img() { printf '{"src": "/media/a.png", "alt": %s, "width": 10, "height": 10}' "$(jstr "$1")"; }
 
 expect "committed export passes" 0 "content-check: ok" "$here/content"
 
-d="$(case_dir home)"
-add_entry "$d" 'e["body"] = [{"_type": "block", "style": "normal", "markDefs": [], "children": [{"_type": "span", "text": "See /Users/someone/site/notes.md", "marks": []}]}]'
-expect "home-directory path fails" 1 "local path '/Users/someone'" "$d"
+d="$(case_dir clean-added)"; edit "$d" 'new_entry()'
+expect "an added clean entry passes (fixture is consistent)" 0 "content-check: ok" "$d"
 
-d="$(case_dir linux-home)"
-add_entry "$d" 'e["seo"] = {"title": "x", "description": "copied from /home/someone/drafts"}'
-expect "home-directory path in SEO fails" 1 "local path '/home/someone'" "$d"
+# --- paths, on decoded values
+d="$(case_dir home)"; edit "$d" "new_entry(body=json.loads('''$(text_body 'See /Users/someone/site/notes.md')'''))"
+expect "home-directory path fails" 1 "local path '/Users" "$d"
+d="$(case_dir escaped)"; edit "$d" 'new_entry(title="x"); s=open(path("entries.jsonl")).read().replace("\"x\"", "\"\\u002fUsers\\u002fsomeone\\u002fa\""); open(path("entries.jsonl"),"w").write(s)'
+expect "path written with JSON escapes fails" 1 "local path" "$d"
+d="$(case_dir linux-home)"; edit "$d" 'new_entry(seo={"title": "x", "description": "copied from /home/someone/drafts"})'
+expect "home-directory path in SEO fails" 1 "local path '/home" "$d"
+d="$(case_dir windows)"; edit "$d" 'new_entry(title="C:\\Work\\notes.txt")'
+expect "Windows path fails" 1 "local path" "$d"
+d="$(case_dir tilde)"; edit "$d" 'new_entry(excerpt="see ~/notes")'
+expect "tilde path fails" 1 "local path" "$d"
+d="$(case_dir etc)"; edit "$d" 'new_entry(excerpt="see /etc/hosts")'
+expect "system path fails" 1 "local path" "$d"
+d="$(case_dir keypath)"; edit "$d" 'new_entry(seo={"/Users/x/k": "v"})'
+expect "path in a JSON key fails" 1 "local path" "$d"
+d="$(case_dir mediapath)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":"/tmp/a.png","mime":"text/plain","alt":""}).encode()+b"\n"); write("media/ab/a.png", b"png")'
+expect "path in a media record fails" 1 "media.jsonl:1 (/tmp/a.png)" "$d"
+d="$(case_dir plain-text)"; edit "$d" 'write("README.md", open(path("README.md"),"rb").read()+b"\nat /home/someone/x\n")' no-manifest
+expect "path in README.md fails" 1 "README.md:" "$d"
+d="$(case_dir site-path)"; edit "$d" 'new_entry(excerpt="See /features/ and https://example.org/home/page and the live-or-static page")'
+expect "site paths and URLs are not local paths" 0 "content-check: ok" "$d"
 
-d="$(case_dir draft)"
-add_entry "$d" 'e["status"] = "draft"'
+# --- other content rules
+d="$(case_dir draft)"; edit "$d" 'new_entry(status="draft")'
 expect "draft entry fails" 1 "status is 'draft', not published" "$d"
-
-d="$(case_dir email)"
-add_entry "$d" 'e["title"] = "Write to someone@example.org"'
+d="$(case_dir email)"; edit "$d" 'new_entry(title="Write to someone@example.org")'
 expect "email address fails" 1 "email address" "$d"
-
-d="$(case_dir name)"
-add_entry "$d" 'e["title"] = "Notes by Testperson Example"'
-CONTENT_CHECK_NAMES="Testperson Example" expect "listed personal name fails" 1 "personal name" "$d"
-
-d="$(case_dir quote)"
-add_entry "$d" 'e["body"] = [{"_type": "sectionQuote", "quote": "Nice.", "name": "A Person"}]'
+d="$(case_dir quote)"; edit "$d" 'new_entry(body=[{"_type": "sectionQuote", "quote": "Nice.", "name": "A Person"}])'
 expect "named quote fails" 1 "quotes a named person" "$d"
+d="$(case_dir author)"; edit "$d" 'new_entry(author="Someone Else")'
+expect "named author field fails" 1 "author names a person" "$d"
 
-d="$(case_dir alt)"
-add_entry "$d" 'e["body"] = [{"_type": "sectionHero", "heading": "x", "image": {"src": "/media/a.png", "alt": ""}}]'
-expect "image without alt fails" 1 "image without alt text" "$d"
+# --- personal names: only from a file named by CONTENT_CHECK_NAMES_FILE, outside the repo
+printf 'Testperson Example\n' >"$work/names.txt"
+d="$(case_dir name)"; edit "$d" 'new_entry(title="Notes by Testperson Example")'
+CONTENT_CHECK_NAMES_FILE="$work/names.txt" expect "listed personal name fails" 1 "personal name" "$d"
+expect "names file unset: nothing is read from git or the repo, the name is not checked" 0 "content-check: ok" "$d"
+out="$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0="Testperson Example" "$check" "$d" 2>&1)" \
+  && echo "ok   git user.name is not read" || { echo "FAIL git user.name read: $out"; fails=$((fails + 1)); }
+d="$(case_dir name-escaped)"; edit "$d" 'new_entry(title="Notes by Testperson Example"); s=open(path("entries.jsonl")).read().replace("Testperson", "\\u0054estperson"); open(path("entries.jsonl"),"w").write(s)'
+CONTENT_CHECK_NAMES_FILE="$work/names.txt" expect "listed name written with JSON escapes fails" 1 "personal name" "$d"
+cp "$work/names.txt" "$here/.names-test.tmp"
+out="$(CONTENT_CHECK_NAMES_FILE="$here/.names-test.tmp" "$check" "$here/content" 2>&1)" && code=0 || code=$?
+rm -f "$here/.names-test.tmp"
+if [[ "$code" == 2 && "$out" == *"outside the repository"* ]]; then echo "ok   names file inside the repo is refused (exit 2)"
+else echo "FAIL names file in repo: $code $out"; fails=$((fails + 1)); fi
 
-d="$(case_dir manifest)"
-echo "" >>"$d/entries.jsonl"
+# --- images and alt text
+d="$(case_dir alt-block)"; edit "$d" "new_entry(body=[json.loads('''$(img '')''') | {'_type': 'image'}])"
+expect "image block without alt fails" 1 "body[0] has an image without alt text" "$d"
+d="$(case_dir alt-ok)"; edit "$d" "new_entry(body=[json.loads('''$(img 'A chart')''') | {'_type': 'image'}])"
+expect "image block with alt passes" 0 "content-check: ok" "$d"
+d="$(case_dir alt-decorative)"; edit "$d" "new_entry(body=[json.loads('''$(img '')''') | {'_type': 'image', 'decorative': True}])"
+expect "decorative image with empty alt passes" 0 "content-check: ok" "$d"
+d="$(case_dir alt-decorative-bad)"; edit "$d" "new_entry(body=[json.loads('''$(img 'x')''') | {'_type': 'image', 'decorative': True}])"
+expect "decorative image with alt text fails" 1 "decorative but has alt text" "$d"
+d="$(case_dir alt-map)"; edit "$d" "new_entry(body=[json.loads('''$(img '')''') | {'_type': 'image', 'alt': {'en': 'x'}}])"
+expect "alt that is a per-language map fails (the entry's own alt is a string)" 1 "without alt text" "$d"
+d="$(case_dir alt-hero)"; edit "$d" "new_entry(body=[{'_type': 'sectionHero', 'heading': 'x', 'image': json.loads('''$(img '')''')}])"
+expect "hero image without alt fails" 1 "body[0].image has an image without alt" "$d"
+d="$(case_dir alt-card)"; edit "$d" "new_entry(body=[{'_type': 'sectionCards', 'cards': [{'title': 'a'}, {'title': 'b', 'image': json.loads('''$(img '')''')}]}])"
+expect "card image without alt fails" 1 "body[0].cards[1].image has an image" "$d"
+d="$(case_dir alt-photo)"; edit "$d" "new_entry(body=[{'_type': 'sectionQuote', 'quote': 'q', 'photo': json.loads('''$(img '')''')}])"
+expect "quote photo without alt fails" 1 "body[0].photo has an image" "$d"
+d="$(case_dir alt-logos)"; edit "$d" "new_entry(body=[{'_type': 'sectionLogos', 'logos': [json.loads('''$(img '')''')]}])"
+expect "logo without alt fails" 1 "body[0].logos[0] has an image" "$d"
+d="$(case_dir alt-gallery)"; edit "$d" "new_entry(body=[{'_type': 'gallery', 'images': [json.loads('''$(img '')''')]}])"
+expect "gallery image without alt fails" 1 "body[0].images[0] has an image" "$d"
+d="$(case_dir alt-stray)"; edit "$d" "new_entry(body=[{'_type': 'sectionColumns', 'columns': [{'pic': json.loads('''$(img 'x')''')}]}])"
+expect "image in an unknown place fails" 1 "a place this check does not know" "$d"
+d="$(case_dir alt-media)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":"a.png","mime":"image/png","alt":" "}).encode()+b"\n"); write("media/ab/a.png", b"png"); m=manifest(); m["files"]=[]; save(m)'
+expect "media record without alt fails" 1 "media.jsonl:1 (a.png): image without alt text" "$d"
+d="$(case_dir alt-media-ok)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":"a.png","mime":"image/png","alt":"A chart"}).encode()+b"\n"); write("media/ab/a.png", b"png"); m=manifest(); m["files"]=[{"path":"media/ab/a.png","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
+expect "media record with alt and its file passes" 0 "content-check: ok" "$d"
+
+# --- manifest: one thing wrong at a time
+d="$(case_dir m-changed)"; edit "$d" 'write("entries.jsonl", open(path("entries.jsonl"),"rb").read()+b"\n")' no-manifest
 expect "file changed after export fails" 1 "differs from its size or SHA-256" "$d"
+d="$(case_dir m-count)"; edit "$d" 'm=manifest(); m["entries"]+=1; save(m)' no-manifest
+expect "wrong entry count fails" 1 "entries is 5, entries.jsonl holds 4" "$d"
+d="$(case_dir m-unlisted)"; edit "$d" 'write("media/zz/extra.png", b"png")' no-manifest
+expect "file in the export but not listed fails" 1 "media/zz/extra.png is in the export but not listed" "$d"
+d="$(case_dir m-missing)"; edit "$d" 'm=manifest(); m["files"].append({"path":"media/gone.png","size":1,"sha256":"x"}); save(m)' no-manifest
+expect "listed file that is missing fails" 1 "media/gone.png is listed but missing" "$d"
+d="$(case_dir m-required)"; edit "$d" 'm=manifest(); m["files"]=[r for r in m["files"] if r["path"]!="media.jsonl"]; save(m)' no-manifest
+expect "required file not listed fails" 1 "media.jsonl is not listed" "$d"
+d="$(case_dir m-dup)"; edit "$d" 'm=manifest(); m["files"].append(m["files"][0]); save(m)' no-manifest
+expect "file listed twice fails" 1 "is listed twice" "$d"
+d="$(case_dir m-escape)"; edit "$d" 'm=manifest(); m["files"].append({"path":"../outside","size":0,"sha256":"x"}); save(m)' no-manifest
+expect "path outside the folder fails" 1 "unusable path" "$d"
+d="$(case_dir m-link)"; edit "$d" 'os.symlink("entries.jsonl", path("media.link"))' no-manifest
+expect "linked file fails" 1 "a link" "$d"
+d="$(case_dir m-stray)"; edit "$d" 'write("notes.txt", b"hello")' no-manifest
+expect "unmanaged file fails" 1 "not a file an export writes" "$d"
 
 if (( fails )); then echo "$fails failed"; exit 1; fi
 echo "all passed"
