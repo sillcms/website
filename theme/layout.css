@@ -1,0 +1,824 @@
+/* Sill site theme: the page frame (fonts, header, footer, buttons, prose).
+   Section looks are in sections.css, the cache board in components/board.css.
+   A build bundles every theme's CSS, so every rule below is scoped to pages
+   this theme renders, except the @font-face rules, whose family names are
+   this theme's own. */
+
+/* Self-hosted (SIL Open Font License), so the strict CSP needs no font origin.
+   Latin subsets; other scripts fall back to the system stack. */
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./fonts/schibsted-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./fonts/schibsted-grotesk-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Fragment Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/fragment-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Theme values beyond the colour tokens. This selector outranks the :root
+   block that /theme/sill-site.css writes, so the fonts and radii here win. */
+html[data-theme="sill-site"] {
+  --font-heading: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Fragment Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-1: 10px;
+  --radius-2: 14px;
+  --radius-3: 20px;
+
+  /* Site kit colours that are not theme tokens. Each text use is AA on its ground. */
+  --sill-ink: #241c4a;
+  --sill-ink-2: #4e4670; /* secondary text, nav links: 8.1:1 on cream */
+  --sill-violet: #6347e0;
+  --sill-lavender: #efeaff;
+  --sill-sand: #f1ece3; /* muted band: ink 2 on it is 7.3:1 */
+  --sill-peach: #ffedd5;
+  --sill-peach-ink: #9a3412; /* 6.4:1 on peach */
+  --sill-night: #1c1538;
+  --sill-on-dark: #f3efff;
+  --sill-hairline: rgb(36 28 74 / 0.12);
+
+  --sill-gutter: clamp(20px, 4vw, 40px);
+  --sill-column: 1200px;
+  --sill-section-gap: clamp(64px, 9vw, 128px);
+  --sill-shadow-card: 0 0 0 1px rgb(36 28 74 / 0.06), 0 1px 2px rgb(36 28 74 / 0.04), 0 12px 32px -12px rgb(36 28 74 / 0.16);
+  --sill-shadow-lift: 0 0 0 1px rgb(36 28 74 / 0.08), 0 2px 4px rgb(36 28 74 / 0.04), 0 12px 32px -12px rgb(36 28 74 / 0.18);
+  --sill-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sill-grid: linear-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.09) 1px, transparent 1px);
+}
+
+:where(html[data-theme="sill-site"]) {
+  &:root {
+    color-scheme: light;
+    accent-color: var(--color-accent);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 100%;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  &, *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    min-block-size: 100dvh;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-body);
+  }
+
+  /* Full-bleed bands paint past the column; clip keeps the page from scrolling sideways. */
+  main {
+    flex: 1;
+    overflow-x: clip;
+    padding-block: clamp(40px, 6vw, 72px) var(--sill-section-gap);
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  .sill-page,
+  .blog-index,
+  .not-found,
+  .search-page {
+    inline-size: min(100% - 2 * var(--sill-gutter), var(--sill-column));
+    margin-inline: auto;
+  }
+
+  .sill-page-prose {
+    max-inline-size: 44rem;
+  }
+
+  h1, h2, h3, h4 {
+    color: var(--color-text);
+    font-family: var(--font-heading);
+    text-wrap: balance;
+  }
+
+  h1 {
+    margin-block: 0 var(--space-5);
+    font-size: clamp(40px, 5.4vw, 84px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  h2 {
+    margin-block: var(--space-7) var(--space-4);
+    font-size: clamp(28px, 1.2rem + 2.4vw, 52px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+  }
+
+  h3 {
+    margin-block: var(--space-6) var(--space-2);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  p, ul, ol, blockquote {
+    margin-block: 0 var(--space-4);
+  }
+
+  p, li {
+    max-inline-size: 68ch;
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--color-text);
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 0.18em;
+    transition: color 150ms ease, text-decoration-color 150ms ease;
+  }
+
+  a:hover {
+    color: var(--color-accent);
+    text-decoration-color: currentColor;
+  }
+
+  code, kbd, samp, pre {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  :not(pre) > code {
+    padding: 0.1em 0.35em;
+    border-radius: 6px;
+    background: var(--sill-lavender);
+    color: var(--color-text);
+  }
+
+  pre {
+    overflow-x: auto;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-1);
+    background: var(--sill-ink);
+    color: var(--sill-on-dark);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  pre code {
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+
+  blockquote {
+    margin-inline: 0;
+    padding-inline-start: var(--space-4);
+    border-inline-start: 3px solid var(--color-accent);
+    color: var(--sill-ink-2);
+  }
+
+  img {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  /* Focus: a violet ring (5.6:1 on cream), white on violet and ink grounds. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .skip-link {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    z-index: 30;
+    translate: 0 -300%;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-1);
+    background: var(--sill-ink);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .skip-link:focus-visible {
+    translate: 0 0;
+    outline-color: var(--sill-ink);
+  }
+
+  .sill-lead {
+    max-inline-size: 62ch;
+    color: var(--sill-ink-2);
+    font-size: clamp(17px, 0.9rem + 0.5vw, 20px);
+  }
+
+  .eyebrow {
+    margin-block-end: var(--space-2);
+    color: var(--color-accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .muted {
+    color: var(--color-muted);
+  }
+
+  .plain-list {
+    padding-inline-start: var(--space-5);
+  }
+
+  /* Buttons (site kit): 44 px tall at least, 10 px corners, press to 0.97. */
+  :is(.sill-button, .cms-button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-block-size: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: var(--sill-ink);
+    color: #fff;
+    font: 600 0.9375rem/1.1 var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(36 28 74 / 0.24);
+    transition: scale 160ms var(--sill-ease-out), background-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  :is(.sill-button, .cms-button):active {
+    scale: 0.97;
+  }
+
+  :is(.sill-button, .cms-button):hover {
+    color: #fff;
+  }
+
+  .sill-button-ghost {
+    background: #fff;
+    color: var(--sill-ink);
+    box-shadow: 0 0 0 1px rgb(36 28 74 / 0.1), 0 1px 2px rgb(36 28 74 / 0.05);
+  }
+
+  .sill-button-ghost:hover {
+    color: var(--sill-ink);
+  }
+
+  .sill-button-small {
+    min-block-size: 36px;
+    padding: 0 12px;
+    font-size: 0.875rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(.sill-button, .cms-button):hover {
+      background: #362b66;
+    }
+
+    .sill-button-ghost:hover {
+      background: var(--sill-lavender);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.sill-button, .cms-button) {
+      transition: background-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    :is(.sill-button, .cms-button):active {
+      scale: none;
+    }
+  }
+
+  /* Header: logo and status pill on the left, links and one repository
+     button on the right. At phone width the links wrap under the logo. */
+  .site-header {
+    position: relative;
+    z-index: 10;
+    background: rgb(250 247 242 / 0.94);
+    box-shadow: 0 1px 0 rgb(36 28 74 / 0.06);
+  }
+
+  .site-header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 24px;
+    inline-size: min(100% - 2 * var(--sill-gutter), var(--sill-column));
+    margin-inline: auto;
+    padding-block: 10px;
+  }
+
+  .site-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-block-size: 44px;
+    color: var(--sill-ink);
+    text-decoration: none;
+  }
+
+  .site-brand:hover {
+    color: var(--sill-ink);
+  }
+
+  .site-logo {
+    display: block;
+    inline-size: auto;
+    block-size: 34px;
+  }
+
+  .site-logo-small {
+    block-size: 24px;
+  }
+
+  .status-pill {
+    padding: 2px 6px;
+    border-radius: 5px;
+    box-shadow: 0 0 0 1px rgb(36 28 74 / 0.14);
+    color: var(--sill-ink-2);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .site-nav {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 22px;
+    margin-inline-start: auto;
+  }
+
+  .site-nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 22px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+  }
+
+  .site-nav li {
+    position: relative;
+    max-inline-size: none;
+  }
+
+  .site-nav-list > li > :is(a, .menu-heading):not(.sill-button) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--sill-ink-2);
+    text-decoration: none;
+    border-radius: 6px;
+  }
+
+  .site-nav-list > li > :is(a, .menu-heading):not(.sill-button):hover {
+    color: var(--sill-ink);
+  }
+
+  /* The current page is ink and medium weight; the others are Ink 2. */
+  .site-nav a[aria-current="page"] {
+    color: var(--sill-ink);
+    font-weight: 500;
+  }
+
+  /* Nested items open on hover or keyboard focus, without script. */
+  .site-nav li > ul {
+    display: none;
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: -14px;
+    z-index: 20;
+    flex-direction: column;
+    gap: 0;
+    min-inline-size: 12rem;
+    margin: 0;
+    padding: 6px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(36 28 74 / 0.1), 0 16px 40px -12px rgb(28 21 56 / 0.35);
+    list-style: none;
+  }
+
+  .site-nav li > ul a {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding: 0 14px;
+    border-radius: 7px;
+    color: var(--sill-ink);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+
+  .site-nav li > ul a:hover {
+    background: var(--sill-lavender);
+  }
+
+  .site-nav li:hover > ul,
+  .site-nav li:focus-within > ul {
+    display: flex;
+  }
+
+  /* 36 px chip inside a 44 px row, so the target still has room around it. */
+  .site-nav-repo {
+    margin-block: 4px;
+  }
+
+  /* Phone width: the links take the row under the logo and the repository
+     button keeps only its icon (its label stays for screen readers). */
+  @media (width < 36rem) {
+    .site-nav {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+
+    .site-nav-list {
+      flex: 1 1 auto;
+      margin-inline: 0;
+    }
+
+    .site-nav-repo {
+      flex: none;
+      inline-size: 44px;
+      min-block-size: 40px;
+      padding: 0;
+    }
+
+    .site-nav-repo-label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .site-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  /* Language switcher (only on sites with more than one language). */
+  .menu-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-1);
+    background: #fff;
+    color: var(--sill-ink);
+    font: 500 0.875rem/1 var(--font-body);
+    box-shadow: 0 0 0 1px rgb(36 28 74 / 0.1);
+    cursor: pointer;
+  }
+
+  .menu-caret {
+    font-size: 0.8em;
+  }
+
+  .language-menu {
+    position: relative;
+  }
+
+  .menu-popover {
+    inset: auto;
+    min-inline-size: 10rem;
+    padding: 6px;
+    border: 0;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--sill-ink);
+    box-shadow: 0 0 0 1px rgb(36 28 74 / 0.1), 0 16px 40px -12px rgb(28 21 56 / 0.35);
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .menu-popover::backdrop {
+    background: transparent;
+  }
+
+  .menu-popover.manual-popover {
+    display: none;
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-2));
+    inset-inline-end: 0;
+    z-index: 25;
+  }
+
+  .menu-popover.manual-popover.manual-open {
+    display: block;
+  }
+
+  @supports not selector(:popover-open) {
+    .menu-popover:not(.manual-open) {
+      display: none;
+    }
+  }
+
+  .menu-items {
+    display: grid;
+    gap: 2px;
+  }
+
+  .menu-items a {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding: 0 14px;
+    border-radius: 7px;
+    color: var(--sill-ink);
+    text-decoration: none;
+  }
+
+  .menu-items a:hover,
+  .menu-items a:focus-visible {
+    background: var(--sill-lavender);
+  }
+
+  .menu-items a[aria-current="page"] {
+    font-weight: 600;
+  }
+
+  /* Home: the header sits on the violet hero band. It paints its own violet,
+     so its white text has a known ground (6.0:1); the band's grid continues
+     from the header's (sections.css). */
+  &:root:has(.sill-home-hero) {
+    .site-header {
+      background-color: var(--sill-violet);
+      background-image: var(--sill-grid);
+      background-size: 72px 72px;
+      background-position: center top;
+      box-shadow: none;
+    }
+
+    .site-brand,
+    .site-brand:hover {
+      color: #fff;
+    }
+
+    /* The home bar shows the logo alone, the links in a dark pill in the
+       middle and the repository button at the end. */
+    .status-pill {
+      display: none;
+    }
+
+    @media (width >= 36rem) {
+      .site-nav {
+        flex: 1 1 auto;
+      }
+
+      .site-nav-list {
+        margin-inline: auto;
+      }
+    }
+
+    .site-nav-list {
+      gap: 2px;
+      padding: 4px;
+      border-radius: 11px;
+      background: rgb(28 21 56 / 0.28);
+    }
+
+    .site-nav-repo {
+      min-block-size: 40px;
+      border-radius: var(--radius-1);
+      box-shadow: 0 1px 2px rgb(36 28 74 / 0.12);
+    }
+
+    .site-nav-list > li > :is(a, .menu-heading):not(.sill-button) {
+      min-block-size: 40px;
+      padding: 0 14px;
+      color: #fff;
+      border-radius: 7px;
+    }
+
+    .site-nav-list > li > :is(a, .menu-heading):not(.sill-button):hover {
+      background: rgb(28 21 56 / 0.28);
+      color: #fff;
+    }
+
+    .site-nav-list > li > a[aria-current="page"] {
+      background: rgb(28 21 56 / 0.28);
+    }
+
+    .site-header :focus-visible {
+      outline-color: #fff;
+    }
+
+    main {
+      padding-block-start: 0;
+    }
+  }
+
+  /* Footer: logo and line on the left, link columns on the right. */
+  .site-footer {
+    box-shadow: 0 -1px 0 var(--sill-hairline);
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  .site-footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 40px;
+    inline-size: min(100% - 2 * var(--sill-gutter), var(--sill-column));
+    margin-inline: auto;
+    padding-block: 56px 64px;
+  }
+
+  .site-footer-brand {
+    display: flex;
+    flex: 1 1 260px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .site-footer-logo {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--sill-ink);
+  }
+
+  .site-footer .site-globals {
+    justify-items: start;
+    margin: 0;
+  }
+
+  .site-footer :is(.site-globals-contact, .site-globals-social) {
+    justify-content: flex-start;
+  }
+
+  .site-footer .site-globals-text {
+    max-inline-size: 300px;
+  }
+
+  .site-footer a {
+    color: var(--sill-ink-2);
+    text-decoration: none;
+  }
+
+  .site-footer a:hover {
+    color: var(--sill-ink);
+  }
+
+  .footer-nav {
+    display: grid;
+    flex: 2 1 480px;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 24px;
+  }
+
+  .footer-column ul {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer-column ul ul {
+    padding-inline-start: var(--space-3);
+  }
+
+  .footer-column li {
+    max-inline-size: none;
+  }
+
+  .footer-column a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 32px;
+  }
+
+  .footer-heading {
+    display: block;
+    margin: 0;
+    padding-block-end: 8px;
+    color: var(--color-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  a.footer-heading {
+    color: var(--color-muted);
+  }
+
+  /* Archive and 404 */
+  .page-heading {
+    margin-block-end: var(--space-6);
+  }
+
+  .post-list {
+    container-type: inline-size;
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .post-card {
+    max-inline-size: none;
+  }
+
+  .post-card-link {
+    display: block;
+    block-size: 100%;
+    padding: var(--space-5);
+    border-radius: var(--radius-2);
+    background: var(--color-surface);
+    box-shadow: var(--sill-shadow-card);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: translate 200ms var(--sill-ease-out), box-shadow 200ms var(--sill-ease-out);
+  }
+
+  .post-card-link:hover {
+    color: var(--color-text);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .post-card-link:hover {
+      translate: 0 -2px;
+      box-shadow: var(--sill-shadow-lift);
+    }
+  }
+
+  .post-card-layout {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .post-card h2 {
+    margin: 0 0 var(--space-2);
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  }
+
+  .post-card p,
+  .post-card time {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  @container (min-width: 38rem) {
+    .post-card-layout {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: var(--space-5);
+    }
+  }
+
+  .not-found {
+    max-inline-size: 44rem;
+  }
+}

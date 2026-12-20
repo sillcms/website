@@ -1,0 +1,64 @@
+---
+// The split-flap board of the front door's page cache, ported from the design.
+// Pure HTML and CSS (board.css): after a publish only one row flips from
+// CACHED to FRESH. It is a picture for screen readers (role="img"), and it
+// holds still under Reduce Motion.
+import "./board.css";
+
+interface Props {
+  label?: string;
+}
+const {
+  label = "A split-flap board of the front door's page cache. After a publish, only the /en/blog row flips from CACHED to FRESH; every other page stays cached.",
+} = Astro.props;
+
+const PATH_CELLS = 10;
+const STATUS_CELLS = 6;
+const pad = (text: string, size: number) => [...text.padEnd(size, " ")].slice(0, size);
+const rows = [
+  { path: "/en", flips: false },
+  { path: "/en/blog", flips: true },
+  { path: "/en/about", flips: false },
+  { path: "/fr/blog", flips: false },
+  { path: "/de", flips: false },
+];
+const from = pad("CACHED", STATUS_CELLS);
+const to = pad("FRESH", STATUS_CELLS);
+const glyph = (ch: string) => (ch === " " ? "\u00a0" : ch);
+---
+<div class="sf" role="img" aria-label={label}>
+  <div class="sf-board">
+    <div class="sf-head" aria-hidden="true">
+      <span>Front door · pages</span>
+      <span class="sf-count"><span class="sf-ns"><span class="sf-n sf-n12">12/12</span><span class="sf-n sf-n11">11/12</span></span> cached</span>
+    </div>
+    <ul class="sf-rows" aria-hidden="true">
+      {rows.map((row) => (
+        <li class="sf-row">
+          <span class="sf-group">
+            {pad(row.path, PATH_CELLS).map((ch) => <span class="sf-cell"><span class="sf-ch">{glyph(ch)}</span></span>)}
+          </span>
+          <span class="sf-group">
+            {row.flips
+              ? from.map((a, i) => {
+                  const b = to[i] ?? " ";
+                  return (
+                    <span class="sf-cell sf-flip">
+                      <span class="sf-h sf-top sf-tA"><span class="sf-ch">{glyph(a)}</span></span>
+                      <span class="sf-h sf-bot sf-bA"><span class="sf-ch">{glyph(a)}</span></span>
+                      <span class="sf-h sf-top sf-b sf-tB"><span class="sf-ch">{glyph(b)}</span></span>
+                      <span class="sf-h sf-bot sf-b sf-bB"><span class="sf-ch">{glyph(b)}</span></span>
+                      <span class="sf-h sf-top sf-fTA"><span class="sf-ch">{glyph(a)}</span></span>
+                      <span class="sf-h sf-bot sf-b sf-fBB"><span class="sf-ch">{glyph(b)}</span></span>
+                      <span class="sf-h sf-top sf-b sf-fTB"><span class="sf-ch">{glyph(b)}</span></span>
+                      <span class="sf-h sf-bot sf-fBA"><span class="sf-ch">{glyph(a)}</span></span>
+                    </span>
+                  );
+                })
+              : from.map((ch) => <span class="sf-cell"><span class="sf-ch">{glyph(ch)}</span></span>)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>

@@ -1,0 +1,25 @@
+---
+// Any page or post. The marketing pages are built from page sections, so the
+// title sits in a page heading above them and the body runs full width.
+import type { Entry as CmsEntry, Language, SiteSettings } from "../../lib/cms";
+import PortableText from "../../components/PortableText.astro";
+import { isSection } from "../../lib/sections";
+import "./sections.css";
+
+interface Props {
+  entry: CmsEntry;
+  langs: Language[];
+  settings: SiteSettings;
+}
+const { entry } = Astro.props;
+// A body that opens with a hero lets the hero carry the page: the h1 stays for
+// the outline and screen readers, and the hero's heading is what people see.
+const first = entry.body[0];
+const opensWithHero = Boolean(first && isSection(first) && first._type === "sectionHero");
+const sectioned = entry.body.some((block) => isSection(block));
+---
+<article class:list={["sill-page", { "sill-page-sections": sectioned, "sill-page-prose": !sectioned }]}>
+  <h1 class:list={[{ "visually-hidden": opensWithHero }, "sill-page-title"]}>{entry.title}</h1>
+  {entry.excerpt?.trim() && !opensWithHero && <p class="sill-lead">{entry.excerpt}</p>}
+  <PortableText blocks={entry.body} onUnknown={(type: string) => console.warn(`[cms] no renderer for block "${type}" on ${entry.slug}`)} />
+</article>

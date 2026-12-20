@@ -1,0 +1,178 @@
+/* The split-flap cache board, ported from the design's BoardFlap board.
+   One 7 s loop: the /en/blog row's six cells flip CACHED -> FRESH in turn,
+   70 ms apart, hold, then flip back. Under Reduce Motion it stays on CACHED. */
+:where(html[data-theme="sill-site"]) {
+  .sf {
+    container-type: inline-size;
+    inline-size: 100%;
+  }
+
+  .sf-board {
+    /* Cell width from the board's own width: 16 cells, 14 gaps of 3 px, the
+       group gap (0.6 cell) and the padding (2 x 0.8 cell), so it never overflows. */
+    --w: clamp(9px, calc((100cqw - 14 * 3px) / 18.2), 36px);
+    --h: calc(var(--w) * 1.38);
+    --stagger: 70ms;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--w) * 0.55);
+    padding: calc(var(--w) * 0.8);
+    border-radius: 18px;
+    background: #241c4a;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 30px 60px -28px rgb(36 28 74 / 0.55);
+    font-family: var(--font-mono);
+    color: #f3efff;
+  }
+
+  .sf-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: calc(var(--w) * 0.46);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #cfc7ec;
+  }
+
+  .sf-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sf-ns { display: inline-grid; }
+  .sf-n { grid-area: 1 / 1; }
+  .sf-n11 { visibility: hidden; }
+
+  .sf-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sf-row {
+    display: flex;
+    justify-content: space-between;
+    gap: calc(var(--w) * 0.6);
+    max-inline-size: none;
+  }
+
+  .sf-group {
+    display: flex;
+    gap: 3px;
+  }
+
+  .sf-cell {
+    position: relative;
+    display: block;
+    inline-size: var(--w);
+    block-size: var(--h);
+    border-radius: 4px;
+    background: linear-gradient(#3a3070 50%, #2f2760 50%);
+    perspective: calc(var(--h) * 4);
+  }
+
+  .sf-cell::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(50% - 0.5px);
+    block-size: 1px;
+    background: #241c4a;
+    z-index: 9;
+  }
+
+  .sf-ch {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: calc(var(--w) * 0.8);
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .sf-h {
+    position: absolute;
+    inset-inline: 0;
+    block-size: 50%;
+    overflow: hidden;
+    backface-visibility: hidden;
+  }
+
+  .sf-h .sf-ch { block-size: var(--h); }
+
+  .sf-top {
+    inset-block-start: 0;
+    border-radius: 4px 4px 0 0;
+    transform-origin: 50% 100%;
+    background: #3a3070;
+  }
+
+  .sf-bot {
+    inset-block-end: 0;
+    border-radius: 0 0 4px 4px;
+    transform-origin: 50% 0;
+    background: #2f2760;
+  }
+
+  .sf-bot .sf-ch {
+    inset-block-start: auto;
+    inset-block-end: 0;
+  }
+
+  /* FRESH is dark ink on orange: 6.6:1. */
+  .sf-top.sf-b { background: #ee8544; color: #1c1538; }
+  .sf-bot.sf-b { background: #e06d22; color: #1c1538; }
+
+  .sf-tB, .sf-bB, .sf-fTA, .sf-fBB, .sf-fTB, .sf-fBA { opacity: 0; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sf-flip > *,
+    .sf-n {
+      animation-duration: 7s;
+      animation-iteration-count: infinite;
+      animation-timing-function: linear;
+    }
+
+    .sf-flip > * { animation-fill-mode: both; }
+
+    /* Stagger: each of the six flipping cells starts 70 ms after the one
+       before. sibling-index() would count the flap halves, not the cells, so
+       this is a fixed nth-child list; the board always has six status cells. */
+    .sf-flip:nth-child(2) > * { animation-delay: calc(1 * var(--stagger)); }
+    .sf-flip:nth-child(3) > * { animation-delay: calc(2 * var(--stagger)); }
+    .sf-flip:nth-child(4) > * { animation-delay: calc(3 * var(--stagger)); }
+    .sf-flip:nth-child(5) > * { animation-delay: calc(4 * var(--stagger)); }
+    .sf-flip:nth-child(6) > * { animation-delay: calc(5 * var(--stagger)); }
+
+    .sf-tA { animation-name: sill-sf-tA; }
+    .sf-tB { animation-name: sill-sf-tB; }
+    .sf-bA { animation-name: sill-sf-bA; }
+    .sf-bB { animation-name: sill-sf-bB; }
+    .sf-fTA { animation-name: sill-sf-fTA; }
+    .sf-fBB { animation-name: sill-sf-fBB; }
+    .sf-fTB { animation-name: sill-sf-fTB; }
+    .sf-fBA { animation-name: sill-sf-fBA; }
+    .sf-n12 { animation-name: sill-sf-n12; }
+    .sf-n11 { animation-name: sill-sf-n11; }
+  }
+}
+
+/* Static halves: tops switch when the top flap starts falling, bottoms when the bottom flap lands. */
+@keyframes sill-sf-tA { 0%, 22.843% { opacity: 1 } 22.857%, 71.414% { opacity: 0 } 71.429%, 100% { opacity: 1 } }
+@keyframes sill-sf-tB { 0%, 22.843% { opacity: 0 } 22.857%, 71.414% { opacity: 1 } 71.429%, 100% { opacity: 0 } }
+@keyframes sill-sf-bA { 0%, 26.843% { opacity: 1 } 26.857%, 75.414% { opacity: 0 } 75.429%, 100% { opacity: 1 } }
+@keyframes sill-sf-bB { 0%, 26.843% { opacity: 0 } 26.857%, 75.414% { opacity: 1 } 75.429%, 100% { opacity: 0 } }
+/* Falling top flap (old character), then rising bottom flap (new character). */
+@keyframes sill-sf-fTA { 0%, 22.843% { opacity: 0; transform: rotateX(0) } 22.857% { opacity: 1; transform: rotateX(0); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45) } 24.857% { opacity: 1; transform: rotateX(-90deg) } 24.871%, 100% { opacity: 0; transform: rotateX(-90deg) } }
+@keyframes sill-sf-fBB { 0%, 24.843% { opacity: 0; transform: rotateX(90deg) } 24.857% { opacity: 1; transform: rotateX(90deg); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1) } 26.857% { opacity: 1; transform: rotateX(0) } 26.871%, 100% { opacity: 0; transform: rotateX(0) } }
+@keyframes sill-sf-fTB { 0%, 71.414% { opacity: 0; transform: rotateX(0) } 71.429% { opacity: 1; transform: rotateX(0); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45) } 73.429% { opacity: 1; transform: rotateX(-90deg) } 73.443%, 100% { opacity: 0; transform: rotateX(-90deg) } }
+@keyframes sill-sf-fBA { 0%, 73.414% { opacity: 0; transform: rotateX(90deg) } 73.429% { opacity: 1; transform: rotateX(90deg); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1) } 75.429% { opacity: 1; transform: rotateX(0) } 75.443%, 100% { opacity: 0; transform: rotateX(0) } }
+@keyframes sill-sf-n12 { 0%, 22.843% { visibility: visible } 22.857%, 80% { visibility: hidden } 80.014%, 100% { visibility: visible } }
+@keyframes sill-sf-n11 { 0%, 22.843% { visibility: hidden } 22.857%, 80% { visibility: visible } 80.014%, 100% { visibility: hidden } }
