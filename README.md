@@ -36,14 +36,14 @@ You need a Sill checkout and what Sill itself needs to run (see its README).
    Sill registers themes statically in `web/src/themes/index.ts`; a theme from another repository cannot be loaded
    by configuration yet. So the script copies `theme/` to `web/src/themes/sill-site/` in the checkout and adds the
    theme to `index.ts` there. Both changes are for local use only; do not commit them to Sill. The script is safe to
-   run again: it refreshes the copy after each edit here and adds the registration only once.
+   run again: it refreshes the copy after each edit here and adds the registration only once. It marks the folder
+   it creates with a `.sill-site-mount` file and refuses to touch a `sill-site/` folder (or link) without it.
    `scripts/run-local.sh ../sill --remove` takes both out again.
 
 2. Start Sill with the theme active, for example with Sill's isolated stack:
 
    ```sh
-   cd ../sill
-   SITE_THEME=sill-site skills/verify-sill/scripts/vs up
+   (cd ../sill && SITE_THEME=sill-site skills/verify-sill/scripts/vs up)
    ```
 
    Any other way of running Sill works too, as long as the renderer sees `SITE_THEME=sill-site`.

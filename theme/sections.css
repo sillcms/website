@@ -492,6 +492,12 @@
     color: var(--color-text);
   }
 
+  /* The FAQ is a white card even inside a dark or accent section, so the
+     section's white ring would vanish on it: keep the violet one. */
+  .cms-section .cms-faq details :is(a, summary, button):focus-visible {
+    outline-color: var(--color-accent);
+  }
+
   /* Quote: large medium-weight text, no rule. */
   .cms-quote blockquote {
     max-inline-size: 36ch;
