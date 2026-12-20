@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Check a content export before it is committed.
+
+  scripts/content-check [content-dir]     (default: content/ beside this script)
+
+Fails (exit 1, one line per problem) when the export holds:
+  - a local path: a home directory (/Users/..., /home/..., C:\\Users\\..., ~/...),
+    a temporary folder (/tmp, /private, /var/folders) or a file:// link;
+  - an email address;
+  - a personal name: a name from `git config user.name`, from the CONTENT_CHECK_NAMES
+    environment variable (comma separated) or from an untracked .content-check-names
+    file at the repository root (one per line), the name on a quote section, or an
+    author or uploader field that holds more than an opaque id;
+  - an entry that is not published (draft, scheduled, private or trash);
+  - an image without alt text, in a body or in media.jsonl;
+  - a file that differs from its size and SHA-256 in manifest.json.
+Exit 2 when the folder is not an export. Needs only Python 3.
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "content")
+
+PATH_RE = re.compile(
+    r"(/Users/[^/\s\"]+|/home/[^/\s\"]+|/root/|C:\\\\?Users|~/|/private/(tmp|var)|/var/folders/|(?<![\w.])/tmp/|file://)",
+    re.IGNORECASE,
+)
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+PERSON_FIELDS = {"author", "author_id", "author_name", "uploaded_by", "user", "user_id", "created_by", "updated_by"}
+
+problems = []
+UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+
+
+def names_person(value):
+    """A filled author or uploader field that is more than an opaque id. Sill's
+    export writes author_id and uploaded_by as ids, which name no one and which
+    an import drops; a name, an email or an embedded user record fails."""
+    if value in (None, "", [], {}):
+        return False
+    return not (isinstance(value, str) and UUID_RE.match(value))
+
+
+def names_to_block():
+    names = []
+    try:
+        out = subprocess.run(["git", "-C", HERE, "config", "user.name"], capture_output=True, text=True).stdout
+        names.append(out.strip())
+    except OSError:
+        pass
+    names += os.environ.get("CONTENT_CHECK_NAMES", "").split(",")
+    extra = os.path.join(HERE, ".content-check-names")
+    if os.path.exists(extra):
+        with open(extra, encoding="utf-8") as f:
+            names += f.read().splitlines()
+    words = set()
+    for name in names:
+        name = name.strip()
+        if not name:
+            continue
+        words.add(name.lower())
+        # Each part of a full name on its own too, when it is long enough to mean something.
+        words.update(part.lower() for part in name.split() if len(part) >= 4)
+    return sorted(words)
+
+
+BLOCKED = names_to_block()
+
+
+def scan_text(where, text):
+    for m in PATH_RE.finditer(text):
+        problems.append(f"{where}: local path {m.group(0)!r}")
+    for m in EMAIL_RE.finditer(text):
+        problems.append(f"{where}: email address {m.group(0)!r}")
+    low = text.lower()
+    for name in BLOCKED:
+        if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", low):
+            problems.append(f"{where}: personal name {name!r}")
+
+
+def has_alt(value):
+    if isinstance(value, dict):  # alt text per language
+        return any(isinstance(v, str) and v.strip() for v in value.values())
+    return isinstance(value, str) and bool(value.strip())
+
+
+def walk(where, node, path="body"):
+    if isinstance(node, dict):
+        if node.get("_type") == "sectionQuote" and str(node.get("name") or "").strip():
+            problems.append(f"{where}: {path} quotes a named person ({node['name']!r})")
+        for key in PERSON_FIELDS & node.keys():
+            if names_person(node[key]):
+                problems.append(f"{where}: {path}.{key} names a person or user")
+        is_image = node.get("_type") == "image" or ("src" in node and "alt" in node) or (
+            "src" in node and re.search(r"\.(png|jpe?g|gif|webp|avif|svg)(\?|$)", str(node["src"]), re.I))
+        if is_image and not has_alt(node.get("alt")):
+            problems.append(f"{where}: {path} has an image without alt text ({node.get('src', '?')})")
+        for k, v in node.items():
+            walk(where, v, f"{path}.{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            walk(where, v, f"{path}[{i}]")
+
+
+def read_jsonl(name):
+    path = os.path.join(DIR, name)
+    rows = []
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                rows.append((n, json.loads(line)))
+            except json.JSONDecodeError as err:
+                problems.append(f"{name}:{n}: not JSON ({err})")
+    return rows
+
+
+def main():
+    for required in ("entries.jsonl", "media.jsonl", "manifest.json"):
+        if not os.path.isfile(os.path.join(DIR, required)):
+            print(f"content-check: {DIR} is not an export: {required} is missing", file=sys.stderr)
+            return 2
+
+    for root, _, files in os.walk(DIR):
+        for file in files:
+            full = os.path.join(root, file)
+            rel = os.path.relpath(full, DIR)
+            if rel.startswith("media" + os.sep):
+                continue  # media bytes; their records are in media.jsonl
+            with open(full, encoding="utf-8", errors="replace") as f:
+                for n, line in enumerate(f, 1):
+                    scan_text(f"{rel}:{n}", line)
+
+    for n, entry in read_jsonl("entries.jsonl"):
+        where = f"entries.jsonl:{n} ({entry.get('type')} {entry.get('lang')}/{entry.get('slug')})"
+        if entry.get("status") != "published":
+            problems.append(f"{where}: status is {entry.get('status') or 'draft'!r}, not published")
+        walk(where, entry.get("body"), "body")
+        walk(where, entry.get("seo"), "seo")
+        for key in PERSON_FIELDS & entry.keys():
+            if names_person(entry[key]):
+                problems.append(f"{where}: {key} names a person or user")
+
+    for n, item in read_jsonl("media.jsonl"):
+        where = f"media.jsonl:{n} ({item.get('filename')})"
+        if str(item.get("mime", "")).startswith("image/") and not has_alt(item.get("alt")):
+            problems.append(f"{where}: image without alt text")
+        for key in PERSON_FIELDS & item.keys():
+            if names_person(item[key]):
+                problems.append(f"{where}: {key} names a person or user")
+
+    with open(os.path.join(DIR, "manifest.json"), encoding="utf-8") as f:
+        manifest = json.load(f)
+    for record in manifest.get("files", []):
+        full = os.path.join(DIR, record["path"])
+        if not os.path.isfile(full):
+            problems.append(f"manifest.json: {record['path']} is missing")
+            continue
+        with open(full, "rb") as f:
+            data = f.read()
+        if len(data) != record.get("size") or hashlib.sha256(data).hexdigest() != record.get("sha256"):
+            problems.append(f"manifest.json: {record['path']} differs from its size or SHA-256")
+
+    for p in problems:
+        print(p)
+    if problems:
+        print(f"content-check: {len(problems)} problem(s) in {DIR}", file=sys.stderr)
+        return 1
+    print(f"content-check: ok ({DIR})")
+    return 0
+
+
+sys.exit(main())

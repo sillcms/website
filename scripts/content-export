@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Export the site's pages from a Sill install into content/, then check them.
+
+Starts an admin export (format json, pages, published only, include_media), waits
+for it, downloads the zip and unpacks it into content/: entries.jsonl, media.jsonl,
+the media files under media/ and manifest.json. Files Sill wrote are kept as Sill
+wrote them, with one exception: manifest.json records when the export ran, so when
+nothing else in the export changed, the committed manifest.json is kept and a
+re-export of the same install leaves content/ unchanged.
+
+Usage:
+  SILL_API=http://127.0.0.1:8080 SILL_EMAIL=... SILL_PASSWORD=... scripts/content-export
+
+The account must be an administrator (the export needs exports:manage).
+Runs scripts/content-check on the result and exits with its status.
+"""
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import zipfile
+
+API = os.environ.get("SILL_API", "").rstrip("/")
+EMAIL = os.environ.get("SILL_EMAIL", "")
+PASSWORD = os.environ.get("SILL_PASSWORD", "")
+LANGS = [lang for lang in os.environ.get("SILL_LANGS", "en").split(",") if lang]
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(HERE, "content")
+KEEP = {"README.md"}  # files in content/ that the export does not write
+
+if not (API and EMAIL and PASSWORD):
+    sys.exit("set SILL_API, SILL_EMAIL and SILL_PASSWORD (see the docstring)")
+
+cookie = ""
+
+
+def request(method, path, body=None, raw=False):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(API + "/api/v1/admin" + path, data=data, method=method)
+    req.add_header("x-cms-csrf", "1")
+    if data is not None:
+        req.add_header("content-type", "application/json")
+    if cookie:
+        req.add_header("cookie", cookie)
+    try:
+        with urllib.request.urlopen(req) as res:
+            payload = res.read()
+    except urllib.error.HTTPError as err:
+        sys.exit(f"{method} {path}: {err.code} {err.read().decode()[:600]}")
+    if raw:
+        return payload
+    value = json.loads(payload.decode() or "null")
+    return value.get("data", value) if isinstance(value, dict) else value
+
+
+def sign_in():
+    global cookie
+    req = urllib.request.Request(
+        API + "/api/v1/admin/session",
+        data=json.dumps({"email": EMAIL, "password": PASSWORD}).encode(),
+        method="POST",
+        headers={"content-type": "application/json", "x-cms-csrf": "1"},
+    )
+    try:
+        with urllib.request.urlopen(req) as res:
+            parts = [c.split(";")[0] for c in res.headers.get_all("set-cookie") or []]
+    except urllib.error.HTTPError as err:
+        sys.exit(f"sign in: {err.code}")
+    cookie = "; ".join(p for p in parts if not p.endswith("="))
+
+
+def strip_time(manifest_bytes):
+    manifest = json.loads(manifest_bytes)
+    manifest.pop("created_at", None)
+    return manifest
+
+
+def main():
+    sign_in()
+    run = request("POST", "/exports", {"format": "json", "types": ["page"], "langs": LANGS,
+                                       "include_drafts": False, "include_media": True})
+    for _ in range(120):
+        run = request("GET", f"/exports/{run['id']}")
+        if run["status"] in ("succeeded", "failed"):
+            break
+        time.sleep(1)
+    if run["status"] != "succeeded":
+        sys.exit(f"export {run['status']}: {run.get('error') or 'timed out'}")
+    archive = zipfile.ZipFile(io.BytesIO(request("GET", f"/exports/{run['id']}/download", raw=True)))
+
+    names = archive.namelist()
+    for name in names:
+        if name.startswith("/") or ".." in name.split("/"):
+            sys.exit(f"refusing a zip entry outside content/: {name}")
+    old_manifest = os.path.join(OUT, "manifest.json")
+    keep_manifest = None
+    if os.path.exists(old_manifest):
+        with open(old_manifest, "rb") as f:
+            previous = f.read()
+        if strip_time(previous) == strip_time(archive.read("manifest.json")):
+            keep_manifest = previous
+
+    os.makedirs(OUT, exist_ok=True)
+    for entry in os.listdir(OUT):
+        if entry in KEEP:
+            continue
+        path = os.path.join(OUT, entry)
+        shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+    for name in names:
+        if name.endswith("/"):
+            continue
+        target = os.path.join(OUT, name)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        data = keep_manifest if name == "manifest.json" and keep_manifest is not None else archive.read(name)
+        with open(target, "wb") as f:
+            f.write(data)
+    print(f"exported {run.get('progress', '?')} entries into content/ ({len(names)} files)")
+    sys.exit(subprocess.call([os.path.join(HERE, "scripts", "content-check"), OUT]))
+
+
+main()

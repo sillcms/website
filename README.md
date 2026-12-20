@@ -2,7 +2,7 @@
 
 The Sill marketing site, built with [Sill](https://github.com/sillcms/sill): its theme, content export and deploy.
 
-Sill is in early access. This repository holds the site's theme today; the content and the deploy come later.
+Sill is in early access. This repository holds the site's theme and its pages, as a Sill content export; the deploy comes later.
 
 ## What is here
 
@@ -17,6 +17,10 @@ Sill is in early access. This repository holds the site's theme today; the conte
 | `theme/fonts/` | Schibsted Grotesk and Fragment Mono, self-hosted (SIL Open Font License) |
 | `scripts/run-local.sh` | Mounts the theme into a Sill checkout |
 | `scripts/seed-local.py` | Fills a local Sill with a test page, placeholder home sections, menus and the footer text |
+| `content/` | The pages (home, features, live or static, Sill and WordPress) as Sill exported them; see [content/README.md](content/README.md) |
+| `scripts/build-content.py` | Writes the pages, menus and footer globals to an install through the admin API |
+| `scripts/content-export` | Exports the pages from an install into `content/` and checks them |
+| `scripts/content-check` | Fails on a local path, email address, personal name, unpublished page, image without alt text or changed file in the export |
 
 The theme has no inline JavaScript or CSS: no `<style>` element, no `style` attribute and no inline `<script>`, so it
 runs under a strict Content Security Policy. Styles are `.css` files, each rule scoped to
@@ -61,12 +65,30 @@ You need a Sill checkout and what Sill itself needs to run (see its README).
 After editing the theme, run step 1 again. The front door caches pages, so clear the cache in the admin (or open the
 renderer's own URL) to see a change at once.
 
+## Rebuild the site from this repository
+
+1. Mount the theme and start Sill (steps 1 and 2 above) on an install with no pages yet.
+2. Import the pages, as an administrator with the install's `DATABASE_URL`, from the Sill checkout's `api/` folder:
+   `go run ./cmd/sill entries import <this repo>/content/entries.jsonl`.
+3. Set the menus and footer globals: `SILL_API=... SILL_EMAIL=... SILL_PASSWORD=... python3 scripts/build-content.py`
+   (it also rewrites the pages from its copy, which matches the export).
+
+After editing pages in the admin, run `scripts/content-export` and commit `content/` when the check passes.
+[content/README.md](content/README.md) has the details, the capabilities each step needs, and what the import does
+not carry yet (media, sillcms/sill#766).
+
 ## Checks
 
 From the Sill checkout, after step 1:
 
 ```sh
 cd web && bun test src/themes/sill-site
+```
+
+From this repository:
+
+```sh
+scripts/content-check && scripts/content-check.test.sh
 ```
 
 ## Licence
