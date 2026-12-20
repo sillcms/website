@@ -3,7 +3,8 @@
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 script="$here/run-local.sh"
-work="$(mktemp -d)"
+work="$(mktemp -d)" || { echo "mktemp failed" >&2; exit 1; }
+[[ -n "$work" && -d "$work" ]] || { echo "mktemp returned no directory" >&2; exit 1; }
 trap 'rm -rf "$work"' EXIT
 fails=0
 ok() { echo "ok   $1"; }
@@ -32,8 +33,9 @@ run() { "$script" "$work/sill" "$@"; }
 
 # install twice: registered once, copy present, marker present
 fresh
-run >/dev/null && run >/dev/null
-check "install twice succeeds" test -f "$work/sill/web/src/themes/sill-site/index.ts"
+check "install succeeds" run
+check "install again succeeds" run
+check "install twice: copy present" test -f "$work/sill/web/src/themes/sill-site/index.ts"
 check "install twice: marker" test -f "$work/sill/web/src/themes/sill-site/.sill-site-mount"
 [[ "$(count 'import * as sillSiteTheme from "./sill-site";')" == 1 ]] && ok "install twice: one import" || bad "install twice: one import"
 [[ "$(count '  "sill-site": sillSite,')" == 1 ]] && ok "install twice: one entry" || bad "install twice: one entry"
@@ -46,8 +48,9 @@ check "unrelated edit survives install" grep -qxF 'export const mine = 1;' "$idx
 check "unrelated entry survives install" grep -qxF '  mine,' "$idx"
 
 # remove twice
-run --remove >/dev/null && run --remove >/dev/null
-check "remove twice succeeds" test ! -e "$work/sill/web/src/themes/sill-site"
+check "remove succeeds" run --remove
+check "remove again succeeds" run --remove
+check "remove twice: folder gone" test ! -e "$work/sill/web/src/themes/sill-site"
 [[ "$(count 'import * as sillSiteTheme from "./sill-site";')" == 0 ]] && ok "remove: import gone" || bad "remove: import gone"
 check "unrelated edit survives remove" grep -qxF 'export const mine = 1;' "$idx"
 check "unrelated entry survives remove" grep -qxF '  mine,' "$idx"
@@ -78,6 +81,35 @@ ln -s "$work/elsewhere" "$work/sill/web/src/themes/sill-site"
 if run >/dev/null 2>&1; then bad "symlink: install refuses"; else ok "symlink: install refuses"; fi
 if run --remove >/dev/null 2>&1; then bad "symlink: remove refuses"; else ok "symlink: remove refuses"; fi
 check "symlink: target kept" test -f "$work/elsewhere/mine.txt"
+
+# pre-existing registration on first install: refuses, index.ts byte-identical
+for line in 'import * as sillSiteTheme from "./sill-site";' 'const sillSite: Theme = sillSiteTheme;' \
+            '  "sill-site": sillSite,' 'const sillSite = 1;'; do
+  fresh
+  printf '%s\n' "$line" >>"$idx"
+  cp "$idx" "$work/before.ts"
+  if run >/dev/null 2>&1; then bad "pre-existing [$line]: refuses"; else ok "pre-existing [$line]: refuses"; fi
+  check "pre-existing [$line]: index.ts byte-identical" cmp -s "$idx" "$work/before.ts"
+  check "pre-existing [$line]: nothing copied" test ! -e "$work/sill/web/src/themes/sill-site"
+done
+
+# remove deletes only lines the script added (recorded in the marker)
+fresh
+check "partial marker: install" run
+printf 'entry\n' >"$work/sill/web/src/themes/sill-site/.sill-site-mount"
+check "partial marker: remove" run --remove
+[[ "$(count 'import * as sillSiteTheme from "./sill-site";')" == 1 ]] && ok "remove keeps unrecorded line" || bad "remove keeps unrecorded line"
+[[ "$(count '  "sill-site": sillSite,')" == 0 ]] && ok "remove drops recorded line" || bad "remove drops recorded line"
+
+# forced copy failure: index.ts byte-identical, no half-made folder
+fresh
+mkdir -p "$work/bin"
+printf '#!/bin/sh\nexit 23\n' >"$work/bin/rsync"; chmod +x "$work/bin/rsync"
+cp "$idx" "$work/before.ts"
+if PATH="$work/bin:$PATH" run >/dev/null 2>&1; then bad "copy failure: fails"; else ok "copy failure: fails"; fi
+check "copy failure: index.ts byte-identical" cmp -s "$idx" "$work/before.ts"
+check "copy failure: no folder left" test ! -e "$work/sill/web/src/themes/sill-site"
+check "copy failure: no temp file left" test -z "$(ls "$work/sill/web/src/themes" | grep -v '^index.ts$')"
 
 echo
 if ((fails)); then echo "$fails failed"; exit 1; fi
