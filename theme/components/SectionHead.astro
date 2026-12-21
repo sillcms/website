@@ -1,8 +1,8 @@
 ---
 // The head every design section opens with: the kicker (Sill mark, "Sill",
-// a label), the heading in two tones, and an optional intro paragraph.
+// the section's label), the heading in two tones, and an optional intro paragraph.
 // Fed by: the section's heading field (any section type), its intro where the
-// type has one, and the kicker from kickers.ts by anchor id.
+// type has one, and its label (the Label field above the heading in the admin).
 import { splitHeading } from "../lib";
 import SillMark from "./SillMark.astro";
 import "./section-head.css";
@@ -10,7 +10,8 @@ import "./section-head.css";
 interface Props {
   id: string;
   heading: string;
-  kicker?: string;
+  /** The section's label (sectionLabel): the kicker's words. */
+  label?: string;
   intro?: string;
   /** "dark" for the night bands (agents), "light" otherwise. */
   tone?: "light" | "dark";
@@ -22,7 +23,7 @@ interface Props {
       pages' uppercase eyebrow and one-tone bold heading. */
   variant?: "home" | "page";
 }
-const { id, heading, kicker, intro, tone = "light", center = false, level = 2, variant = "home" } = Astro.props;
+const { id, heading, label: kicker, intro, tone = "light", center = false, level = 2, variant = "home" } = Astro.props;
 const [lead, rest] = variant === "home" ? splitHeading(heading) : [heading, ""];
 const Tag = level === 3 ? "h3" : "h2";
 ---

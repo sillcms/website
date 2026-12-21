@@ -4,15 +4,16 @@
 // has its title as the link; a card titled "Coming soon: ..." becomes the
 // note under the cards.
 // Fed by: sectionCards (heading; cards: title, text, href).
+import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, comingSoon, headingOf } from "../../lib";
-import { kickerFor } from "../../kickers";
+import { anchorOf, cardsOf, comingSoon, headingOf, titleIdOf } from "../../lib";
 import SectionHead from "../SectionHead.astro";
 import "./wordpress.css";
 
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = titleIdOf(block, "wp");
 const cards = cardsOf(block);
 const regular = cards.filter((card) => !comingSoon(card));
 const planned = cards.flatMap((card) => {
@@ -20,9 +21,9 @@ const planned = cards.flatMap((card) => {
   return soon ? [{ ...card, ...soon }] : [];
 });
 ---
-<section class="wpp" id={anchor} aria-labelledby="wp-title">
+<section class="wpp" id={anchor} aria-labelledby={titleId}>
   <div class="wpp-panel grain">
-    <SectionHead id="wp-title" heading={headingOf(block)} kicker={kickerFor(anchor)} tone="dark" />
+    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} tone="dark" />
     <ul class="wpp-cards reveal-group">
       {regular.map((card) => (
         <li class="wpp-card">

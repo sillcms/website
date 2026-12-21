@@ -10,6 +10,7 @@ html[data-theme="sill-site"] {
     align-items: stretch;
     scroll-margin-top: 24px;
   }
+  .changes-label { grid-column: 1 / -1; }
   .change-card {
     background: #fff;
     border-radius: 14px;

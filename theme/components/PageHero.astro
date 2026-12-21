@@ -1,9 +1,9 @@
 ---
 // The opening of an inner page: the page title as an uppercase eyebrow, the
 // hero heading as the page's h1, the subheading, and "On this page" jump
-// links to the page's sections that have a kicker.
+// links to the page's anchored sections that have a label or a heading.
 // Fed by: sectionHero (heading, subheading, buttons) and the entry title; the jump
-// links come from the anchor ids of the sections below it.
+// links come from the labels (else headings) and anchor ids of the sections below it.
 import type { PieceProps } from "../pieces/types";
 import { anchorOf, buttonsOf, headingOf, isExternal } from "../lib";
 import { text } from "../../../lib/sections";

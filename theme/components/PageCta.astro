@@ -5,8 +5,9 @@
 // card style (radius, shadow, dark button).
 // Fed by: sectionCta (heading, text, button).
 import type { PieceProps } from "../pieces/types";
-import { anchorOf, buttonsOf, headingOf, isExternal } from "../lib";
+import { anchorOf, buttonsOf, eyebrowOf, headingOf, isExternal, titleIdOf } from "../lib";
 import { text } from "../../../lib/sections";
+import "./section-head.css";
 import "./page-cta.css";
 
 type Props = PieceProps;
@@ -15,12 +16,14 @@ const heading = headingOf(block);
 const body = text(block.text).trim();
 const [button] = buttonsOf(block);
 const anchor = anchorOf(block);
-const id = `${anchor || "cta"}-title`;
+const id = titleIdOf(block, "cta");
+const eyebrow = eyebrowOf(block, true);
 ---
 {heading && (
   <section class="page-cta" id={anchor || undefined} aria-labelledby={id}>
     <div class="page-cta-card">
       <div class="page-cta-copy">
+        {eyebrow && <p class="eyebrow-caps">{eyebrow}</p>}
         <h2 class="page-cta-title" id={id}>{heading}</h2>
         {body && <p class="page-cta-text">{body}</p>}
       </div>

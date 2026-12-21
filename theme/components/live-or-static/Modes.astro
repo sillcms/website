@@ -1,13 +1,13 @@
 ---
 // The two modes side by side: a white card per mode with its name, one-line
 // lead and a checked list, and below it a sand box saying when to pick it.
-// Fed by: the sectionColumns anchored "los-modes" (per column: an h3, a
-// paragraph, a bulleted list) paired with the one anchored "los-pick" (per
+// Fed by: the sectionColumns with the style "Mode cards" (per column: an h3, a
+// paragraph, a bulleted list) paired with the one after it styled "When to pick" (per
 // column: an h3, a paragraph, a list). Column 1 of each goes in card 1.
 import type { PTBlock } from "../../../../lib/cms";
 import type { PieceProps } from "../../pieces/types";
 import PortableText from "../../../../components/PortableText.astro";
-import { anchorOf } from "../../lib";
+import { anchorOf, sectionName } from "../../lib";
 import { columnBlocks, objects, plainText } from "../../../../lib/sections";
 import "./modes.css";
 
@@ -34,7 +34,7 @@ const anchor = anchorOf(block);
 const pickId = pair ? anchorOf(pair) || undefined : undefined;
 const picks = pair ? objects(pair.columns).map((c) => read(columnBlocks(c))) : [];
 ---
-<section class="modes" id={anchor || undefined} aria-label="The two modes">
+<section class="modes" id={anchor || undefined} aria-label={sectionName(block, "The two modes")}>
   {modes.map((mode, i) => (
     <article class="mode-card">
       <div class="mode-head">

@@ -11,7 +11,7 @@ Sill is in early access. This repository holds the site's theme and its pages, a
 | `theme/` | The `sill-site` theme, laid out like Sill's bundled themes (`web/src/themes/starter`) |
 | `theme/Layout.astro`, `layout.css` | The page frame: fonts, header with the `main` menu, footer with the `footer` menu and the footer text global, buttons |
 | `theme/singular.astro`, `page-home.astro` | Pages and posts, and the home page (slug `home`); both hand the body to `components/Sections.astro` |
-| `theme/pieces/`, `components/` | Which component draws which page section, and one Astro component per design piece; see [How this theme is built](#how-this-theme-is-built) |
+| `theme/pieces/`, `components/` | The theme's section styles and which component draws each, and one Astro component per design piece; see [How this theme is built](#how-this-theme-is-built) |
 | `theme/design.css` | The design's own variables and shared pieces (buttons, badges, demo widgets, bento tiles, scroll reveal) |
 | `theme/sections.css` | The look of Sill's own section renderer, for any section no design piece draws (FAQ, quote, logos and the rest) |
 | `theme/tokens.ts` | Colour tokens; `tokens.test.ts` holds every text pair to WCAG AA |
@@ -86,17 +86,42 @@ word on the page stays editable in the admin.
 ### From a page to components
 
 A Sill page is a list of page sections (hero, cards, columns, comparison, call to action...). The theme never lays a
-page out by hand. `singular.astro` and `page-home.astro` pass the body to `components/Sections.astro`, which walks it:
+page out by hand, and it never looks at a section's anchor id to decide anything: what a section looks like and what
+it says are both the editor's, in the admin.
 
-1. Each section is matched to a design piece by its **anchor id** (the section's Settings, Anchor in the admin), then
-   by its **type**. The table is `theme/pieces/`: `home.ts`, `features.ts`, `live-or-static.ts`, `wordpress.ts` by
-   anchor, and `shared.ts` by type (any hero, comparison table or call to action).
-2. A matched section is drawn by its component. A piece may take the section after it too (`pair` in the registry):
-   the home page's install section and the call to action under it are one card, with the split-flap board.
-3. Anything without a match (a section an editor adds, text, images) goes through Sill's own renderer and
-   `sections.css`, so nothing is ever dropped. Reordering sections in the admin reorders the page.
+- **The look is a section style.** Each look the design has for a section type is declared once in
+  `theme/pieces/styles.ts` (key, label, description and the component that draws it), and `index.ts` exports that
+  table as the theme's `sectionStyles`. Sill shows the styles for a section's type in the section's Settings, under
+  **Style**, and stores the choice as `settings.style`. So "these cards are the request diagram" is a setting on the
+  section, and an editor can move a look to another section or take it off.
+- **The small line above a heading is the section's label.** Every Sill section has a **Label** field (`label`)
+  above its heading: "Why Sill", "How it works". The pieces read it with Sill's `sectionLabel(block)` and draw it as
+  the design's kicker (the Sill mark, "Sill" and the label) or, on inner pages, as the uppercase eyebrow.
+  A piece that has no kicker of its own (feature grid, bento, steps beside a terminal, numbered cards, the
+  call to action) draws the label as an eyebrow, left out when it only repeats the heading (`eyebrowOf` in
+  `lib.ts`). Heading ids come from the section's own anchor or key (`titleIdOf`), so two sections with one style
+  on a page never share an id; `render.test.ts` draws repeated styles and changed labels to check both.
+- **The anchor id is only a link target.** It is the section's `id`, so the menus and the inner-page hero can link to
+  it. The hero's "On this page" links are the sections below it that have both a label and an anchor id.
 
-Anchor ids double as the page's jump links: the inner-page hero lists every section that has a kicker.
+`singular.astro` and `page-home.astro` pass the body to `components/Sections.astro`, which walks it
+(the rules are in `theme/pieces/plan.ts`, with tests in `dispatch.test.ts`):
+
+1. A section whose style this theme declares for its type (read with Sill's `sectionStyle`) is drawn by that
+   style's component. Otherwise a hero, comparison table or call to action is drawn by the theme's piece for its
+   type (`pieces/shared.ts`); the home page's opening hero has its own.
+2. A style may take the section after it too (`pair` in `styles.ts`), when that section has the type and style it
+   names: the home page's install section ("Install card") and the call to action styled "Install call to action"
+   under it are one card, with the split-flap board.
+3. Anything else (a section with no style, a style the theme no longer declares, text, images) goes through Sill's
+   own renderer and `sections.css`, so nothing is ever dropped. Reordering sections in the admin reorders the page.
+
+Why the theme draws its sections itself instead of giving each style a `component` for Sill's `Section.astro`: the
+design's pieces own their whole band (full-width backgrounds, the kicker inside the head), and three of them draw
+two sections as one. So the styles carry the theme's own `draws` field instead of Sill's `component`; Sill still
+lists them in the admin, and a theme whose looks fit inside Sill's section wrapper should use `component`, as
+Sill's [page sections guide](https://github.com/sillcms/sill/blob/main/docs/guides/page-sections.md#section-styles)
+shows.
 
 ### The components
 
@@ -106,25 +131,25 @@ Its CSS sits next to it in a `.css` file it imports.
 
 | Component | Draws | Fed by |
 |---|---|---|
-| `SectionHead` | Kicker with the Sill mark, heading in two tones, intro | Any section's heading (and intro), kicker by anchor |
-| `PageHero` | Inner page hero: eyebrow, h1, subheading, buttons, jump links | `sectionHero`, entry title, anchors below it |
-| `Comparison` | Table on a white card, highlighted column in violet | `sectionComparison` |
-| `PageCta` | Closing card of an inner page | `sectionCta` |
-| `home/HomeHero`, `HeroDemo` | Violet band, heading with its italic last word, the admin and page-cache demo | `sectionHero` |
-| `home/Ai` | White cards with links, a dashed "Coming soon" note | `sectionCards` (`ai`) |
-| `home/WhyIntro`, `WhyTiles`, `WhyPicture` | "Why Sill" head and note, the three bento tiles | `sectionColumns` (`why`), `sectionCards` (`why-tiles`) |
-| `home/FrontDoor`, `DoorNode` | Request diagram: public front door, private network | `sectionCards` (`how`) |
-| `home/HowSteps` | Numbered accordion beside a terminal | `sectionCards` (`how-steps`) |
-| `home/Editors`, `EditorialBoard` | Editorial board picture and three columns | `sectionCards` (`editors`) |
-| `home/Agents`, `AgentSession` | Night band with the agent session terminal | `sectionCta` (`agents`) |
-| `home/Languages` | Language tabs over the violet panel | `sectionCards` (`languages`) |
-| `home/Modes` | Sand band with the settings and deploys shots | `sectionCards` (`live-or-static`) |
-| `home/WordPress` | Violet panel with the importer's parts | `sectionCards` (`wordpress`) |
-| `home/RunSill`, `Board` | Install command, call to action, split-flap board | `sectionInstall` (`run`) + `sectionCta` (`early-access`) |
-| `features/FeatureGroup`, `FeatureArt` | A feature group, each card with its admin picture | `sectionCards` (`g-*`) |
-| `features/ComingNext` | The roadmap list | `sectionCards` (`f-next`) + `sectionCta` (`f-next-cta`) |
-| `live-or-static/Modes`, `Switch` | The two mode cards with their lists; the numbered steps | `sectionColumns` (`los-modes` + `los-pick`), `sectionCards` (`los-switch`) |
-| `wordpress/Changes`, `Fit` | What changes; when WordPress fits better | `sectionCards` (`wp-changes`), `sectionFaq` (`wp-fit`) |
+| `SectionHead` | Kicker with the Sill mark, heading in two tones, intro | Any section's label, heading (and intro) |
+| `PageHero` | Inner page hero: eyebrow, h1, subheading, buttons, jump links | `sectionHero`, entry title, the labels and anchors below it |
+| `Comparison` | Table on a white card, highlighted column in violet | `sectionComparison` (no style) |
+| `PageCta` | Closing card of an inner page | `sectionCta` (no style) |
+| `home/HomeHero`, `HeroDemo` | Violet band, heading with its italic last word, the admin and page-cache demo | The home page's opening `sectionHero` |
+| `home/Ai` | White cards with links, a dashed "Coming soon" note | `sectionCards`, style `white-cards` |
+| `home/WhyIntro`, `WhyTiles`, `WhyPicture` | "Why Sill" head and note, the three bento tiles | `sectionColumns` `intro-note`, `sectionCards` `bento` |
+| `home/FrontDoor`, `DoorNode` | Request diagram: public front door, private network | `sectionCards`, style `request-diagram` |
+| `home/HowSteps` | Numbered accordion beside a terminal | `sectionCards`, style `steps-terminal` |
+| `home/Editors`, `EditorialBoard` | Editorial board picture and three columns | `sectionCards`, style `editorial-board` |
+| `home/Agents`, `AgentSession` | Night band with the agent session terminal | `sectionCta`, style `night-terminal` |
+| `home/Languages` | Language tabs over the violet panel | `sectionCards`, style `language-panel` |
+| `home/Modes` | Sand band with the settings and deploys shots | `sectionCards`, style `mode-shots` |
+| `home/WordPress` | Violet panel with the importer's parts | `sectionCards`, style `importer-panel` |
+| `home/RunSill`, `Board` | Install command, call to action, split-flap board | `sectionInstall` `install-card` + `sectionCta` `install-cta` |
+| `features/FeatureGroup`, `FeatureArt` | A feature group, each card with its admin picture | `sectionCards`, style `feature-grid` |
+| `features/ComingNext` | The roadmap list | `sectionCards` `roadmap` + `sectionCta` `roadmap-cta` |
+| `live-or-static/Modes`, `Switch` | The two mode cards with their lists; the numbered steps | `sectionColumns` `mode-cards` + `mode-picks`, `sectionCards` `numbered-steps` |
+| `wordpress/Changes`, `Fit` | What changes; when WordPress fits better | `sectionCards` `numbered-cards`, `sectionFaq` `split-answers` |
 
 Two rules keep the words in the admin:
 
@@ -136,8 +161,8 @@ Two rules keep the words in the admin:
   previews) are the design's markup drawn as static HTML. They are hidden from screen readers or labelled as one
   image, and nothing in them is a control.
 
-Two stopgaps are written down where they live: section kickers are in `theme/kickers.ts` because sections have no
-eyebrow field yet, and the front-door diagram names its visitor box. Both go away when Sill sections gain the fields.
+One stopgap is written down where it lives: the front-door diagram names its visitor box, which goes away when Sill
+cards gain the field.
 
 ### Styles
 
@@ -159,10 +184,13 @@ eyebrow field yet, and the front-door diagram names its visitor box. Both go awa
 
 ### Adding a piece
 
-1. Give the section an anchor id in the admin, and export the page (`scripts/content-export`).
-2. Write `components/<page>/<Piece>.astro` with `type Props = PieceProps`, a top comment and a sibling `.css` file
-   scoped as above.
-3. Register it in `theme/pieces/<page>.ts` under the anchor id (and its kicker in `kickers.ts`, if it has one).
+1. Write `components/<page>/<Piece>.astro` with `type Props = PieceProps`, a top comment and a sibling `.css` file
+   scoped as above. Read the label with `sectionLabel(block)`, and put the anchor id (`anchorOf(block)`) on its
+   `<section>` so links still land.
+2. Declare its style in `theme/pieces/styles.ts` under the section type it reads: a key (lowercase letters, digits
+   and `-`), a label and a description an editor understands, and `draws: <Piece>`.
+3. In the admin, pick the style in the section's Settings and fill in its Label, then export the page
+   (`scripts/content-export`).
 4. Run the checks below.
 
 ## Checks

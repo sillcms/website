@@ -4,9 +4,8 @@
 // heading and its text the intro; the second column becomes the note, its
 // heading in bold before its text.
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf } from "../../lib";
-import { kickerFor } from "../../kickers";
-import { columnBlocks, objects, plainText } from "../../../../lib/sections";
+import { anchorOf, titleIdOf } from "../../lib";
+import { columnBlocks, objects, plainText, sectionLabel } from "../../../../lib/sections";
 import type { PTBlock } from "../../../../lib/cms";
 import SectionHead from "../SectionHead.astro";
 import "./why.css";
@@ -14,6 +13,7 @@ import "./why.css";
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = titleIdOf(block, "why");
 const isHeading = (b: PTBlock) => typeof b.style === "string" && /^h[1-6]$/.test(b.style);
 const columns = objects(block.columns).map((column) => {
   const blocks = columnBlocks(column);
@@ -22,8 +22,8 @@ const columns = objects(block.columns).map((column) => {
 const [main, note] = columns;
 ---
 {main && (
-  <section class="why" id={anchor} aria-labelledby="why-title">
-    <SectionHead id="why-title" heading={main.heading} kicker={kickerFor(anchor)} intro={main.text}>
+  <section class="why" id={anchor} aria-labelledby={titleId}>
+    <SectionHead id={titleId} heading={main.heading} label={sectionLabel(block)} intro={main.text}>
       {note && <p class="why-note"><span class="why-note-lead">{note.heading}</span> {note.text}</p>}
     </SectionHead>
   </section>

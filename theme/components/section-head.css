@@ -75,6 +75,8 @@ html[data-theme="sill-site"] {
     text-transform: uppercase;
     color: var(--violet);
   }
+  /* A label drawn on its own, over a section whose design has no kicker. */
+  .how-steps > .eyebrow-caps, .why-tiles-wrap > .eyebrow-caps { margin-bottom: 14px; }
   .shead-page {
     gap: 14px;
     max-width: none;
