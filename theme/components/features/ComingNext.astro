@@ -8,13 +8,14 @@
 // pieces/styles.ts.
 import type { PieceProps } from "../../pieces/types";
 import { sectionLabel, text } from "../../../../lib/sections";
-import { anchorOf, buttonsOf, cardsOf, headingOf, isExternal } from "../../lib";
+import { anchorOf, buttonsOf, cardsOf, headingOf, isExternal, titleIdOf } from "../../lib";
 import "./features.css";
 
 type Props = PieceProps;
 const { block, pair } = Astro.props;
-const anchor = anchorOf(block) || "f-next";
+const anchor = anchorOf(block);
 const kicker = sectionLabel(block);
+const titleId = titleIdOf(block, "next");
 const cards = cardsOf(block);
 const ctaId = pair ? anchorOf(pair) || undefined : undefined;
 const lead = pair ? headingOf(pair) : "";
@@ -22,10 +23,10 @@ const intro = pair ? text(pair.text).trim() : "";
 const [button] = pair ? buttonsOf(pair) : [];
 ---
 {cards.length > 0 && (
-  <section class="fnext" id={anchor} aria-labelledby={`${anchor}-title`}>
+  <section class="fnext" id={anchor || undefined} aria-labelledby={titleId}>
     <div class="fnext-head">
       {kicker && <p class="fnext-eyebrow">{kicker}</p>}
-      <h2 class="fnext-title" id={`${anchor}-title`}>{headingOf(block)}</h2>
+      <h2 class="fnext-title" id={titleId}>{headingOf(block)}</h2>
       <div class="fnext-cta" id={ctaId}>
         {lead && <p class="fnext-lead">{lead}</p>}
         {intro && <p class="fnext-intro">{intro}</p>}

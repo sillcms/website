@@ -5,18 +5,21 @@
 // Fed by: sectionCards with the style "Numbered cards" (the heading names the
 // section for screen readers; each card's title and text is one card).
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, eyebrowOf, headingOf } from "../../lib";
+import "../section-head.css";
 import "./changes.css";
 
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
 const cards = cardsOf(block);
+const eyebrow = eyebrowOf(block);
 const number = (i: number) => String(i + 1).padStart(2, "0");
 // Split text around file names (word.astro) so they can be set as code.
 const parts = (text: string) => text.split(/(\b[\w-]+\.astro\b)/g).map((part, i) => ({ part, code: i % 2 === 1 }));
 ---
 <section class="changes" id={anchor} aria-label={headingOf(block) || undefined}>
+  {eyebrow && <p class="eyebrow-caps changes-label">{eyebrow}</p>}
   {cards.map((card, i) => (
     <article class="change-card">
       <span class="change-num">{number(i)}</span>

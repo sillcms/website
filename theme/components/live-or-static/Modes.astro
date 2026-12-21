@@ -7,7 +7,7 @@
 import type { PTBlock } from "../../../../lib/cms";
 import type { PieceProps } from "../../pieces/types";
 import PortableText from "../../../../components/PortableText.astro";
-import { anchorOf } from "../../lib";
+import { anchorOf, sectionName } from "../../lib";
 import { columnBlocks, objects, plainText } from "../../../../lib/sections";
 import "./modes.css";
 
@@ -34,7 +34,7 @@ const anchor = anchorOf(block);
 const pickId = pair ? anchorOf(pair) || undefined : undefined;
 const picks = pair ? objects(pair.columns).map((c) => read(columnBlocks(c))) : [];
 ---
-<section class="modes" id={anchor || undefined} aria-label="The two modes">
+<section class="modes" id={anchor || undefined} aria-label={sectionName(block, "The two modes")}>
   {modes.map((mode, i) => (
     <article class="mode-card">
       <div class="mode-head">

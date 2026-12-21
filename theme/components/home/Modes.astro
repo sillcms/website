@@ -6,7 +6,7 @@
 // illustration and go with the first two cards in order.
 import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, headingOf, titleIdOf } from "../../lib";
 import SectionHead from "../SectionHead.astro";
 import Chevron from "../Chevron.astro";
 import "./modes.css";
@@ -14,6 +14,7 @@ import "./modes.css";
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = titleIdOf(block, "mode");
 const cards = cardsOf(block);
 const builds = [
   { name: "builds/2026-12-17T07-21", note: "278 pages · 4.8 s", state: "Live", tone: "live" },
@@ -27,9 +28,9 @@ const settings = [
   { key: "Draft previews", value: "on", tone: "ok" },
 ];
 ---
-<section class="home-modes bleed" id={anchor} aria-labelledby="mode-title">
+<section class="home-modes bleed" id={anchor} aria-labelledby={titleId}>
   <div class="home-modes-inner">
-    <SectionHead id="mode-title" heading={headingOf(block)} label={sectionLabel(block)} center />
+    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} center />
     <div class="home-modes-cards reveal-group">
       {cards.map((card, i) => (
         <article class="mcard">

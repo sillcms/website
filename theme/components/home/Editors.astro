@@ -6,7 +6,7 @@
 // "Coming soon: ..." becomes the line under the columns (lib.ts comingSoon).
 import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, comingSoon, headingOf } from "../../lib";
+import { anchorOf, cardsOf, comingSoon, headingOf, titleIdOf } from "../../lib";
 import SectionHead from "../SectionHead.astro";
 import EditorialBoard from "./EditorialBoard.astro";
 import "./editors.css";
@@ -14,6 +14,7 @@ import "./editors.css";
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = titleIdOf(block, "editors");
 const cards = cardsOf(block);
 const columns = cards.filter((card) => !comingSoon(card));
 const planned = cards.flatMap((card) => {
@@ -21,8 +22,8 @@ const planned = cards.flatMap((card) => {
   return soon ? [{ ...soon, text: card.text }] : [];
 });
 ---
-<section class="editors" id={anchor} aria-labelledby="editors-title">
-  <SectionHead id="editors-title" heading={headingOf(block)} label={sectionLabel(block)} />
+<section class="editors" id={anchor} aria-labelledby={titleId}>
+  <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} />
   <EditorialBoard />
   <div class="editors-columns reveal-group">
     {columns.map((card) => (

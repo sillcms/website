@@ -8,7 +8,7 @@
 // colours go with the cards by position.
 import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, headingOf, titleIdOf } from "../../lib";
 import SectionHead from "../SectionHead.astro";
 import DoorNode from "./DoorNode.astro";
 import "./front-door.css";
@@ -16,11 +16,12 @@ import "./front-door.css";
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = titleIdOf(block, "how");
 const [publicCard, ...privateCards] = cardsOf(block);
 const privateLooks = ["renderer", "api", "db"] as const;
 ---
-<section class="how" id={anchor} aria-labelledby="how-title">
-  <SectionHead id="how-title" heading={headingOf(block)} label={sectionLabel(block)} center />
+<section class="how" id={anchor} aria-labelledby={titleId}>
+  <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} center />
   {publicCard && (
     <div class="door-board">
       <div class="door">

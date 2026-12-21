@@ -4,14 +4,17 @@
 // Fed by: sectionCards (cards: title, text). The section heading is kept for
 // screen readers; the tile pictures go with the first three cards in order.
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, eyebrowOf, headingOf, titleIdOf } from "../../lib";
 import WhyPicture from "./WhyPicture.astro";
+import "../section-head.css";
 import "./why.css";
 
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
 const heading = headingOf(block);
+const titleId = titleIdOf(block, "why-tiles");
+const eyebrow = eyebrowOf(block);
 const looks = [
   { tile: "ftile tile-night", vis: "tile-night-vis", kicker: "tile-kicker", statement: "tile-statement" },
   { tile: "ftile ftile-span3 tile-sand", vis: "tile-sand-vis", kicker: "tile-kicker-ink", statement: "tile-statement-sm" },
@@ -19,8 +22,9 @@ const looks = [
 ] as const;
 const tiles = cardsOf(block).map((card, i) => ({ card, look: looks[i % looks.length]!, picture: i < 3 ? (i as 0 | 1 | 2) : undefined }));
 ---
-<section class="why-tiles-wrap" id={anchor} aria-labelledby={heading ? "why-tiles-title" : undefined}>
-  {heading && <h2 class="visually-hidden" id="why-tiles-title">{heading}</h2>}
+<section class="why-tiles-wrap" id={anchor} aria-labelledby={heading ? titleId : undefined}>
+  {heading && <h2 class="visually-hidden" id={titleId}>{heading}</h2>}
+  {eyebrow && <p class="eyebrow-caps">{eyebrow}</p>}
   <div class="ftiles reveal-group">
     {tiles.map(({ card, look, picture }) => (
       <article class={look.tile}>

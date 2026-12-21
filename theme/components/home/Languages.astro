@@ -6,13 +6,14 @@
 // card are a picture (hidden from screen readers); the list is the cards.
 import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, headingOf, titleIdOf } from "../../lib";
 import SectionHead from "../SectionHead.astro";
 import "./languages.css";
 
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = titleIdOf(block, "lang");
 const cards = cardsOf(block);
 const tabs = [
   { code: "EN", name: "English source", look: "ltab-en", on: true },
@@ -20,8 +21,8 @@ const tabs = [
   { code: "DE", name: "Deutsch", look: "ltab-de", on: false },
 ];
 ---
-<section class="langs" id={anchor} aria-labelledby="lang-title">
-  <SectionHead id="lang-title" heading={headingOf(block)} label={sectionLabel(block)} />
+<section class="langs" id={anchor} aria-labelledby={titleId}>
+  <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} />
   <div class="reveal">
     <div class="langs-tabs" aria-hidden="true">
       {tabs.map((tab) => (

@@ -97,6 +97,10 @@ it says are both the editor's, in the admin.
 - **The small line above a heading is the section's label.** Every Sill section has a **Label** field (`label`)
   above its heading: "Why Sill", "How it works". The pieces read it with Sill's `sectionLabel(block)` and draw it as
   the design's kicker (the Sill mark, "Sill" and the label) or, on inner pages, as the uppercase eyebrow.
+  A piece that has no kicker of its own (feature grid, bento, steps beside a terminal, numbered cards, the
+  call to action) draws the label as an eyebrow, left out when it only repeats the heading (`eyebrowOf` in
+  `lib.ts`). Heading ids come from the section's own anchor or key (`titleIdOf`), so two sections with one style
+  on a page never share an id; `render.test.ts` draws repeated styles and changed labels to check both.
 - **The anchor id is only a link target.** It is the section's `id`, so the menus and the inner-page hero can link to
   it. The hero's "On this page" links are the sections below it that have both a label and an anchor id.
 

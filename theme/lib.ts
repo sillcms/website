@@ -1,7 +1,7 @@
 // Helpers the design pieces share: reading a section's fields with Sill's own
 // readers, and the two ways the design sets a heading.
 import type { PTBlock } from "../../lib/cms";
-import { buttons, href, isObj, objects, sectionHidden, text, type SectionButton } from "../../lib/sections";
+import { buttons, href, isObj, objects, sectionHidden, sectionId, sectionLabel, text, type SectionButton } from "../../lib/sections";
 
 export type Card = { title: string; text: string; href: string };
 
@@ -32,6 +32,31 @@ export function cardsOf(block: PTBlock): Card[] {
 
 export function headingOf(block: PTBlock): string {
   return text(block.heading).trim();
+}
+
+/**
+ * The id of a section's heading. It comes from the section's own anchor or
+ * key, so two sections with the same style on one page never share an id (a
+ * shared id would give the second section the first one's accessible name).
+ */
+export function titleIdOf(block: PTBlock, fallback: string): string {
+  return `${sectionId(block, fallback).id}-title`;
+}
+
+/**
+ * The label to draw as its own eyebrow, for a style that has no kicker of its
+ * own: the section's label, unless it only repeats the heading, since the
+ * heading already says it ("Writing and editing" over "Writing and editing").
+ * "" when there is nothing to add.
+ */
+export function eyebrowOf(block: PTBlock): string {
+  const label = sectionLabel(block);
+  return label.toLowerCase() === headingOf(block).replace(/\s+/g, " ").toLowerCase() ? "" : label;
+}
+
+/** The name screen readers hear for a section with no heading: its label, else the design's own words. */
+export function sectionName(block: PTBlock, fallback: string): string {
+  return sectionLabel(block) || fallback;
 }
 
 export function buttonsOf(block: PTBlock): SectionButton[] {

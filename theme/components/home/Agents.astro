@@ -4,7 +4,7 @@
 // Fed by: sectionCta (heading, text as the intro, button as the link). The
 // terminal is a picture (AgentSession.astro).
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, buttonsOf, headingOf, isExternal } from "../../lib";
+import { anchorOf, buttonsOf, headingOf, isExternal, titleIdOf } from "../../lib";
 import { sectionLabel, text } from "../../../../lib/sections";
 import SectionHead from "../SectionHead.astro";
 import Chevron from "../Chevron.astro";
@@ -14,13 +14,14 @@ import "./agents.css";
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = titleIdOf(block, "agents");
 const intro = text(block.text).trim();
 const [link] = buttonsOf(block);
 ---
-<section class="agents bleed grain" id={anchor} aria-labelledby="agents-title">
+<section class="agents bleed grain" id={anchor} aria-labelledby={titleId}>
   <div class="agents-inner">
     <div class="agents-copy">
-      <SectionHead id="agents-title" heading={headingOf(block)} label={sectionLabel(block)} intro={intro} tone="dark" />
+      <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} intro={intro} tone="dark" />
       {link && (
         <a class="agents-link" href={link.href} rel={isExternal(link.href) ? "noopener" : undefined}>{link.text} <Chevron /></a>
       )}

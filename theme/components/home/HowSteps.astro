@@ -6,13 +6,16 @@
 // Fed by: sectionCards (cards: title, text). The terminal lines are
 // illustration and go with the first four cards in order.
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, eyebrowOf, headingOf, titleIdOf } from "../../lib";
+import "../section-head.css";
 import "./how-steps.css";
 
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
 const heading = headingOf(block);
+const titleId = titleIdOf(block, "how-steps");
+const eyebrow = eyebrowOf(block);
 const cards = cardsOf(block);
 type Line = [label: string, value: string, tone?: "lead" | "ok" | "error"];
 const terminals: { title: string; lines: Line[] }[] = [
@@ -24,8 +27,9 @@ const terminals: { title: string; lines: Line[] }[] = [
 const pad = (n: number) => String(n).padStart(2, "0");
 ---
 {cards.length > 0 && (
-  <section class="how-steps" id={anchor} aria-labelledby={heading ? "how-steps-title" : "how-title"}>
-    {heading && <h2 class="visually-hidden" id="how-steps-title">{heading}</h2>}
+  <section class="how-steps" id={anchor} aria-labelledby={heading ? titleId : undefined}>
+    {heading && <h2 class="visually-hidden" id={titleId}>{heading}</h2>}
+    {eyebrow && <p class="eyebrow-caps">{eyebrow}</p>}
     <div class="fd">
       <div class="fd-list">
         {cards.map((card, i) => (

@@ -7,8 +7,9 @@
 // text, href).
 import type { PieceProps } from "../../pieces/types";
 import { sectionId } from "../../../../lib/sections";
-import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, eyebrowOf, headingOf } from "../../lib";
 import FeatureArt from "./FeatureArt.astro";
+import "../section-head.css";
 import "./features.css";
 
 type Props = PieceProps;
@@ -16,6 +17,7 @@ const { block } = Astro.props;
 const anchor = anchorOf(block);
 const titleId = `${sectionId(block, "group").id}-t`;
 const heading = headingOf(block);
+const eyebrow = eyebrowOf(block);
 const cards = cardsOf(block);
 
 // Stopgap: cards have no badge field yet, so the design's "New" badges are
@@ -31,6 +33,7 @@ const Wrapper = heading ? "section" : "div";
   >
     {heading && (
       <div class="fgroup-head">
+        {eyebrow && <p class="eyebrow-caps">{eyebrow}</p>}
         <h2 class="fgroup-title" id={titleId}>{heading}</h2>
       </div>
     )}
