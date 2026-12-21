@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Export the site's pages from a Sill install into content/, then check them.
+
+Starts an admin export (format json, pages, published only, include_media), waits
+for it, downloads the zip and unpacks it into content/: entries.jsonl, media.jsonl,
+the media files under media/ and manifest.json. The whole zip is first extracted
+into a temporary folder inside the repository; what replaces what is read from that
+folder (anything but those four names is refused), and scripts/content-check runs on
+it. Only then are the managed files swapped in: the previous ones are moved aside
+and moved back if any step fails. content/README.md and anything else there is left
+alone.
+A symlinked content/ is refused. Files Sill wrote are kept as Sill
+wrote them, with one exception: manifest.json records when the export ran, so when
+nothing else in the export changed, the committed manifest.json is kept and a
+re-export of the same install leaves content/ unchanged.
+
+Usage:
+  SILL_API=http://127.0.0.1:8080 SILL_EMAIL=... SILL_PASSWORD=... scripts/content-export
+
+The account must be an administrator (the export needs exports:manage).
+Runs scripts/content-check on the result and exits with its status.
+"""
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import zipfile
+
+API = os.environ.get("SILL_API", "").rstrip("/")
+EMAIL = os.environ.get("SILL_EMAIL", "")
+PASSWORD = os.environ.get("SILL_PASSWORD", "")
+LANGS = [lang for lang in os.environ.get("SILL_LANGS", "en").split(",") if lang]
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(HERE, "content")
+MANAGED_TOP = {"entries.jsonl", "media.jsonl", "manifest.json", "media"}  # what an export writes
+REQUIRED = ("entries.jsonl", "media.jsonl", "manifest.json")
+
+if not (API and EMAIL and PASSWORD):
+    sys.exit("set SILL_API, SILL_EMAIL and SILL_PASSWORD (see the docstring)")
+
+cookie = ""
+
+
+def request(method, path, body=None, raw=False):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(API + "/api/v1/admin" + path, data=data, method=method)
+    req.add_header("x-cms-csrf", "1")
+    if data is not None:
+        req.add_header("content-type", "application/json")
+    if cookie:
+        req.add_header("cookie", cookie)
+    try:
+        with urllib.request.urlopen(req) as res:
+            payload = res.read()
+    except urllib.error.HTTPError as err:
+        sys.exit(f"{method} {path}: {err.code} {err.read().decode()[:600]}")
+    if raw:
+        return payload
+    value = json.loads(payload.decode() or "null")
+    return value.get("data", value) if isinstance(value, dict) else value
+
+
+def sign_in():
+    global cookie
+    req = urllib.request.Request(
+        API + "/api/v1/admin/session",
+        data=json.dumps({"email": EMAIL, "password": PASSWORD}).encode(),
+        method="POST",
+        headers={"content-type": "application/json", "x-cms-csrf": "1"},
+    )
+    try:
+        with urllib.request.urlopen(req) as res:
+            parts = [c.split(";")[0] for c in res.headers.get_all("set-cookie") or []]
+    except urllib.error.HTTPError as err:
+        sys.exit(f"sign in: {err.code}")
+    cookie = "; ".join(p for p in parts if not p.endswith("="))
+
+
+def strip_time(manifest_bytes):
+    manifest = json.loads(manifest_bytes)
+    manifest.pop("created_at", None)
+    return manifest
+
+
+def plan_from(stage):
+    """What the candidate replaces, read from the staged folder itself: its top-level
+    names. Refused, before content/ is touched, unless every name is a managed one
+    and the required files are plain files."""
+    names = sorted(os.listdir(stage))
+    for name in names:
+        if name not in MANAGED_TOP:
+            sys.exit(f"unexpected file in the export: {name}; content/ is unchanged")
+    for name in REQUIRED:
+        full = os.path.join(stage, name)
+        if os.path.islink(full) or not os.path.isfile(full):
+            sys.exit(f"the export has no {name}; content/ is unchanged")
+    return names
+
+
+def replace_managed(stage, plan):
+    """Swap the managed files in content/ for the checked candidate. The previous
+    ones are first moved aside (renames on one filesystem), and moved back if any
+    step fails, so content/ holds either the old export or the new one. Anything
+    else in content/ (README.md, untracked files) is left alone."""
+    backup = tempfile.mkdtemp(prefix=".content-previous-", dir=os.path.dirname(OUT))
+    moved_out, moved_in = [], []
+    try:
+        for name in sorted(MANAGED_TOP):
+            if os.path.lexists(os.path.join(OUT, name)):
+                os.rename(os.path.join(OUT, name), os.path.join(backup, name))
+                moved_out.append(name)
+        for name in plan:
+            os.rename(os.path.join(stage, name), os.path.join(OUT, name))
+            moved_in.append(name)
+    except BaseException:
+        try:
+            for name in moved_in:
+                remove(os.path.join(OUT, name))
+            for name in moved_out:
+                os.rename(os.path.join(backup, name), os.path.join(OUT, name))
+        except OSError:
+            # Never delete the only copy of the previous export.
+            print(f"content-export: could not restore content/; the previous files are in {backup}", file=sys.stderr)
+            raise
+        shutil.rmtree(backup, ignore_errors=True)
+        raise
+    shutil.rmtree(backup, ignore_errors=True)
+
+
+def remove(path):
+    if os.path.isdir(path) and not os.path.islink(path):
+        shutil.rmtree(path)
+    elif os.path.lexists(path):
+        os.remove(path)
+
+
+def main():
+    sign_in()
+    run = request("POST", "/exports", {"format": "json", "types": ["page"], "langs": LANGS,
+                                       "include_drafts": False, "include_media": True})
+    for _ in range(120):
+        run = request("GET", f"/exports/{run['id']}")
+        if run["status"] in ("succeeded", "failed"):
+            break
+        time.sleep(1)
+    if run["status"] != "succeeded":
+        sys.exit(f"export {run['status']}: {run.get('error') or 'timed out'}")
+    archive = zipfile.ZipFile(io.BytesIO(request("GET", f"/exports/{run['id']}/download", raw=True)))
+
+    names = archive.namelist()
+    for name in names:
+        parts = name.split("/")
+        if name.startswith("/") or "\\" in name or ".." in parts or ":" in parts[0]:
+            sys.exit(f"refusing a zip entry outside content/: {name}")
+    if os.path.islink(OUT) or (os.path.exists(OUT) and not os.path.isdir(OUT)):
+        sys.exit("refusing to write: content/ is a symlink or not a folder")
+    os.makedirs(OUT, exist_ok=True)
+    real_root = os.path.realpath(HERE)
+    if os.path.realpath(OUT) != os.path.join(real_root, "content"):
+        sys.exit("refusing to write: content/ does not resolve inside the repository")
+
+    # 1. Extract the whole archive into a temporary folder inside the repository
+    #    (same filesystem, so the swap below is renames). Folder entries, such as
+    #    an empty media/, are created too.
+    # 2. Decide from that folder what replaces what, and refuse anything else.
+    # 3. Run scripts/content-check on it. 4. Swap, with rollback.
+    # content/ is not touched before step 4.
+    stage = tempfile.mkdtemp(prefix=".content-stage-", dir=real_root)
+    real_stage = os.path.realpath(stage)
+    try:
+        for name in names:
+            target = os.path.join(stage, name)
+            if os.path.commonpath([real_stage, os.path.realpath(target)]) != real_stage:
+                sys.exit(f"refusing a zip entry outside content/: {name}")
+            if name.endswith("/"):
+                os.makedirs(target, exist_ok=True)
+                continue
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "wb") as f:
+                f.write(archive.read(name))
+        plan = plan_from(stage)
+
+        # manifest.json records when the export ran: keep the committed one when
+        # nothing else differs, so an unchanged install re-exports byte for byte.
+        old_manifest = os.path.join(OUT, "manifest.json")
+        if os.path.isfile(old_manifest) and not os.path.islink(old_manifest):
+            with open(old_manifest, "rb") as f:
+                previous = f.read()
+            with open(os.path.join(stage, "manifest.json"), "rb") as f:
+                staged = f.read()
+            try:
+                if strip_time(previous) == strip_time(staged):
+                    with open(os.path.join(stage, "manifest.json"), "wb") as f:
+                        f.write(previous)
+            except (ValueError, AttributeError):
+                pass
+
+        status = subprocess.call([os.path.join(HERE, "scripts", "content-check"), stage])
+        if status != 0:
+            sys.exit(f"content-check failed on the candidate export (status {status}); content/ is unchanged")
+        replace_managed(stage, plan)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    print(f"exported {run.get('progress', '?')} entries into content/ ({len(names)} files)")
+    sys.exit(subprocess.call([os.path.join(HERE, "scripts", "content-check"), OUT]))
+
+main()
