@@ -1,0 +1,47 @@
+---
+// "Coming next" on the features page: the roadmap's heading, words and
+// button on the left, and the planned pieces as a list on the right, each
+// marked "Coming soon".
+// Fed by: sectionCards with anchor f-next (heading; each card's title is the
+// area, its text the planned piece) and the sectionCta right after it, with
+// anchor f-next-cta (heading, text, button), paired in pieces/features.ts.
+import type { PieceProps } from "../../pieces/types";
+import { text } from "../../../../lib/sections";
+import { kickerFor } from "../../kickers";
+import { anchorOf, buttonsOf, cardsOf, headingOf, isExternal } from "../../lib";
+import "./features.css";
+
+type Props = PieceProps;
+const { block, pair } = Astro.props;
+const anchor = anchorOf(block) || "f-next";
+const kicker = kickerFor(anchor);
+const cards = cardsOf(block);
+const lead = pair ? headingOf(pair) : "";
+const intro = pair ? text(pair.text).trim() : "";
+const [button] = pair ? buttonsOf(pair) : [];
+---
+{cards.length > 0 && (
+  <section class="fnext" id={anchor} aria-labelledby={`${anchor}-title`}>
+    <div class="fnext-head">
+      {kicker && <p class="fnext-eyebrow">{kicker}</p>}
+      <h2 class="fnext-title" id={`${anchor}-title`}>{headingOf(block)}</h2>
+      {lead && <p class="fnext-lead">{lead}</p>}
+      {intro && <p class="fnext-intro">{intro}</p>}
+      {button && <a class="btn btn-dark fnext-button" href={button.href} rel={isExternal(button.href) ? "noopener" : undefined}>{button.text}</a>}
+    </div>
+    <ul class="fnext-list">
+      {cards.map((card) => (
+        <li class="fnext-item">
+          <span class="fnext-main">
+            <svg class="fnext-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6347E0" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"></circle></svg>
+            <span class="fnext-text">
+              <span class="fnext-cat">{card.title}</span>
+              <span>{card.text || card.title}</span>
+            </span>
+          </span>
+          <span class="fnext-badge">Coming soon</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

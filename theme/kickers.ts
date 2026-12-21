@@ -24,6 +24,7 @@ export const kickers: Record<string, string> = {
   "f-compare": "Compared",
   "f-next": "Roadmap",
   // live or static
+  "los-modes": "The two modes",
   "los-compare": "Side by side",
   "los-switch": "Switching later",
   // Sill and WordPress

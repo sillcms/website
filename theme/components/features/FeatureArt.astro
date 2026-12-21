@@ -1,0 +1,130 @@
+---
+// The small product picture under a features card: a slice of the Sill admin
+// drawn in HTML and CSS, copied from the design. Matched to the card by its
+// title; a card with no picture here shows none. A picture is one image to
+// screen readers (role="img"), labelled with the card's title.
+// Fed by: the card title of a sectionCards card on the features page.
+import "./feature-art.css";
+
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+const label = `${title} in the Sill admin`;
+---
+{title === "Block editor" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-18">H2</span><span class="fa-19">Why a sill?</span></div><div class="fa-17"><span class="fa-18">¶</span><div class="fa-20"><span class="fa-21" aria-hidden="true"></span><span class="fa-22" aria-hidden="true"></span></div></div><div class="fa-17"><span class="fa-18">▣</span><span class="fa-23">Image · window-light.jpg</span></div><div class="fa-17"><span class="fa-18">⌁</span><span class="fa-23">Button · Read the guide</span></div></div></div>
+)}
+{title === "Drafts that save themselves" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-24">Spring opening hours</span><span class="fa-25"></span><span class="fa-26">Draft</span></div><div class="fa-17"><div class="fa-27"><span class="fa-28" aria-hidden="true"></span><span class="fa-29" aria-hidden="true"></span><span class="fa-30" aria-hidden="true"></span></div></div><div class="fa-31"><span class="fa-32" aria-hidden="true"></span><span class="fa-33">Saved 2 seconds ago</span></div></div></div>
+)}
+{title === "Releases and scheduling" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-19">Spring release</span><span class="fa-25"></span><span class="fa-26">4 entries</span></div><div class="fa-17"><span class="fa-34" aria-hidden="true"></span><span class="fa-23">Publishes Mon 09:00</span><span class="fa-25"></span><span class="fa-35">Europe/Berlin</span></div><div class="fa-17"><span class="fa-36" aria-hidden="true"></span><span class="fa-23">Price change goes live Fri 18:00</span></div></div></div>
+)}
+{title === "Revisions with restore" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-23">Today 14:02 · you</span><span class="fa-25"></span><span class="fa-37">Current</span></div><div class="fa-17"><span class="fa-23">Today 11:40 · Dana</span><span class="fa-25"></span><span class="fa-38">Restore</span></div><div class="fa-17"><span class="fa-23">Yesterday · Omar</span><span class="fa-25"></span><span class="fa-38">Restore</span></div><div class="fa-17"><span class="fa-39">Mon · imported</span><span class="fa-25"></span><span class="fa-38">Restore</span></div></div></div>
+)}
+{title === "Editorial board" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-40"><div class="fa-41"><span class="fa-42">Draft</span><div class="fa-43">Menu update</div><div class="fa-43">Team page</div></div><div class="fa-41"><span class="fa-42">In review</span><div class="fa-43">Spring hours</div></div><div class="fa-41"><span class="fa-42">Approved</span><div class="fa-43">Press kit</div><div class="fa-43">FAQ</div></div></div></div>
+)}
+{title === "Review screen" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-44">We open <del class="fa-45">at nine</del> <ins class="fa-46">at eight</ins> on weekdays.</span></div><div class="fa-47"><span class="fa-18">Dana · comment</span><span class="fa-23">Check this with the shop first?</span></div></div></div>
+)}
+{title === "Translations" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-19">About us</span><span class="fa-25"></span><span class="fa-26">EN</span></div><div class="fa-17"><span class="fa-23">Über uns</span><span class="fa-25"></span><span class="fa-48">Out of date</span><span class="fa-26">DE</span></div><div class="fa-17"><span class="fa-23">עלינו</span><span class="fa-25"></span><span class="fa-26">HE</span></div></div></div>
+)}
+{title === "Menus" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-35">⋮⋮</span><span class="fa-23">Home</span></div><div class="fa-17"><span class="fa-35">⋮⋮</span><span class="fa-23">Shop</span></div><div class="fa-49"><div class="fa-17"><span class="fa-35">⋮⋮</span><span class="fa-23">Opening hours</span></div></div><div class="fa-17"><span class="fa-35">⋮⋮</span><span class="fa-23">Journal</span></div></div></div>
+)}
+{title === "Media library" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-50"><div class="fa-51"><span class="fa-52" aria-hidden="true"></span><span class="fa-53">hero.jpg</span></div><div class="fa-51"><span class="fa-54" aria-hidden="true"></span><span class="fa-53">team.jpg</span></div><div class="fa-51"><span class="fa-55" aria-hidden="true"></span><span class="fa-53">shop.webp</span></div></div></div>
+)}
+{title === "Page builder" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-57" aria-hidden="true">⋮⋮</span><span class="fa-58">Hero</span><span class="fa-25"></span><span class="fa-59">A clear headline</span></div><div class="fa-17"><span class="fa-57" aria-hidden="true">⋮⋮</span><span class="fa-58">Columns</span><span class="fa-25"></span><span class="fa-60">3</span></div><div class="fa-17"><span class="fa-57" aria-hidden="true">⋮⋮</span><span class="fa-58">FAQ</span><span class="fa-25"></span><span class="fa-48">Hidden on site</span></div><div class="fa-17"><span class="fa-57" aria-hidden="true">⋮⋮</span><span class="fa-58">Call to action</span><span class="fa-25"></span></div></div></div>
+)}
+{title === "Live preview" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-61"><div class="fa-62"><div class="fa-63"></div><div class="fa-64"></div><div class="fa-65"></div><div class="fa-66"></div><div class="fa-67"></div><div class="fa-68"></div></div><div class="fa-69"><div class="fa-70"><span class="fa-71">Desktop</span><span class="fa-72">Tablet</span><span class="fa-72">Phone</span></div><div class="fa-73"></div><div class="fa-64"></div><div class="fa-74"></div><div class="fa-65"></div></div></div></div>
+)}
+{title === "Globals" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-60">footer_text</span><span class="fa-25"></span><span class="fa-59">© Sill</span></div><div class="fa-17"><span class="fa-60">phone</span><span class="fa-25"></span><span class="fa-59">+1 555 0100</span><span class="fa-72">he</span></div><div class="fa-17"><span class="fa-60">address</span><span class="fa-25"></span><span class="fa-59">Main Street 1</span></div><div class="fa-17"><span class="fa-60">support_link</span><span class="fa-25"></span><span class="fa-48">Hidden</span></div></div></div>
+)}
+{title === "Saved views" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-75">All entries</span></div><div class="fa-17"><span class="fa-58">My drafts</span><span class="fa-25"></span><span class="fa-71">Opens first</span></div><div class="fa-17"><span class="fa-58">Needs review</span><span class="fa-25"></span><span class="fa-76">Shared</span></div><div class="fa-17"><span class="fa-58">Hebrew pages</span><span class="fa-25"></span><span class="fa-59">5 columns</span></div></div></div>
+)}
+{title === "Focus mode" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-77"><div class="fa-78"><div class="fa-79"></div><div class="fa-64"></div><div class="fa-80"></div><div class="fa-81"></div><div class="fa-82"></div></div><span class="fa-83"><span class="fa-84">Exit focus  Esc</span></span></div></div>
+)}
+{title === "SEO checks as you type" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Title is 52 characters</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Description set</span></div><div class="fa-17"><span class="fa-36" aria-hidden="true"></span><span class="fa-23">Share image missing</span></div><div class="fa-17"><span class="fa-85" aria-hidden="true"></span><span class="fa-23">2 images have no alt text</span></div></div></div>
+)}
+{title === "Site check" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-19">/journal/spring</span><span class="fa-25"></span><span class="fa-48">No description</span></div><div class="fa-17"><span class="fa-19">/about</span><span class="fa-25"></span><span class="fa-48">Alt text</span></div><div class="fa-17"><span class="fa-19">/de/ueber-uns</span><span class="fa-25"></span><span class="fa-48">Not in llms.txt</span></div></div></div>
+)}
+{title === "Previews" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-86"><span class="fa-35">example.com › journal › spring</span><span class="fa-87">Spring opening hours</span><span class="fa-33">We open at eight on weekdays from March…</span></div><div class="fa-88"><span class="fa-89" aria-hidden="true"></span><span class="fa-90"><span class="fa-91">EXAMPLE.COM</span><span class="fa-19">Spring opening hours</span></span></div></div></div>
+)}
+{title === "Readiness score" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-92"><span class="fa-93">93<span class="fa-94">/100</span></span><span class="fa-95">14 of 15 checks pass</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-58">robots.txt</span><span class="fa-25"></span></div><div class="fa-17"><span class="fa-58">llms.txt</span><span class="fa-25"></span><span class="fa-48">How to fix</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-58">Sitemap</span><span class="fa-25"></span></div></div></div>
+)}
+{title === "Cloudflare, explained" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-58">Search for Agents</span><span class="fa-25"></span><span class="fa-96">1,000 free a month</span></div><div class="fa-17"><span class="fa-58">Markdown for Agents</span><span class="fa-25"></span><span class="fa-96">Pro plan and up</span></div><div class="fa-17"><span class="fa-58">AI Crawl Control</span><span class="fa-25"></span><span class="fa-96">all plans</span></div><div class="fa-17"><span class="fa-58">Pay per crawl</span><span class="fa-25"></span><span class="fa-96">closed beta</span></div></div></div>
+)}
+{title === "Signed bots" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><span class="fa-97">Bot (unverified)</span><div class="fa-17"><span class="fa-19">crawler.example</span><span class="fa-25"></span><span class="fa-96">2 min ago · 1,234</span></div><div class="fa-17"><span class="fa-19">agent.example</span><span class="fa-25"></span><span class="fa-96">today · 87</span></div><div class="fa-17"><span class="fa-19">search.example</span><span class="fa-25"></span><span class="fa-96">3 days ago · 12</span></div></div></div>
+)}
+{title === "llms.txt and Markdown copies" && (
+  <div class="fart" role="img" aria-label={label}><pre class="fa-98"># Example Bakery
+
+&gt; Bread, cakes and coffee in Leipzig.
+
+## Pages
+- [Opening hours](/hours.md)
+- [Spring menu](/journal/spring.md)</pre></div>
+)}
+{title === "AI usage policy" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-23">Search</span><span class="fa-25"></span><span class="fa-99" aria-hidden="true"><span class="fa-100"></span></span></div><div class="fa-17"><span class="fa-23">AI answers</span><span class="fa-25"></span><span class="fa-99" aria-hidden="true"><span class="fa-100"></span></span></div><div class="fa-17"><span class="fa-23">AI training</span><span class="fa-25"></span><span class="fa-101" aria-hidden="true"><span class="fa-102"></span></span></div><div class="fa-103"><span class="fa-35">Content-Signal: search=yes, ai-input=yes, ai-train=no</span></div></div></div>
+)}
+{title === "Redirects and 404 log" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-23">/old-menu</span><span class="fa-39">→</span><span class="fa-23">/journal/spring</span><span class="fa-25"></span><span class="fa-26">301</span></div><div class="fa-17"><span class="fa-23">/shop/*</span><span class="fa-39">→</span><span class="fa-23">/store/*</span><span class="fa-25"></span><span class="fa-26">301</span></div><div class="fa-17"><span class="fa-33">/cake-recipe</span><span class="fa-25"></span><span class="fa-104">14 hits · 404</span><span class="fa-38">Fix</span></div></div></div>
+)}
+{title === "Live or static" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-105"><span class="fa-106">Live</span><span class="fa-107">Static files</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Purged 3 tags · 0.4 s</span></div><div class="fa-17"><span class="fa-35">entry:spring  menu:main  home</span></div></div></div>
+)}
+{title === "Deploy history" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Published “Spring hours”</span><span class="fa-25"></span><span class="fa-35">1.8 s</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Menu change · Dana</span><span class="fa-25"></span><span class="fa-35">0.6 s</span></div><div class="fa-17"><span class="fa-85" aria-hidden="true"></span><span class="fa-23">Build failed · last good site kept</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Republish</span><span class="fa-25"></span><span class="fa-35">2.1 s</span></div></div></div>
+)}
+{title === "Analytics on Home" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-33">Visits this week</span><span class="fa-25"></span><span class="fa-108">2,418</span></div><div class="fa-109"><span class="fa-110" aria-hidden="true"></span><span class="fa-111" aria-hidden="true"></span><span class="fa-112" aria-hidden="true"></span><span class="fa-113" aria-hidden="true"></span><span class="fa-114" aria-hidden="true"></span><span class="fa-115" aria-hidden="true"></span><span class="fa-116" aria-hidden="true"></span></div><div class="fa-17"><span class="fa-23">Top page · /hours</span></div></div></div>
+)}
+{title === "Roles" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-19">Dana</span><span class="fa-25"></span><span class="fa-26">Editor</span></div><div class="fa-17"><span class="fa-19">Omar</span><span class="fa-25"></span><span class="fa-26">Author</span></div><div class="fa-17"><span class="fa-19">Lea</span><span class="fa-25"></span><span class="fa-26">Contributor</span></div><div class="fa-17"><span class="fa-19">You</span><span class="fa-25"></span><span class="fa-117">Administrator</span></div></div></div>
+)}
+{title === "Passkeys and single sign-on" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-23">Passkey · MacBook</span><span class="fa-25"></span><span class="fa-37">Active</span></div><div class="fa-17"><span class="fa-23">Two-step code</span><span class="fa-25"></span><span class="fa-37">On</span></div><div class="fa-17"><span class="fa-23">Recovery codes</span><span class="fa-25"></span><span class="fa-35">8 left</span></div><div class="fa-17"><span class="fa-23">Sign in with Google</span><span class="fa-25"></span><span class="fa-35">example.com only</span></div></div></div>
+)}
+{title === "Sessions you can see" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-23">Firefox · Leipzig</span><span class="fa-25"></span><span class="fa-26">This device</span></div><div class="fa-17"><span class="fa-23">Safari · iPhone</span><span class="fa-25"></span><span class="fa-118">Sign out</span></div><div class="fa-17"><span class="fa-33">Login history</span><span class="fa-25"></span><span class="fa-35">12 this month</span></div></div></div>
+)}
+{title === "MCP server" && (
+  <div class="fart" role="img" aria-label={label}><pre class="fa-98">tools
+  search_entries
+  get_entry
+  create_draft
+  update_draft
+  send_for_review
+  …15 more</pre></div>
+)}
+{title === "The sill CLI" && (
+  <div class="fart" role="img" aria-label={label}><pre class="fa-98">$ sill export --lang en &gt; site.jsonl
+$ sill import site.jsonl
+imported 248 entries, 61 media
+$ sill wp-import site.xml
+✓ permalinks kept</pre></div>
+)}
+{title === "Astro themes" && (
+  <div class="fart" role="img" aria-label={label}><pre class="fa-98">themes/starter/
+  layouts/Base.astro
+  pages/[...path].astro
+  pages/page-about.astro
+  styles/site.css</pre></div>
+)}

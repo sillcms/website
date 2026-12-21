@@ -1,0 +1,212 @@
+/* The features page: card groups (FeatureGroup.astro) and the roadmap list
+   (ComingNext.astro). Values from the design's features page. */
+html[data-theme="sill-site"] {
+  .fgroup {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(40px, 5vw, 64px) var(--sill-gutter) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .fgroup-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+  .fgroup-title {
+    margin: 0;
+    font-size: clamp(28px, 3.2vw, 38px);
+    font-family: var(--sill-font);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+  .fgroup-intro {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 17px;
+  }
+  .fgroup-grid {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: 16px;
+  }
+  .fcard {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 26px 22px 22px;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.05) 0 1px 2px, rgba(36, 28, 74, 0.18) 0 12px 32px -20px;
+  }
+  .fcard-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .fcard-text {
+    margin: 0;
+    max-width: 34ch;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .fcard-new {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--violet);
+    border-radius: 999px;
+    padding: 2px 8px;
+    vertical-align: 3px;
+  }
+  .fnext-eyebrow {
+    margin: 0;
+    font-family: var(--sill-font);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--violet);
+  }
+  .fnext-title {
+    margin: 0;
+    font-size: clamp(34px, 4.2vw, 52px);
+    font-family: var(--sill-font);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+  }
+  .fnext {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(80px, 9vw, 128px) var(--sill-gutter);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 40px;
+  }
+  .fnext-head {
+    flex: 1 1 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .fnext-intro {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 18px;
+    line-height: 1.55;
+  }
+  .fnext-button {
+    margin-top: 6px;
+  }
+  .fnext-list {
+    flex: 1.4 1 440px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: rgba(36, 28, 74, 0.05) 0 1px 2px, rgba(36, 28, 74, 0.18) 0 12px 32px -20px;
+  }
+  .fnext-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+  }
+  .fnext-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+  }
+  .fnext-icon {
+    flex: 0 0 auto;
+    margin-top: 0;
+  }
+  .fnext-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fnext-cat {
+    font-family: var(--sill-font);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .fnext-badge {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 500;
+    color: rgb(154, 52, 18);
+    background: rgb(255, 237, 213);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+
+  /* The features cards are white tiles that lift a little under a fine pointer. */
+  .fgroup { scroll-margin-top: 24px; }
+  .fgroup-more { padding-top: 16px; }
+  .fgroup-title, .fcard-title, .fnext-title { color: var(--ink); }
+  .fcard {
+    transition: box-shadow 200ms var(--ease-out);
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      transition: translate 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+      &:hover {
+        translate: 0 -2px;
+        box-shadow: 0 0 0 1px rgba(36, 28, 74, 0.08), 0 2px 4px rgba(36, 28, 74, 0.04), 0 12px 32px -12px rgba(36, 28, 74, 0.18);
+      }
+    }
+  }
+  .fcard-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+  .fcard-link {
+    color: inherit;
+    text-decoration: none;
+    &:hover { color: var(--violet); }
+    &:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; border-radius: 4px; }
+  }
+  .fnext { scroll-margin-top: 24px; }
+  .fnext-item + .fnext-item { box-shadow: rgba(36, 28, 74, 0.06) 0 1px 0 inset; }
+  .fnext-lead { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
+
+  /* The features page opens with a centred hero (the shared PageHero is
+     left-aligned on the other inner pages). */
+  .sill-page:has(> .fgroup) .page-hero {
+    padding-block: clamp(64px, 8vw, 112px) clamp(48px, 6vw, 80px);
+    align-items: center;
+    text-align: center;
+    .eyebrow-caps { letter-spacing: 0.16em; }
+    .page-hero-title {
+      max-width: 960px;
+      font-size: clamp(40px, 6.4vw, 84px);
+      line-height: 0.98;
+      letter-spacing: -0.04em;
+    }
+    .page-hero-sub { max-width: 56ch; font-size: clamp(17px, 1.5vw, 20px); }
+    .page-hero-actions, .page-hero-jumps { justify-content: center; }
+  }
+}

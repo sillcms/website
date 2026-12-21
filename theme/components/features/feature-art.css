@@ -1,0 +1,717 @@
+/* The features cards' product pictures (FeatureArt.astro). Values from the
+   design's features page, unchanged; fa-N are the picture's inner parts. */
+html[data-theme="sill-site"] {
+  .fart {
+    margin-top: auto;
+    height: 172px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--cream);
+    padding: 14px;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px inset;
+    font-family: var(--sill-font);
+  }
+  .fa-16 {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fa-17 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+  }
+  .fa-18 {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-19 {
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-20 {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .fa-21 {
+    display: block;
+    width: 150px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-22 {
+    display: block;
+    width: 110px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-23 {
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-24 {
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-25 {
+    flex: 1 1 0%;
+  }
+  .fa-26 {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--lav);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .fa-27 {
+    flex: 1 1 0%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .fa-28 {
+    display: block;
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-29 {
+    display: block;
+    width: 90%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-30 {
+    display: block;
+    width: 60%;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-31 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+  }
+  .fa-32 {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgb(21, 128, 61);
+  }
+  .fa-33 {
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-34 {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--violet);
+  }
+  .fa-35 {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-36 {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgb(180, 83, 9);
+  }
+  .fa-37 {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgb(21, 128, 61);
+    background: rgb(220, 252, 231);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .fa-38 {
+    font-size: 12px;
+    color: var(--violet);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-39 {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-40 {
+    display: flex;
+    gap: 8px;
+  }
+  .fa-41 {
+    flex: 1 1 0%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .fa-42 {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .fa-43 {
+    background: #fff;
+    border-radius: 6px;
+    padding: 6px 8px;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+    font-size: 11px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-44 {
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  .fa-45 {
+    color: rgb(185, 28, 28);
+    background: rgb(254, 226, 226);
+  }
+  .fa-46 {
+    color: rgb(21, 128, 61);
+    background: rgb(220, 252, 231);
+    text-decoration: none;
+  }
+  .fa-47 {
+    margin-left: 24px;
+    background: #fff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .fa-48 {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgb(154, 52, 18);
+    background: rgb(255, 237, 213);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .fa-49 {
+    margin-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fa-50 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .fa-51 {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+    background: linear-gradient(135deg, rgb(217, 209, 255), rgb(243, 232, 215));
+  }
+  .fa-52 {
+    position: absolute;
+    left: 30%;
+    top: 40%;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    box-shadow: #fff 0 0 0 2px, var(--ink) 0 0 0 3px;
+  }
+  .fa-53 {
+    position: absolute;
+    left: 6px;
+    bottom: 4px;
+    font-size: 10px;
+    color: var(--ink);
+  }
+  .fa-54 {
+    position: absolute;
+    left: 62%;
+    top: 30%;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    box-shadow: #fff 0 0 0 2px, var(--ink) 0 0 0 3px;
+  }
+  .fa-55 {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    box-shadow: #fff 0 0 0 2px, var(--ink) 0 0 0 3px;
+  }
+  .fa-57 {
+    font-size: 12px;
+    color: rgb(154, 147, 181);
+    letter-spacing: -1px;
+  }
+  .fa-58 {
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .fa-59 {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .fa-60 {
+    font-family: var(--sill-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .fa-61 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    height: 100%;
+  }
+  .fa-62 {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fa-63 {
+    height: 8px;
+    width: 80%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.3);
+  }
+  .fa-64 {
+    height: 6px;
+    width: 100%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-65 {
+    height: 6px;
+    width: 92%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-66 {
+    height: 6px;
+    width: 70%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-67 {
+    height: 6px;
+    width: 96%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-68 {
+    height: 6px;
+    width: 60%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-69 {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+    padding: 8px;
+  }
+  .fa-70 {
+    display: flex;
+    gap: 4px;
+  }
+  .fa-71 {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgb(59, 42, 158);
+    background: rgb(236, 232, 255);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .fa-72 {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    background: rgb(243, 240, 234);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .fa-73 {
+    height: 10px;
+    width: 70%;
+    border-radius: 3px;
+    background: var(--violet);
+  }
+  .fa-74 {
+    height: 6px;
+    width: 85%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-75 {
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .fa-76 {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgb(22, 101, 52);
+    background: rgb(220, 252, 231);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .fa-77 {
+    position: relative;
+    height: 100%;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+    padding: 16px 22px;
+  }
+  .fa-78 {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .fa-79 {
+    height: 10px;
+    width: 55%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.32);
+  }
+  .fa-80 {
+    height: 6px;
+    width: 94%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-81 {
+    height: 6px;
+    width: 98%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-82 {
+    height: 6px;
+    width: 62%;
+    border-radius: 3px;
+    background: rgba(36, 28, 74, 0.14);
+  }
+  .fa-83 {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+  }
+  .fa-84 {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+    background: rgb(243, 240, 234);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .fa-85 {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgb(185, 28, 28);
+  }
+  .fa-86 {
+    background: #fff;
+    border-radius: 8px;
+    padding: 10px 12px;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fa-87 {
+    font-size: 14px;
+    color: rgb(26, 13, 171);
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-88 {
+    display: flex;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+  }
+  .fa-89 {
+    width: 64px;
+    background: linear-gradient(135deg, rgb(217, 209, 255), rgb(243, 232, 215));
+  }
+  .fa-90 {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .fa-91 {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-92 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0 2px 2px;
+  }
+  .fa-93 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .fa-94 {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .fa-95 {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .fa-96 {
+    font-family: var(--sill-mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .fa-97 {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 2px 2px;
+  }
+  .fa-98 {
+    margin: 0;
+    font-family: var(--sill-mono);
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: rgb(233, 228, 255);
+    background: var(--ink);
+    border-radius: 8px;
+    padding: 12px 14px;
+    white-space: pre;
+    overflow: hidden;
+  }
+  .fa-99 {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--violet);
+  }
+  .fa-100 {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .fa-101 {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: rgba(36, 28, 74, 0.2);
+  }
+  .fa-102 {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .fa-103 {
+    padding: 2px 4px;
+  }
+  .fa-104 {
+    font-size: 11px;
+    color: rgb(185, 28, 28);
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-105 {
+    display: flex;
+    padding: 3px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+  }
+  .fa-106 {
+    flex: 1 1 0%;
+    text-align: center;
+    padding: 6px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .fa-107 {
+    flex: 1 1 0%;
+    text-align: center;
+    padding: 6px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .fa-108 {
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fa-109 {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 70px;
+    padding: 0 4px;
+  }
+  .fa-110 {
+    flex: 1 1 0%;
+    height: 40%;
+    background: rgb(207, 198, 255);
+    border-radius: 3px 3px 0 0;
+  }
+  .fa-111 {
+    flex: 1 1 0%;
+    height: 55%;
+    background: rgb(207, 198, 255);
+    border-radius: 3px 3px 0 0;
+  }
+  .fa-112 {
+    flex: 1 1 0%;
+    height: 48%;
+    background: rgb(207, 198, 255);
+    border-radius: 3px 3px 0 0;
+  }
+  .fa-113 {
+    flex: 1 1 0%;
+    height: 70%;
+    background: rgb(207, 198, 255);
+    border-radius: 3px 3px 0 0;
+  }
+  .fa-114 {
+    flex: 1 1 0%;
+    height: 62%;
+    background: rgb(207, 198, 255);
+    border-radius: 3px 3px 0 0;
+  }
+  .fa-115 {
+    flex: 1 1 0%;
+    height: 80%;
+    background: rgb(207, 198, 255);
+    border-radius: 3px 3px 0 0;
+  }
+  .fa-116 {
+    flex: 1 1 0%;
+    height: 92%;
+    background: var(--violet);
+    border-radius: 3px 3px 0 0;
+  }
+  .fa-117 {
+    font-size: 11px;
+    font-weight: 500;
+    color: #fff;
+    background: var(--ink);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .fa-118 {
+    font-size: 12px;
+    color: rgb(185, 28, 28);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
