@@ -1,32 +1,32 @@
 // The dispatcher's decisions, kept free of components so tests can run them:
 // which piece draws a section, and how a page's sections group into runs.
 import type { PTBlock } from "../../../lib/cms";
-import { anchorOf } from "../lib";
-import type { Piece } from "./types";
+import { sectionStyle, type SectionType } from "../../../lib/sections";
+import type { Draw, Look, Looks } from "./types";
 
 export interface Registry {
-  byAnchor: Record<string, Piece>;
-  byType: Record<string, Piece>;
-  homeHero: Piece;
+  /** The theme's section styles (styles.ts). */
+  looks: Looks;
+  /** The piece for a section type with no style picked. */
+  byType: Partial<Record<SectionType, Draw>>;
+  /** The home page's opening hero. */
+  homeHero: Draw;
 }
 
 export type Run =
-  | { kind: "piece"; piece: Piece; block: PTBlock; pair: PTBlock | undefined }
+  | { kind: "piece"; draw: Draw; block: PTBlock; pair: PTBlock | undefined }
   | { kind: "plain"; blocks: PTBlock[]; start: number };
 
-export function choosePiece(registry: Registry, block: PTBlock, isHome: boolean, opening: boolean): Piece | undefined {
-  // Only the page's opening hero is a design hero (it carries the h1). This is
-  // decided before any anchor lookup, so a later hero is never drawn by a
-  // piece that emits an h1, whatever its anchor.
-  if (block._type === "sectionHero" && !opening) return undefined;
-  const anchor = anchorOf(block);
-  const byId = anchor ? registry.byAnchor[anchor] : undefined;
-  // An anchor only picks a piece when the section has the type that piece
-  // reads; otherwise the section falls through to the piece for its type, or
-  // to Sill's renderer, so none of its content is lost.
-  if (byId && byId.type === block._type) return byId;
-  if (block._type === "sectionHero") return isHome ? registry.homeHero : registry.byType.sectionHero;
-  return registry.byType[block._type];
+/** The section's style when this theme declares it for the section's type (Sill's own reader). */
+export function lookOf(registry: Registry, block: PTBlock): Look | undefined {
+  return sectionStyle(block, registry.looks) as Look | undefined;
+}
+
+export function choosePiece(registry: Registry, block: PTBlock, isHome: boolean, opening: boolean): Draw | undefined {
+  // Only the page's opening hero is a design hero (it carries the h1), so a
+  // later hero is never drawn by a piece that emits an h1.
+  if (block._type === "sectionHero") return opening ? (isHome ? registry.homeHero : registry.byType.sectionHero) : undefined;
+  return lookOf(registry, block)?.draws ?? registry.byType[block._type as SectionType];
 }
 
 /** Groups the visible sections: one run per piece, and one per stretch of anything else. */
@@ -34,13 +34,14 @@ export function planRuns(registry: Registry, visible: PTBlock[], isHome: boolean
   const runs: Run[] = [];
   for (let i = 0; i < visible.length; i++) {
     const block = visible[i]!;
-    const piece = choosePiece(registry, block, isHome, opening && i === 0);
-    if (piece) {
+    const draw = choosePiece(registry, block, isHome, opening && i === 0);
+    if (draw) {
+      const want = lookOf(registry, block)?.pair;
       const next = visible[i + 1];
-      // A pair is taken only when its anchor and its type both match.
-      const pair = piece.pair && next && anchorOf(next) === piece.pair && next._type === piece.pairType ? next : undefined;
+      // The next section joins only with the type and the style the look names.
+      const pair = want && next && next._type === want.type && lookOf(registry, next)?.key === want.style ? next : undefined;
       if (pair) i++;
-      runs.push({ kind: "piece", piece, block, pair });
+      runs.push({ kind: "piece", draw, block, pair });
       continue;
     }
     const last = runs.at(-1);

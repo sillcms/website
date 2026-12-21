@@ -4,12 +4,11 @@
 // on a lavender half. The command is selectable text (one click selects it
 // all), so the piece needs no copy script.
 // Fed by: sectionInstall (heading, intro, commands) and the sectionCta right
-// after it, paired in pieces/home.ts (heading and text become the note under
+// after it with the style "Install call to action", paired in pieces/styles.ts (heading and text become the note under
 // the button, button the link).
 import type { PieceProps } from "../../pieces/types";
 import { anchorOf, buttonsOf, headingOf, isExternal } from "../../lib";
-import { kickerFor } from "../../kickers";
-import { installCommands, text } from "../../../../lib/sections";
+import { installCommands, sectionLabel, text } from "../../../../lib/sections";
 import SectionHead from "../SectionHead.astro";
 import Board from "../Board.astro";
 import "./run-sill.css";
@@ -27,7 +26,7 @@ const isRepo = (href: string) => /^https:\/\/(www\.)?github\.com\//.test(href);
 <section class="run" id={anchor || undefined} aria-labelledby="run-title">
   <div class="run-card">
     <div class="run-copy">
-      <SectionHead id="run-title" heading={headingOf(block)} kicker={kickerFor(anchor)} intro={text(block.intro).trim()} />
+      <SectionHead id="run-title" heading={headingOf(block)} label={sectionLabel(block)} intro={text(block.intro).trim()} />
       {commands.map((command) => (
         <div class="run-command">
           {command.label && <span class="visually-hidden">{command.label}:</span>}

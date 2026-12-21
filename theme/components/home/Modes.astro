@@ -4,9 +4,9 @@
 // its heading, text and link.
 // Fed by: sectionCards (heading; cards: title, text, href). The shots are
 // illustration and go with the first two cards in order.
+import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
 import { anchorOf, cardsOf, headingOf } from "../../lib";
-import { kickerFor } from "../../kickers";
 import SectionHead from "../SectionHead.astro";
 import Chevron from "../Chevron.astro";
 import "./modes.css";
@@ -29,7 +29,7 @@ const settings = [
 ---
 <section class="home-modes bleed" id={anchor} aria-labelledby="mode-title">
   <div class="home-modes-inner">
-    <SectionHead id="mode-title" heading={headingOf(block)} kicker={kickerFor(anchor)} center />
+    <SectionHead id="mode-title" heading={headingOf(block)} label={sectionLabel(block)} center />
     <div class="home-modes-cards reveal-group">
       {cards.map((card, i) => (
         <article class="mcard">

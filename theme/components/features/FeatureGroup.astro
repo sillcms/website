@@ -3,9 +3,10 @@
 // over a grid of white cards, each with its title, text and a small picture
 // of the admin (FeatureArt). A cards section without a heading continues the
 // group above it, so a long group can be split over several sections.
-// Fed by: sectionCards (heading, cards: title, text, href) with an anchor id
-// such as g-write, g-write-2 (pieces/features.ts).
+// Fed by: sectionCards with the style "Feature grid" (heading; cards: title,
+// text, href).
 import type { PieceProps } from "../../pieces/types";
+import { sectionId } from "../../../../lib/sections";
 import { anchorOf, cardsOf, headingOf } from "../../lib";
 import FeatureArt from "./FeatureArt.astro";
 import "./features.css";
@@ -13,6 +14,7 @@ import "./features.css";
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = `${sectionId(block, "group").id}-t`;
 const heading = headingOf(block);
 const cards = cardsOf(block);
 
@@ -25,11 +27,11 @@ const Wrapper = heading ? "section" : "div";
   <Wrapper
     class:list={["fgroup", { "fgroup-more": !heading }]}
     id={anchor || undefined}
-    aria-labelledby={heading ? `${anchor}-t` : undefined}
+    aria-labelledby={heading ? titleId : undefined}
   >
     {heading && (
       <div class="fgroup-head">
-        <h2 class="fgroup-title" id={`${anchor}-t`}>{heading}</h2>
+        <h2 class="fgroup-title" id={titleId}>{heading}</h2>
       </div>
     )}
     <ul class="fgroup-grid">

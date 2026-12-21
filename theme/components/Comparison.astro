@@ -3,10 +3,9 @@
 // column; the highlighted column (Sill) is set violet, and a row whose cells
 // all say the same thing becomes one cell across the columns.
 // Fed by: sectionComparison (heading, intro, columns, rows), read with Sill's
-// comparisonTable(); the kicker comes from kickers.ts by anchor id.
+// comparisonTable(); the eyebrow is the section's label.
 import type { PieceProps } from "../pieces/types";
-import { comparisonTable, comparisonWords, text } from "../../../lib/sections";
-import { kickerFor } from "../kickers";
+import { comparisonTable, comparisonWords, sectionLabel, text } from "../../../lib/sections";
 import { anchorOf, headingOf } from "../lib";
 import SectionHead from "./SectionHead.astro";
 import "./comparison.css";
@@ -26,7 +25,7 @@ const rows = table.rows.map((row) => {
 ---
 {table.rows.length > 0 && (
   <section class="compare" id={anchor || undefined} aria-labelledby={`${id}-title`}>
-    <SectionHead id={`${id}-title`} heading={headingOf(block)} kicker={kickerFor(anchor)} intro={text(block.intro).trim()} variant="page" />
+    <SectionHead id={`${id}-title`} heading={headingOf(block)} label={sectionLabel(block)} intro={text(block.intro).trim()} variant="page" />
     <div class="compare-card" role="region" aria-labelledby={`${id}-title`} tabindex="0">
       <table class:list={["compare-table", { "compare-wide": table.columns.length > 2 }]}>
         <thead>

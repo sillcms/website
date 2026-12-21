@@ -2,19 +2,19 @@
 // "Coming next" on the features page: the roadmap's heading, words and
 // button on the left, and the planned pieces as a list on the right, each
 // marked "Coming soon".
-// Fed by: sectionCards with anchor f-next (heading; each card's title is the
+// Fed by: sectionCards with the style "Roadmap" (label, heading; each card's title is the
 // area, its text the planned piece) and the sectionCta right after it, with
-// anchor f-next-cta (heading, text, button), paired in pieces/features.ts.
+// the style "Roadmap call to action" (heading, text, button), paired in
+// pieces/styles.ts.
 import type { PieceProps } from "../../pieces/types";
-import { text } from "../../../../lib/sections";
-import { kickerFor } from "../../kickers";
+import { sectionLabel, text } from "../../../../lib/sections";
 import { anchorOf, buttonsOf, cardsOf, headingOf, isExternal } from "../../lib";
 import "./features.css";
 
 type Props = PieceProps;
 const { block, pair } = Astro.props;
 const anchor = anchorOf(block) || "f-next";
-const kicker = kickerFor(anchor);
+const kicker = sectionLabel(block);
 const cards = cardsOf(block);
 const ctaId = pair ? anchorOf(pair) || undefined : undefined;
 const lead = pair ? headingOf(pair) : "";

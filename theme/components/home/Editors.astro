@@ -4,9 +4,9 @@
 // soon" line for planned work.
 // Fed by: sectionCards (heading, cards: title, text). A card titled
 // "Coming soon: ..." becomes the line under the columns (lib.ts comingSoon).
+import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
 import { anchorOf, cardsOf, comingSoon, headingOf } from "../../lib";
-import { kickerFor } from "../../kickers";
 import SectionHead from "../SectionHead.astro";
 import EditorialBoard from "./EditorialBoard.astro";
 import "./editors.css";
@@ -22,7 +22,7 @@ const planned = cards.flatMap((card) => {
 });
 ---
 <section class="editors" id={anchor} aria-labelledby="editors-title">
-  <SectionHead id="editors-title" heading={headingOf(block)} kicker={kickerFor(anchor)} />
+  <SectionHead id="editors-title" heading={headingOf(block)} label={sectionLabel(block)} />
   <EditorialBoard />
   <div class="editors-columns reveal-group">
     {columns.map((card) => (

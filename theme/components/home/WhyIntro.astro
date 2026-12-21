@@ -5,8 +5,7 @@
 // heading in bold before its text.
 import type { PieceProps } from "../../pieces/types";
 import { anchorOf } from "../../lib";
-import { kickerFor } from "../../kickers";
-import { columnBlocks, objects, plainText } from "../../../../lib/sections";
+import { columnBlocks, objects, plainText, sectionLabel } from "../../../../lib/sections";
 import type { PTBlock } from "../../../../lib/cms";
 import SectionHead from "../SectionHead.astro";
 import "./why.css";
@@ -23,7 +22,7 @@ const [main, note] = columns;
 ---
 {main && (
   <section class="why" id={anchor} aria-labelledby="why-title">
-    <SectionHead id="why-title" heading={main.heading} kicker={kickerFor(anchor)} intro={main.text}>
+    <SectionHead id="why-title" heading={main.heading} label={sectionLabel(block)} intro={main.text}>
       {note && <p class="why-note"><span class="why-note-lead">{note.heading}</span> {note.text}</p>}
     </SectionHead>
   </section>

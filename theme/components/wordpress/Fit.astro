@@ -1,12 +1,11 @@
 ---
 // "When WordPress may still be the better fit": the heading on the left and,
 // on the right, a white card listing each case with its answer.
-// Fed by: the sectionFaq anchored "wp-fit" (heading; each item's question
+// Fed by: a sectionFaq with the style "Heading beside answers" (heading; each item's question
 // and answer). The answer is rich text, drawn by Sill's PortableText.
 import type { PieceProps } from "../../pieces/types";
 import PortableText from "../../../../components/PortableText.astro";
-import { faqItems } from "../../../../lib/sections";
-import { kickerFor } from "../../kickers";
+import { faqItems, sectionId, sectionLabel } from "../../../../lib/sections";
 import { anchorOf, headingOf } from "../../lib";
 import SectionHead from "../SectionHead.astro";
 import "../live-or-static/split-list.css";
@@ -14,11 +13,12 @@ import "../live-or-static/split-list.css";
 type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
+const titleId = `${sectionId(block, "fit").id}-title`;
 const items = faqItems(block);
 ---
-<section class="split" id={anchor} aria-labelledby={`${anchor}-title`}>
+<section class="split" id={anchor || undefined} aria-labelledby={titleId}>
   <div class="split-head">
-    <SectionHead id={`${anchor}-title`} heading={headingOf(block)} kicker={kickerFor(anchor)} variant="page" />
+    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} variant="page" />
   </div>
   <ul class="split-list">
     {items.map((item) => (

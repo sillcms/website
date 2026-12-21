@@ -6,9 +6,9 @@
 // Fed by: sectionCards (heading; cards: title = service, text = what it does).
 // The first card is the public service, the rest are private; icons and
 // colours go with the cards by position.
+import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
 import { anchorOf, cardsOf, headingOf } from "../../lib";
-import { kickerFor } from "../../kickers";
 import SectionHead from "../SectionHead.astro";
 import DoorNode from "./DoorNode.astro";
 import "./front-door.css";
@@ -20,7 +20,7 @@ const [publicCard, ...privateCards] = cardsOf(block);
 const privateLooks = ["renderer", "api", "db"] as const;
 ---
 <section class="how" id={anchor} aria-labelledby="how-title">
-  <SectionHead id="how-title" heading={headingOf(block)} kicker={kickerFor(anchor)} center />
+  <SectionHead id="how-title" heading={headingOf(block)} label={sectionLabel(block)} center />
   {publicCard && (
     <div class="door-board">
       <div class="door">
