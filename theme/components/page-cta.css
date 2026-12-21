@@ -1,0 +1,40 @@
+/* Inner page call to action, in the design's white card style. */
+html[data-theme="sill-site"] {
+  .page-cta {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(80px, 9vw, 128px) var(--sill-gutter) clamp(80px, 9vw, 128px);
+  }
+  .page-cta-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px 40px;
+    padding: clamp(28px, 4vw, 48px);
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.06) 0 1px 2px, rgba(36, 28, 74, 0.35) 0 30px 60px -36px;
+  }
+  .page-cta-copy {
+    flex: 1 1 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .page-cta-title {
+    margin: 0;
+    font-family: var(--sill-font);
+    font-size: clamp(28px, 3vw, 40px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  .page-cta-text {
+    margin: 0;
+    max-width: 58ch;
+    font-size: 17px;
+    color: var(--ink-2);
+  }
+}

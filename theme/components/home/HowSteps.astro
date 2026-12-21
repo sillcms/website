@@ -1,0 +1,67 @@
+---
+// "How it works", part two: a numbered list beside a terminal. The list is an
+// exclusive accordion of <details name> (one open at a time, the first open
+// by default), so it works with no script; the terminal shows the lines that
+// go with the open item (CSS :has()).
+// Fed by: sectionCards (cards: title, text). The terminal lines are
+// illustration and go with the first four cards in order.
+import type { PieceProps } from "../../pieces/types";
+import { anchorOf, cardsOf, headingOf } from "../../lib";
+import "./how-steps.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const heading = headingOf(block);
+const cards = cardsOf(block);
+type Line = [label: string, value: string, tone?: "lead" | "ok" | "error"];
+const terminals: { title: string; lines: Line[] }[] = [
+  { title: "purge by tag", lines: [["publish", "entry:41", "lead"], ["purge", "entry:41 → /en/release-notes-december"], ["purge", "list:post:en → /en/blog, /en"], ["keep", "every other page", "ok"]] },
+  { title: "stale-if-error", lines: [["GET", "/en/blog", "lead"], ["renderer", "error", "error"], ["cache", "stale copy available"], ["serve", "stale copy, ETag kept", "ok"]] },
+  { title: "render_mode: static", lines: [["publish", "entry:41", "lead"], ["build", "builds/2026-12-17T07-21"], ["→", "/en/index.html, /en/blog/index.html, /fr/…"], ["current", "switched to the new build", "ok"]] },
+  { title: "publishers", lines: [["on publish", "", "lead"], ["cache", "purge tags on every instance"], ["webhook", "signed call to your endpoint"], ["static", "refresh the export"], ["cdn", "purge the same tags at your CDN", "ok"]] },
+];
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+{cards.length > 0 && (
+  <section class="how-steps" id={anchor} aria-labelledby={heading ? "how-steps-title" : "how-title"}>
+    {heading && <h2 class="visually-hidden" id="how-steps-title">{heading}</h2>}
+    <div class="fd">
+      <div class="fd-list">
+        {cards.map((card, i) => (
+          <details class="fd-item" name="how-steps" open={i === 0}>
+            <summary class="fd-summary">
+              <span class="fd-bar" aria-hidden="true"><span class="fd-fill"></span></span>
+              <span class="fd-head">
+                <h3 class="fd-title">{card.title}</h3>
+                <span class="fd-num" aria-hidden="true">{pad(i + 1)}</span>
+              </span>
+            </summary>
+            {card.text && <p class="fd-text">{card.text}</p>}
+          </details>
+        ))}
+      </div>
+      <div class="fd-stage" aria-hidden="true">
+        <span class="fd-corner" data-c="tl"></span>
+        <span class="fd-corner" data-c="tr"></span>
+        <span class="fd-corner" data-c="bl"></span>
+        <span class="fd-corner" data-c="br"></span>
+        <div class="fd-panels">
+          {terminals.slice(0, cards.length).map((term, i) => (
+            <div class:list={["panel", `fd-panel-${i + 1}`]}>
+              <div class="fd-term">
+                <span class="fd-termbar"><span class="fd-dots"><i></i><i></i><i></i></span><span>{term.title}</span><span class="fd-live">front door</span></span>
+                {term.lines.map(([label, value, tone], row) => (
+                  <span class:list={["fd-row", `fd-r${row + 1}`]}>
+                    <span class:list={["fd-key", { "fd-key-lead": tone === "lead", "fd-key-ok": tone === "ok" }]}>{label}</span>
+                    <span class:list={["fd-val", { "fd-val-lead": tone === "lead", "fd-val-ok": tone === "ok", "fd-val-error": tone === "error" }]}>{value}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+)}

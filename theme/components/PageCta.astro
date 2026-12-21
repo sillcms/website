@@ -1,0 +1,30 @@
+---
+// The closing call to action of an inner page: a white card with the heading,
+// the text and one button. The design's inner pages end on their last
+// section; this card keeps the page's closing words and link, in the design's
+// card style (radius, shadow, dark button).
+// Fed by: sectionCta (heading, text, button).
+import type { PieceProps } from "../pieces/types";
+import { anchorOf, buttonsOf, headingOf, isExternal } from "../lib";
+import { text } from "../../../lib/sections";
+import "./page-cta.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const heading = headingOf(block);
+const body = text(block.text).trim();
+const [button] = buttonsOf(block);
+const anchor = anchorOf(block);
+const id = `${anchor || "cta"}-title`;
+---
+{heading && (
+  <section class="page-cta" id={anchor || undefined} aria-labelledby={id}>
+    <div class="page-cta-card">
+      <div class="page-cta-copy">
+        <h2 class="page-cta-title" id={id}>{heading}</h2>
+        {body && <p class="page-cta-text">{body}</p>}
+      </div>
+      {button && <a class="btn btn-dark btn-lg" href={button.href} rel={isExternal(button.href) ? "noopener" : undefined}>{button.text}</a>}
+    </div>
+  </section>
+)}

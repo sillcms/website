@@ -1,0 +1,31 @@
+---
+// "When WordPress may still be the better fit": the heading on the left and,
+// on the right, a white card listing each case with its answer.
+// Fed by: the sectionFaq anchored "wp-fit" (heading; each item's question
+// and answer). The answer is rich text, drawn by Sill's PortableText.
+import type { PieceProps } from "../../pieces/types";
+import PortableText from "../../../../components/PortableText.astro";
+import { faqItems } from "../../../../lib/sections";
+import { kickerFor } from "../../kickers";
+import { anchorOf, headingOf } from "../../lib";
+import SectionHead from "../SectionHead.astro";
+import "../live-or-static/split-list.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const items = faqItems(block);
+---
+<section class="split" id={anchor} aria-labelledby={`${anchor}-title`}>
+  <div class="split-head">
+    <SectionHead id={`${anchor}-title`} heading={headingOf(block)} kicker={kickerFor(anchor)} variant="page" />
+  </div>
+  <ul class="split-list">
+    {items.map((item) => (
+      <li class="split-row">
+        <h3 class="split-title split-question">{item.question}</h3>
+        <div class="split-answer"><PortableText blocks={item.answer} /></div>
+      </li>
+    ))}
+  </ul>
+</section>

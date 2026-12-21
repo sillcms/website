@@ -1,0 +1,42 @@
+---
+// "AI, on your terms": the section head, white cards that each end in a link,
+// and a dashed "Coming soon" note for planned work.
+// Fed by: sectionCards (heading, cards: title, text, href). A card titled
+// "Coming soon: ..." becomes the dashed note (lib.ts comingSoon). The card
+// title is the link, since cards have no separate link label.
+import type { PieceProps } from "../../pieces/types";
+import { anchorOf, cardsOf, comingSoon, headingOf } from "../../lib";
+import { kickerFor } from "../../kickers";
+import SectionHead from "../SectionHead.astro";
+import Chevron from "../Chevron.astro";
+import "./ai.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const cards = cardsOf(block);
+const regular = cards.filter((card) => !comingSoon(card));
+const planned = cards.flatMap((card) => {
+  const soon = comingSoon(card);
+  return soon ? [{ ...card, ...soon }] : [];
+});
+---
+<section class="ai" id={anchor} aria-labelledby="ai-title">
+  <SectionHead id="ai-title" heading={headingOf(block)} kicker={kickerFor(anchor)} />
+  <div class="ai-cards reveal-group">
+    {regular.map((card) => (
+      <article class="ai-card">
+        <h3 class="ai-card-title">{card.title}</h3>
+        {card.text && <p class="ai-card-text">{card.text}</p>}
+        {card.href && <a class="mlink ai-card-link" href={card.href}>Read more<span class="visually-hidden">: {card.title}</span> <Chevron /></a>}
+      </article>
+    ))}
+    {planned.map((card) => (
+      <article class="ai-soon">
+        <span class="soon-pill">{card.label}</span>
+        <p class="ai-soon-text"><strong class="ai-soon-title">{card.title}:</strong> {card.text}</p>
+        {card.href && <a class="mlink" href={card.href}>Read more<span class="visually-hidden">: {card.title}</span> <Chevron /></a>}
+      </article>
+    ))}
+  </div>
+</section>

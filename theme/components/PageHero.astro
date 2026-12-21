@@ -1,0 +1,35 @@
+---
+// The opening of an inner page: the page title as an uppercase eyebrow, the
+// hero heading as the page's h1, the subheading, and "On this page" jump
+// links to the page's sections that have a kicker.
+// Fed by: sectionHero (heading, subheading, buttons) and the entry title; the jump
+// links come from the anchor ids of the sections below it.
+import type { PieceProps } from "../pieces/types";
+import { anchorOf, buttonsOf, headingOf, isExternal } from "../lib";
+import { text } from "../../../lib/sections";
+import "./page-hero.css";
+
+type Props = PieceProps;
+const { block, jumps, title } = Astro.props;
+const anchor = anchorOf(block);
+const heading = headingOf(block) || title;
+const sub = text(block.subheading).trim();
+const actions = buttonsOf(block);
+---
+<section class="page-hero" id={anchor || undefined} aria-labelledby="page-title">
+  <p class="eyebrow-caps fade">{title}</p>
+  <h1 id="page-title" class="page-hero-title rise">{heading}</h1>
+  {sub && <p class="page-hero-sub rise">{sub}</p>}
+  {actions.length > 0 && (
+    <div class="page-hero-actions rise">
+      {actions.map((button, i) => (
+        <a class:list={["btn", i === 0 ? "btn-dark" : "btn-ghost"]} href={button.href} rel={isExternal(button.href) ? "noopener" : undefined}>{button.text}</a>
+      ))}
+    </div>
+  )}
+  {jumps.length > 0 && (
+    <nav aria-label="On this page" class="page-hero-jumps rise">
+      {jumps.map((jump) => <a class="btn btn-ghost page-hero-jump" href={`#${jump.id}`}>{jump.label}</a>)}
+    </nav>
+  )}
+</section>

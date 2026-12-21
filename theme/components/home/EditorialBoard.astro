@@ -1,0 +1,54 @@
+---
+// The editorial board picture from the design: two drafts, two entries in
+// review (one waiting on you), and the published column. Decorative: the
+// columns of the "For editors" section say the same in words, so the picture
+// is hidden from screen readers and holds no controls.
+// Fed by: nothing editable; the sample entries are illustration.
+const columns = [
+  {
+    name: "Draft · 2",
+    items: [
+      { title: "Spring opening hours", who: "Maya · en", status: "Draft", look: "pill-draft" },
+      { title: "Notes de version, janvier", who: "Agent · fr", status: "Draft", look: "pill-draft" },
+    ],
+  },
+  {
+    name: "In review · 2",
+    items: [
+      { title: "Release notes, January", who: "Agent · en", status: "Waiting on you", look: "pill-waiting", approve: true },
+      { title: "Pricing FAQ", who: "Dan · en", status: "Changes asked", look: "pill-changes" },
+    ],
+  },
+  {
+    name: "Published · 1",
+    items: [{ title: "Release notes, December", who: "Maya · en", status: "Published", look: "pill-published" }],
+  },
+];
+---
+<div class="board-pic reveal" aria-hidden="true">
+  <div class="board-pic-inner">
+    <div class="board-pic-head">
+      <span class="board-pic-title">Editorial board</span>
+      <span class="board-pic-note">1 review waiting on you</span>
+    </div>
+    <div class="board-pic-columns">
+      {columns.map((column) => (
+        <div class="board-pic-column">
+          <span class="board-pic-name">{column.name}</span>
+          <ul class="board-pic-list">
+            {column.items.map((item) => (
+              <li class="board-pic-card">
+                <span class="board-pic-entry">{item.title}</span>
+                <span class="board-pic-meta">
+                  <span>{item.who}</span>
+                  <span class:list={["board-pill", item.look]}>{item.status}</span>
+                </span>
+                {"approve" in item && item.approve && <span class="btn btn-ink board-pic-approve">Approve</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>

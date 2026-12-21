@@ -1,0 +1,73 @@
+/* "AI, on your terms". Values from the design. The top padding leaves room
+   for the hero demo that hangs 180 px over the band's edge. */
+html[data-theme="sill-site"] {
+  .ai {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: calc(180px + clamp(80px, 9vw, 128px)) var(--sill-gutter) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .ai-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    gap: 16px;
+  }
+  .ai-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: clamp(24px, 3vw, 32px);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.06) 0 1px 2px, rgba(36, 28, 74, 0.35) 0 30px 60px -36px;
+  }
+  .ai-card-title {
+    margin: 0;
+    font-family: var(--sill-font);
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .ai-card-text {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .ai-card-link { margin-top: auto; }
+  .ai-soon {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 18px clamp(20px, 3vw, 28px);
+    border-radius: 14px;
+    border: 1px dashed rgba(36, 28, 74, 0.3);
+  }
+  .ai-soon-text {
+    margin: 0;
+    flex: 1 1 320px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .ai-soon-title {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* Peach pill: #9A3412 on #FFEDD5 is 6.4:1. */
+  .soon-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sill-peach-ink);
+    background: var(--sill-peach);
+    border-radius: 999px;
+    padding: 2px 10px;
+    white-space: nowrap;
+  }
+}

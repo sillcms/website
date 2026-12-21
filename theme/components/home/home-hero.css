@@ -1,0 +1,63 @@
+/* Home hero: the violet band, heading, subheading and buttons. Values from the design. */
+html[data-theme="sill-site"] {
+  .hh {
+    position: relative;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-left: clamp(20px, 4vw, 40px);
+    padding-right: clamp(20px, 4vw, 40px);
+    padding-top: clamp(48px, 7vw, 96px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 22px;
+  }
+  .hh-title {
+    margin: 0;
+    max-width: 980px;
+    font-family: var(--sill-font);
+    font-weight: 500;
+    font-size: clamp(48px, 8vw, 108px);
+    line-height: 0.98;
+    letter-spacing: -0.03em;
+    color: #fff;
+    text-wrap: balance;
+  }
+  .hh-em {
+    font-style: italic;
+  }
+  .hh-sub {
+    margin: 0;
+    max-width: 60ch;
+    font-size: clamp(17px, 1.5vw, 19px);
+    line-height: 1.6;
+    color: rgb(243, 239, 255);
+    text-wrap: pretty;
+    animation-delay: 90ms;
+  }
+  .hh-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 4px;
+    animation-delay: 150ms;
+  }
+  .hh-devlink {
+    font-size: 15px;
+    color: rgb(243, 239, 255);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    animation-delay: 200ms;
+  }
+  /* The band continues the header's violet and 72 px grid (layout.css). */
+  .hh-band {
+    background-color: var(--sill-violet);
+    background-image: var(--sill-grid);
+    background-size: 72px 72px;
+    background-position: center -64px;
+  }
+  .hh-devlink:hover { color: #fff; }
+  .hh-devlink:focus-visible, .hh .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+}

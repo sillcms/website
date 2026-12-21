@@ -1,0 +1,8 @@
+---
+// The small right chevron after the design's text links. Decorative.
+interface Props {
+  size?: number;
+}
+const { size = 14 } = Astro.props;
+---
+<svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>

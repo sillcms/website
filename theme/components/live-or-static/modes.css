@@ -1,0 +1,91 @@
+/* The two mode cards. Values from the design's "The two modes" section. */
+html[data-theme="sill-site"] {
+  .modes {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: 0 var(--sill-gutter);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+    gap: 12px;
+    align-items: stretch;
+    scroll-margin-top: 24px;
+  }
+  .mode-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-shadow: rgba(36, 28, 74, 0.05) 0 1px 2px, rgba(36, 28, 74, 0.18) 0 12px 32px -20px;
+  }
+  .mode-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mode-title {
+    margin: 0;
+    font-family: var(--sill-font);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+  }
+  .mode-lead {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .mode-extra {
+    font-size: 14px;
+    color: var(--muted);
+    p { margin: 0 0 6px; }
+  }
+  .mode-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .mode-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 0;
+  }
+  .mode-check {
+    flex: 0 0 auto;
+    margin-top: 4px;
+  }
+  .mode-pick {
+    margin-top: auto;
+    border-radius: 10px;
+    background: #f4f1ec;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mode-pick-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .mode-pick-lead {
+    margin: 0;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .mode-pick-list {
+    margin: 0;
+    padding: 0 0 0 18px;
+    font-size: 15px;
+    color: var(--ink-2);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+}

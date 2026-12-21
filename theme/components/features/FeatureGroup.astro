@@ -1,0 +1,50 @@
+---
+// One group of the features page: a centred heading ("Writing and editing")
+// over a grid of white cards, each with its title, text and a small picture
+// of the admin (FeatureArt). A cards section without a heading continues the
+// group above it, so a long group can be split over several sections.
+// Fed by: sectionCards (heading, cards: title, text, href) with an anchor id
+// such as g-write, g-write-2 (pieces/features.ts).
+import type { PieceProps } from "../../pieces/types";
+import { anchorOf, cardsOf, headingOf } from "../../lib";
+import FeatureArt from "./FeatureArt.astro";
+import "./features.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const heading = headingOf(block);
+const cards = cardsOf(block);
+
+// Stopgap: cards have no badge field yet, so the design's "New" badges are
+// listed here by card title.
+const isNew = new Set(["Page builder", "Live preview", "Globals", "Saved views", "Focus mode", "Site check", "Previews", "Readiness score", "Cloudflare, explained", "Signed bots", "AI usage policy"]);
+const Wrapper = heading ? "section" : "div";
+---
+{cards.length > 0 && (
+  <Wrapper
+    class:list={["fgroup", { "fgroup-more": !heading }]}
+    id={anchor || undefined}
+    aria-labelledby={heading ? `${anchor}-t` : undefined}
+  >
+    {heading && (
+      <div class="fgroup-head">
+        <h2 class="fgroup-title" id={`${anchor}-t`}>{heading}</h2>
+      </div>
+    )}
+    <ul class="fgroup-grid">
+      {cards.map((card) => (
+        <li class="fcard">
+          <div class="fcard-head">
+            <h3 class="fcard-title">
+              {card.href ? <a class="fcard-link" href={card.href}>{card.title}</a> : card.title}
+              {isNew.has(card.title) && <> <span class="fcard-new">New</span></>}
+            </h3>
+            {card.text && <p class="fcard-text">{card.text}</p>}
+          </div>
+          <FeatureArt title={card.title} />
+        </li>
+      ))}
+    </ul>
+  </Wrapper>
+)}

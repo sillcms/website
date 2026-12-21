@@ -1,0 +1,108 @@
+---
+// The hero demo, drawn from the design: the admin's entries list beside the
+// front door's page cache, just after "Release notes, December" was
+// published. Only the pages that entry's cache tags touched are purged; the
+// other nine stay cached. A picture, not a control: it is one labelled image
+// for screen readers and has no buttons or script.
+// Fed by: nothing editable. The sample entries and paths are illustration;
+// see the README for why this is not a page section.
+import SillMark from "../SillMark.astro";
+import "./hero-demo.css";
+
+interface Props {
+  label?: string;
+}
+const {
+  label = "The admin's entries list beside the front door's page cache. Publishing Release notes, December purges only the three pages its cache tags touch; the other nine stay cached.",
+} = Astro.props;
+
+const entries = [
+  { title: "Release notes, December", lang: "en", status: "Published", on: true },
+  { title: "Notes de version, décembre", lang: "fr", status: "Draft", on: false },
+  { title: "About us", lang: "en", status: "Published", on: false },
+  { title: "Spring opening hours", lang: "en", status: "Scheduled", on: false },
+];
+const steps = [
+  { kind: "Action", name: "Publish", color: "c-violet", icon: ["M12 19V5", "m5 12 7-7 7 7"] },
+  { kind: "Transform", name: "Record tags", color: "c-orange", icon: ["M4 7h16", "M4 12h10", "M4 17h6"] },
+  { kind: "Job", name: "Purge pages", color: "c-pink", icon: ["M3 6h18", "M8 6V4h8v2", "m6 6 1 14h10l1-14"] },
+  { kind: "Render", name: "Fresh on visit", color: "c-green", icon: ["M20 6 9 17l-5-5"] },
+];
+const purged = new Set(["/en", "/en/blog", "/en/release-notes-december"]);
+const pages = [
+  "/en", "/en/blog", "/en/release-notes-december", "/en/about", "/en/spring-opening-hours", "/en/contact",
+  "/fr", "/fr/blog", "/fr/notes-de-version-decembre", "/de", "/de/blog", "/de/versionshinweise-dezember",
+];
+---
+<div class="demo rise" role="img" aria-label={label}>
+  <div class="demo-frame">
+    <div class="demo-window">
+      <div class="demo-bar">
+        <SillMark size={16} class="demo-mark" />
+        <span class="demo-bar-label">Live mode</span>
+        <span class="demo-bar-hint">One publish, and only its pages refresh.</span>
+      </div>
+      <div class="demo-stage">
+        <div class="demo-admin">
+          <div class="demo-head">
+            <span class="demo-head-text">
+              <span class="demo-eyebrow">Admin · Entries</span>
+              <span class="demo-title">Release notes, December</span>
+            </span>
+            <span class="btn btn-ink demo-publish">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>Published
+            </span>
+          </div>
+          <div class="demo-entries">
+            {entries.map((entry) => (
+              <span class="entry" aria-checked={entry.on ? "true" : "false"}>
+                <span class="radio"></span>
+                <span class="demo-entry-title">{entry.title}</span>
+                <span class="demo-entry-lang">{entry.lang}</span>
+                <span class="badge" data-status={entry.status}>{entry.status}</span>
+              </span>
+            ))}
+          </div>
+          <div class="demo-tags">
+            <span>cache tags</span>
+            <span class="demo-tag">entry:41</span>
+            <span class="demo-tag">list:post:en</span>
+          </div>
+        </div>
+        <div class="demo-cache">
+          <div class="demo-cache-head">
+            <span class="demo-head-text">
+              <span class="demo-eyebrow">Front door · Page cache</span>
+              <span class="demo-title">What a publish touches</span>
+            </span>
+            <span class="demo-count"><strong class="demo-count-n">{pages.length - purged.size}</strong> of {pages.length} still cached</span>
+          </div>
+          <div class="demo-flow">
+            {steps.map((step, i) => (
+              <span class="demo-step">
+                {i > 0 && <span class:list={["wire", step.color]}></span>}
+                <span class:list={["node", step.color]} data-on="true">
+                  <span class="icon">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">{step.icon.map((d) => <path d={d}></path>)}</svg>
+                  </span>
+                  <span class="node-text">
+                    <span class="node-kind">{step.kind}</span>
+                    <span class="node-name">{step.name}</span>
+                  </span>
+                </span>
+              </span>
+            ))}
+          </div>
+          <div class="cache-grid">
+            {pages.map((path) => (
+              <div class="tile" data-state={purged.has(path) ? "purged" : "cached"}>
+                <span class="plabel tile-state">{purged.has(path) ? "purged" : "cached"}</span>
+                <span class="tile-path">{path}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

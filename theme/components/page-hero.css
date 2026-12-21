@@ -1,0 +1,49 @@
+/* Inner page hero. Values from the design's live-or-static hero. */
+html[data-theme="sill-site"] {
+  .page-hero {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(56px, 7vw, 96px) var(--sill-gutter) 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+  }
+  .page-hero-title {
+    margin: 0;
+    max-width: 900px;
+    font-family: var(--sill-font);
+    font-size: clamp(38px, 5.6vw, 72px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .page-hero-sub {
+    margin: 0;
+    max-width: 58ch;
+    font-size: clamp(17px, 1.4vw, 19px);
+    color: var(--ink-2);
+    text-wrap: pretty;
+    animation-delay: 90ms;
+  }
+  .page-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    animation-delay: 120ms;
+  }
+  .page-hero-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    animation-delay: 150ms;
+  }
+  .page-hero-jump {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}

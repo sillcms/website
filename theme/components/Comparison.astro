@@ -1,0 +1,55 @@
+---
+// A comparison table on a white card: the row label, then one cell per
+// column; the highlighted column (Sill) is set violet, and a row whose cells
+// all say the same thing becomes one cell across the columns.
+// Fed by: sectionComparison (heading, intro, columns, rows), read with Sill's
+// comparisonTable(); the kicker comes from kickers.ts by anchor id.
+import type { PieceProps } from "../pieces/types";
+import { comparisonTable, comparisonWords, text } from "../../../lib/sections";
+import { kickerFor } from "../kickers";
+import { anchorOf, headingOf } from "../lib";
+import SectionHead from "./SectionHead.astro";
+import "./comparison.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const id = anchor || "compare";
+const table = comparisonTable(block);
+const cellText = (cell: { value: string; text: string }) =>
+  cell.value === "text" ? cell.text : comparisonWords[cell.value as keyof typeof comparisonWords];
+const rows = table.rows.map((row) => {
+  const texts = row.cells.map(cellText);
+  const same = texts.length > 1 && texts.every((t) => t === texts[0]);
+  return { ...row, texts, same };
+});
+---
+{table.rows.length > 0 && (
+  <section class="compare" id={anchor || undefined} aria-labelledby={`${id}-title`}>
+    <SectionHead id={`${id}-title`} heading={headingOf(block)} kicker={kickerFor(anchor)} intro={text(block.intro).trim()} variant="page" />
+    <div class="compare-card" role="region" aria-labelledby={`${id}-title`} tabindex="0">
+      <table class:list={["compare-table", { "compare-wide": table.columns.length > 2 }]}>
+        <thead>
+          <tr>
+            <td class="compare-corner"></td>
+            {table.columns.map((column) => (
+              <th scope="col" class:list={["compare-col", { "compare-hl": column.highlighted }]}>{column.heading}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr>
+              <th scope="row" class="compare-label">{row.label}{row.note && <span class="compare-note">{row.note}</span>}</th>
+              {row.same ? (
+                <td class="compare-cell compare-span" colspan={row.texts.length}>{row.texts[0]}</td>
+              ) : (
+                row.texts.map((t, i) => <td class:list={["compare-cell", { "compare-hl": table.columns[i]?.highlighted }]}>{t}</td>)
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+)}

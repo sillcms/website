@@ -1,0 +1,220 @@
+/* The hero demo: an admin entries list beside the front door's page cache,
+   after one publish. Values from the design; colours of the workflow nodes
+   and tiles come from design.css (.node, .tile, .badge). */
+html[data-theme="sill-site"] {
+  .demo {
+    position: relative;
+    width: 100%;
+    margin-top: clamp(24px, 4vw, 48px);
+    margin-bottom: -180px;
+    text-align: left;
+    animation-delay: 260ms;
+    animation-duration: 900ms;
+  }
+  .demo-frame {
+    border-radius: 18px;
+    padding: 8px;
+    background: rgba(255, 255, 255, 0.22);
+    box-shadow: rgba(28, 21, 56, 0.55) 0 40px 80px -30px;
+  }
+  .demo-window {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.1) 0 0 0 1px;
+  }
+  .demo-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--cream);
+    box-shadow: rgba(36, 28, 74, 0.12) 0 1px 0;
+  }
+  .demo-bar-label {
+    flex: 0 0 auto;
+    font-family: var(--sill-font);
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--muted);
+  }
+  .demo-bar-hint {
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+  .demo-stage {
+    display: flex;
+    flex-wrap: wrap;
+    container: stage / inline-size;
+  }
+  .demo-admin {
+    flex: 1 1 380px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.12) 1px 0 0;
+  }
+  .demo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px 10px;
+  }
+  .demo-head-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .demo-eyebrow {
+    font-family: var(--sill-font);
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .demo-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .demo-publish {
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
+    background: var(--violet);
+  }
+  .demo-entries {
+    display: flex;
+    flex-direction: column;
+    padding: 0 8px 12px;
+  }
+  .demo-entry-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .demo-entry-lang {
+    font-family: var(--sill-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .demo-tags {
+    margin-top: auto;
+    padding: 12px 18px;
+    box-shadow: rgba(36, 28, 74, 0.12) 0 -1px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    align-items: center;
+    font-family: var(--sill-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .demo-tag {
+    color: var(--ink);
+    background: var(--lav);
+    border-radius: 5px;
+    padding: 2px 7px;
+  }
+  .demo-cache {
+    flex: 1.35 1 460px;
+    min-width: 0;
+    padding: 16px 18px 108px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: radial-gradient(rgba(36, 28, 74, 0.16) 1px, transparent 1.4px) 0% 0% / 18px 18px var(--lav);
+  }
+  .demo-cache-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+  }
+  .demo-count {
+    font-size: 13px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .demo-count-n {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .demo-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 0;
+  }
+  .demo-step {
+    display: flex;
+    align-items: center;
+  }
+  .c-violet {
+    --c: #6347E0;
+  }
+  .node-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  .node-kind {
+    font-family: var(--sill-font);
+    font-weight: 600;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .node-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .c-orange {
+    --c: #E8772E;
+  }
+  .c-pink {
+    --c: #D9578F;
+  }
+  .c-green {
+    --c: #2A8C5C;
+  }
+  .tile-state {
+    font-size: 11px;
+    color: var(--ink-2);
+    transition: color 200ms;
+  }
+  .tile-path {
+    font-family: var(--sill-mono);
+    font-size: 12px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .demo-mark { flex: none; color: var(--violet); }
+  .demo-publish { cursor: default; }
+  .demo-toaster {
+    position: absolute;
+    right: clamp(12px, 3vw, 28px);
+    bottom: 20px;
+    width: min(356px, 100% - 24px);
+    height: 68px;
+    z-index: 3;
+  }
+}

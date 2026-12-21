@@ -1,0 +1,31 @@
+---
+// "Agents and MCP": a full-width night band with the section head, the
+// intro and a link on the left, and an agent session terminal on the right.
+// Fed by: sectionCta (heading, text as the intro, button as the link). The
+// terminal is a picture (AgentSession.astro).
+import type { PieceProps } from "../../pieces/types";
+import { anchorOf, buttonsOf, headingOf, isExternal } from "../../lib";
+import { kickerFor } from "../../kickers";
+import { text } from "../../../../lib/sections";
+import SectionHead from "../SectionHead.astro";
+import Chevron from "../Chevron.astro";
+import AgentSession from "./AgentSession.astro";
+import "./agents.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const intro = text(block.text).trim();
+const [link] = buttonsOf(block);
+---
+<section class="agents bleed grain" id={anchor} aria-labelledby="agents-title">
+  <div class="agents-inner">
+    <div class="agents-copy">
+      <SectionHead id="agents-title" heading={headingOf(block)} kicker={kickerFor(anchor)} intro={intro} tone="dark" />
+      {link && (
+        <a class="agents-link" href={link.href} rel={isExternal(link.href) ? "noopener" : undefined}>{link.text} <Chevron /></a>
+      )}
+    </div>
+    <AgentSession />
+  </div>
+</section>

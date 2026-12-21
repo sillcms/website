@@ -1,0 +1,30 @@
+---
+// One box in the front-door diagram: a coloured icon tile, the service name
+// and one line on what it does. The icons are the design's, chosen by look.
+interface Props {
+  look: "visitor" | "front" | "renderer" | "api" | "db";
+  title: string;
+  text: string;
+}
+const { look, title, text } = Astro.props;
+const icons: Record<Props["look"], string[]> = {
+  visitor: ["M4 21a8 8 0 0 1 16 0"],
+  front: ["M13 4h3a2 2 0 0 1 2 2v14", "M2 20h3", "M13 20h9", "M10 12v.01", "M13 4.56v16.88a.5.5 0 0 1-.68.47L5 19V5.6a1 1 0 0 1 .65-.94l6.68-2.53a.5.5 0 0 1 .67.43z"],
+  renderer: ["m12 2 10 5-10 5L2 7l10-5z", "m2 17 10 5 10-5", "m2 12 10 5 10-5"],
+  api: ["M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1", "M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"],
+  db: ["M3 5v14a9 3 0 0 0 18 0V5", "M3 12a9 3 0 0 0 18 0"],
+};
+---
+<div class="door-node">
+  <span class:list={["door-icon", `door-icon-${look}`]} aria-hidden="true">
+    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      {look === "visitor" && <circle cx="12" cy="8" r="4"></circle>}
+      {look === "db" && <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>}
+      {icons[look].map((d) => <path d={d}></path>)}
+    </svg>
+  </span>
+  <span class="door-text">
+    <span class="door-name">{title}</span>
+    <span class="door-desc">{text}</span>
+  </span>
+</div>

@@ -1,0 +1,33 @@
+---
+// The home page's opening: the violet band under the header, the heading
+// with its last word in italics, the subheading, the buttons, and the hero
+// demo hanging over the band's lower edge.
+// Fed by: sectionHero (heading, subheading, buttons). The first button is
+// the white call to action; a second one is the underlined text link below it.
+import type { PieceProps } from "../../pieces/types";
+import { anchorOf, buttonsOf, headingOf, isExternal, splitLastWord } from "../../lib";
+import { text } from "../../../../lib/sections";
+import HeroDemo from "./HeroDemo.astro";
+import "./home-hero.css";
+
+type Props = PieceProps;
+const { block, title } = Astro.props;
+const [lead, last] = splitLastWord(headingOf(block) || title);
+const anchor = anchorOf(block);
+const sub = text(block.subheading).trim();
+const [primary, secondary] = buttonsOf(block);
+const rel = (href: string) => (isExternal(href) ? "noopener" : undefined);
+---
+<div class="hh-band bleed grain">
+  <section class="hh" id={anchor || undefined} aria-labelledby="hero-title">
+    <h1 id="hero-title" class="hh-title rise">{lead}<em class="hh-em">{last}</em></h1>
+    {sub && <p class="hh-sub rise">{sub}</p>}
+    {primary && (
+      <div class="hh-actions rise">
+        <a class="btn btn-white btn-lg" href={primary.href} rel={rel(primary.href)}>{primary.text}</a>
+      </div>
+    )}
+    {secondary && <a class="hh-devlink fade" href={secondary.href} rel={rel(secondary.href)}>{secondary.text}</a>}
+    <HeroDemo />
+  </section>
+</div>

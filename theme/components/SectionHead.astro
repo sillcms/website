@@ -1,0 +1,41 @@
+---
+// The head every design section opens with: the kicker (Sill mark, "Sill",
+// a label), the heading in two tones, and an optional intro paragraph.
+// Fed by: the section's heading field (any section type), its intro where the
+// type has one, and the kicker from kickers.ts by anchor id.
+import { splitHeading } from "../lib";
+import SillMark from "./SillMark.astro";
+import "./section-head.css";
+
+interface Props {
+  id: string;
+  heading: string;
+  kicker?: string;
+  intro?: string;
+  /** "dark" for the night bands (agents), "light" otherwise. */
+  tone?: "light" | "dark";
+  /** Centre the head, as the front-door and live-or-static sections do. */
+  center?: boolean;
+  /** h2 on pages; a piece nested under an h2 passes 3. */
+  level?: 2 | 3;
+  /** "home": kicker with the Sill mark, two-tone heading. "page": the inner
+      pages' uppercase eyebrow and one-tone bold heading. */
+  variant?: "home" | "page";
+}
+const { id, heading, kicker, intro, tone = "light", center = false, level = 2, variant = "home" } = Astro.props;
+const [lead, rest] = variant === "home" ? splitHeading(heading) : [heading, ""];
+const Tag = level === 3 ? "h3" : "h2";
+---
+<div class:list={["shead", `shead-${tone}`, `shead-${variant}`, { "shead-center": center }]}>
+  {kicker && variant === "page" && <p class="eyebrow-caps">{kicker}</p>}
+  {kicker && variant === "home" && (
+    <p class="kicker">
+      <span class="kicker-mark"><SillMark size={12} /></span>
+      <span class="kicker-brand">Sill</span>
+      <span class="kicker-label">{kicker}</span>
+    </p>
+  )}
+  <Tag class="shead-title reveal" id={id}>{lead}{rest && <> <span class="shead-dim">{rest}</span></>}</Tag>
+  {intro && <p class="shead-intro">{intro}</p>}
+  <slot />
+</div>

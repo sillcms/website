@@ -1,0 +1,74 @@
+/* Home "Coming from WordPress" panel. Values from the design. White on the
+   violet is 6.0:1, the lavender text 4.6:1. The cards are a darker tint of
+   the violet (not a white one), so their text keeps AA on the composited
+   colour: the card copy is 5.6:1, the white title 7.3:1 (tokens.test.ts). */
+html[data-theme="sill-site"] {
+  .wpp {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(112px, 12vw, 176px) var(--sill-gutter) 0;
+  }
+  .wpp-panel {
+    border-radius: 20px;
+    padding: clamp(28px, 4.5vw, 56px);
+    background-color: var(--violet);
+    background-image: var(--sill-grid);
+    background-size: 72px 72px;
+    background-position: center top;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    .shead-dark .kicker { color: rgba(255, 255, 255, 0.85); }
+    .shead-dark .kicker-mark { background: rgba(255, 255, 255, 0.18); }
+    .shead-dark .shead-dim { color: rgb(228, 222, 250); }
+  }
+  .wpp-cards {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 12px;
+  }
+  .wpp-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+    border-radius: 14px;
+    background: rgba(36, 28, 74, 0.2);
+  }
+  .wpp-card-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: #fff;
+    a { color: #fff; text-underline-offset: 3px; }
+    a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+  }
+  .wpp-card-text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: rgb(228, 222, 250);
+  }
+  .wpp-soon {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: rgb(243, 239, 255);
+  }
+  .wpp-soon-pill {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #fff;
+    color: rgb(138, 61, 11);
+    font-size: 12px;
+    font-weight: 500;
+  }
+}

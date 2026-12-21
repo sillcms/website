@@ -1,0 +1,107 @@
+/* Home "Live or static" band. Values from the design (.mcard, .shot and
+   .mlink are in design.css). */
+html[data-theme="sill-site"] {
+  .home-modes {
+    margin-top: clamp(112px, 12vw, 176px);
+    background: var(--sill-sand);
+  }
+  .home-modes-inner {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(88px, 10vw, 144px) var(--sill-gutter);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(48px, 6vw, 72px);
+  }
+  .home-modes-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    gap: clamp(24px, 4vw, 56px);
+  }
+  .shot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .shot-title { font-weight: 600; color: var(--ink); }
+  .shot-seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgb(236, 232, 225);
+  }
+  .shot-opt {
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .shot-opt-on {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: rgba(36, 28, 74, 0.18) 0 1px 3px;
+  }
+  .shot-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    box-shadow: rgba(36, 28, 74, 0.08) 0 -1px 0 inset;
+    font-size: 13.5px;
+  }
+  .shot-key { color: var(--muted); }
+  .shot-val { font-family: var(--sill-mono); font-size: 12.5px; color: var(--ink); }
+  .shot-val-warn { color: rgb(180, 80, 15); }
+  .shot-val-ok { color: rgb(31, 122, 79); }
+  .shot-builds { display: flex; flex-direction: column; gap: 6px; }
+  .shot-build {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 10px;
+  }
+  .shot-build-live { background: rgb(231, 245, 236); }
+  .shot-build-failed { background: rgb(252, 237, 235); }
+  .shot-build-kept { background: rgb(244, 241, 236); }
+  .shot-build-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .shot-build-name {
+    font-family: var(--sill-mono);
+    font-size: 12.5px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shot-build-note { font-size: 12px; color: var(--muted); }
+  .shot-build-state { flex: 0 0 auto; font-size: 12px; font-weight: 600; }
+  .shot-build-live .shot-build-state { color: rgb(31, 122, 79); }
+  .shot-build-failed .shot-build-state { color: rgb(180, 35, 24); }
+  .shot-build-kept .shot-build-state { color: var(--muted); }
+  .mcard-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 28px;
+  }
+  .mcard-title {
+    margin: 0;
+    font-family: var(--sill-font);
+    font-weight: 500;
+    font-size: clamp(22px, 2.2vw, 28px);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+  .mcard-text {
+    margin: 0;
+    max-width: 52ch;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+}

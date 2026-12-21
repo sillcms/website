@@ -1,0 +1,70 @@
+/* "How it works" list and terminal. Values from the design (.fd-* in
+   design.css); the parts below adapt them from tab buttons to an exclusive
+   <details> accordion, so the piece needs no script. */
+html[data-theme="sill-site"] {
+  .how-steps {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(40px, 5vw, 64px) var(--sill-gutter) 0;
+  }
+  .fd-item { padding: 0; }
+  .fd-summary {
+    display: block;
+    position: relative;
+    padding: 22px 0 0;
+    min-block-size: 44px;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+    &:focus-visible { outline: 2px solid var(--violet); outline-offset: 4px; border-radius: 6px; }
+  }
+  .fd-item:last-child { padding-bottom: 24px; }
+  .fd-title { margin: 0; }
+  .fd-text {
+    margin: 0;
+    padding: 10px 0 0;
+    max-width: 44ch;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .fd-item[open] {
+    .fd-fill { scale: 1 1; }
+    .fd-title { color: var(--ink); }
+    .fd-num { color: var(--violet); }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fd-item:not([open]) .fd-summary:hover .fd-title { color: var(--ink-2); }
+  }
+  /* #8F88AD titles on cream are 3.2:1, large text only: the closed items use
+     the darker dim tone so their titles pass as normal text too. */
+  .fd-item:not([open]) .fd-title,
+  .fd-item:not([open]) .fd-num { color: var(--muted); }
+
+  .fd-panels {
+    display: grid;
+    width: 100%;
+    max-width: 560px;
+  }
+  /* The terminal follows the open item. */
+  .fd:has(.fd-item:nth-child(1)[open]) .fd-panel-1,
+  .fd:has(.fd-item:nth-child(2)[open]) .fd-panel-2,
+  .fd:has(.fd-item:nth-child(3)[open]) .fd-panel-3,
+  .fd:has(.fd-item:nth-child(4)[open]) .fd-panel-4 {
+    opacity: 1;
+    filter: none;
+    translate: 0;
+  }
+  .fd-row { --i: 1; }
+  .fd-r2 { --i: 2; }
+  .fd-r3 { --i: 3; }
+  .fd-r4 { --i: 4; }
+  .fd-r5 { --i: 5; }
+  .fd-key { flex: 0 0 92px; color: rgb(143, 134, 184); }
+  .fd-key-lead { color: rgb(185, 166, 255); }
+  .fd-key-ok { color: rgb(110, 231, 168); }
+  .fd-val { color: rgb(236, 232, 251); overflow-wrap: anywhere; }
+  .fd-val-lead { color: #fff; }
+  .fd-val-ok { color: rgb(110, 231, 168); }
+  .fd-val-error { color: rgb(255, 157, 184); }
+}

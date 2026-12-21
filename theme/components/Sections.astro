@@ -1,0 +1,39 @@
+---
+// Draws an entry body. Each page section that pieces/ maps to a design piece
+// is drawn by that piece's component; runs of anything else (text, images,
+// sections without a piece) go through Sill's PortableText, so nothing an
+// editor adds is ever dropped.
+import type { PTBlock } from "../../../lib/cms";
+import PortableText from "../../../components/PortableText.astro";
+import { sectionHidden } from "../../../lib/sections";
+import { kickerFor } from "../kickers";
+import { anchorOf, opensWithHero } from "../lib";
+import { runsFor } from "../pieces";
+import type { Jump } from "../pieces/types";
+
+interface Props {
+  blocks: PTBlock[];
+  /** The home page opens with its own hero. */
+  isHome?: boolean;
+  /** For the console warning on a block nobody can render. */
+  slug: string;
+  title: string;
+}
+const { blocks, isHome = false, slug, title } = Astro.props;
+const visible = blocks.filter((block) => !sectionHidden(block));
+const opening = opensWithHero(blocks);
+
+const runs = runsFor(visible, isHome, opening);
+
+const jumps: Jump[] = visible.flatMap((block) => {
+  const id = anchorOf(block);
+  const label = kickerFor(id);
+  return id && label ? [{ id, label }] : [];
+});
+const warn = (type: string) => console.warn(`[cms] no renderer for block "${type}" on ${slug}`);
+---
+{runs.map((run) => {
+  if (run.kind === "plain") return <div class="plain-run"><PortableText blocks={run.blocks} onUnknown={warn} idPrefix={`b${run.start}-`} /></div>;
+  const Component = run.piece.component;
+  return <Component block={run.block} pair={run.pair} jumps={jumps} title={title} />;
+})}

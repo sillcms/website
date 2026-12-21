@@ -1,0 +1,27 @@
+---
+// "What changes": numbered white cards (01-04), two per row, each with a
+// title and a paragraph. File names such as page-about.astro in the text are
+// set as code.
+// Fed by: the sectionCards anchored "wp-changes" (the heading names the
+// section for screen readers; each card's title and text is one card).
+import type { PieceProps } from "../../pieces/types";
+import { anchorOf, cardsOf, headingOf } from "../../lib";
+import "./changes.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const cards = cardsOf(block);
+const number = (i: number) => String(i + 1).padStart(2, "0");
+// Split text around file names (word.astro) so they can be set as code.
+const parts = (text: string) => text.split(/(\b[\w-]+\.astro\b)/g).map((part, i) => ({ part, code: i % 2 === 1 }));
+---
+<section class="changes" id={anchor} aria-label={headingOf(block) || undefined}>
+  {cards.map((card, i) => (
+    <article class="change-card">
+      <span class="change-num">{number(i)}</span>
+      <h2 class="change-title">{card.href ? <a href={card.href}>{card.title}</a> : card.title}</h2>
+      {card.text && <p class="change-text">{parts(card.text).map(({ part, code }) => (code ? <code class="change-code">{part}</code> : part))}</p>}
+    </article>
+  ))}
+</section>

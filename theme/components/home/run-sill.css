@@ -1,0 +1,78 @@
+/* "Run Sill on your own machine". Values from the design; the board's look
+   is in components/board.css. */
+html[data-theme="sill-site"] {
+  .run {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(112px, 12vw, 176px) var(--sill-gutter);
+  }
+  .run-card {
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.35) 0 30px 60px -36px;
+  }
+  .run-copy {
+    flex: 1 1 420px;
+    min-width: 0;
+    padding: clamp(32px, 5vw, 64px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 18px;
+    .shead-title { max-width: 560px; }
+    .shead-intro { max-width: 46ch; font-size: 19px; line-height: 1.55; }
+  }
+  .run-command {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    max-width: 100%;
+    padding: 4px 16px;
+    border-radius: 11px;
+    background: var(--ink);
+  }
+  /* Sill's inline-code chip (lavender field) must not show on the dark bar. */
+  .run-code {
+    padding: 0;
+    background: none;
+    font-family: var(--sill-mono);
+    font-size: 13px;
+    color: rgb(236, 232, 251);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .run-cmd { user-select: all; }
+  .run-prompt { color: rgb(185, 166, 255); }
+  .run-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    scroll-margin-top: 24px;
+  }
+  .run-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .run-note {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .run-note-lead { color: var(--ink); font-weight: 600; }
+  .run-board {
+    flex: 1.15 1 460px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: clamp(24px, 4vw, 48px);
+    background: var(--lav);
+  }
+}

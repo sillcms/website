@@ -1,0 +1,49 @@
+/* "What changes" cards. Values from the design's Sill and WordPress page. */
+html[data-theme="sill-site"] {
+  .changes {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: 0 var(--sill-gutter);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+    gap: 12px;
+    align-items: stretch;
+    scroll-margin-top: 24px;
+  }
+  .change-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: rgba(36, 28, 74, 0.05) 0 1px 2px, rgba(36, 28, 74, 0.18) 0 12px 32px -20px;
+  }
+  .change-num {
+    font-family: var(--sill-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .change-title {
+    margin: 0;
+    font-family: var(--sill-font);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+  }
+  .change-text {
+    margin: 0;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+  .change-code {
+    font-family: var(--sill-mono);
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--lav);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+}
+

@@ -1,0 +1,62 @@
+---
+// "Languages": the section head, three language tabs over a violet panel
+// holding a picture of one entry's translation card, and the section's
+// cards as a list beside it.
+// Fed by: sectionCards (heading, cards: title, text). The tabs and the entry
+// card are a picture (hidden from screen readers); the list is the cards.
+import type { PieceProps } from "../../pieces/types";
+import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { kickerFor } from "../../kickers";
+import SectionHead from "../SectionHead.astro";
+import "./languages.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const cards = cardsOf(block);
+const tabs = [
+  { code: "EN", name: "English source", look: "ltab-en", on: true },
+  { code: "FR", name: "Français", look: "ltab-fr", on: false },
+  { code: "DE", name: "Deutsch", look: "ltab-de", on: false },
+];
+---
+<section class="langs" id={anchor} aria-labelledby="lang-title">
+  <SectionHead id="lang-title" heading={headingOf(block)} kicker={kickerFor(anchor)} />
+  <div class="reveal">
+    <div class="langs-tabs" aria-hidden="true">
+      {tabs.map((tab) => (
+        <span class:list={["ltab", tab.look, { "is-on": tab.on }]}>
+          <span class="langs-tab-code">{tab.code}</span>
+          <span class="langs-tab-name">{tab.name}</span>
+        </span>
+      ))}
+    </div>
+    <div class="langpanel langs-panel">
+      <div class="langs-entry" aria-hidden="true">
+        <div class="langs-entry-head">
+          <span class="langs-entry-title">
+            <span class="langs-code">EN</span>
+            <span class="langs-entry-name">Release notes, December</span>
+          </span>
+          <span class="badge" data-status="Published">Published</span>
+        </div>
+        <div class="langs-fields">
+          <span class="langs-field"><span class="langs-label">URL</span><span class="langs-url">/en/release-notes-december</span></span>
+          <span class="langs-field"><span class="langs-label">Group</span><span>Release notes, December</span></span>
+          <span class="langs-field"><span class="langs-label">Note</span><span>The source of this translation group.</span></span>
+        </div>
+        <div class="langs-hreflang">&lt;link rel="alternate" hreflang="en" href="/en/release-notes-december"&gt;</div>
+      </div>
+      {cards.length > 0 && (
+        <ul class="langs-list">
+          {cards.map((card) => (
+            <li class="langs-item">
+              <span class="langs-bullet" aria-hidden="true"></span>
+              <span><strong class="langs-item-title">{card.title}</strong>{card.text && <span class="langs-item-text"> {card.text}</span>}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </div>
+</section>
