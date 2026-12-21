@@ -22,7 +22,7 @@ interface Props {
 const { blocks, isHome = false, slug, title } = Astro.props;
 const visible = blocks.filter((block) => !sectionHidden(block));
 
-type Run = { kind: "piece"; piece: Piece; block: PTBlock; pair?: PTBlock } | { kind: "plain"; blocks: PTBlock[]; start: number };
+type Run = { kind: "piece"; piece: Piece; block: PTBlock; pair: PTBlock | undefined } | { kind: "plain"; blocks: PTBlock[]; start: number };
 const runs: Run[] = [];
 for (let i = 0; i < visible.length; i++) {
   const block = visible[i]!;
