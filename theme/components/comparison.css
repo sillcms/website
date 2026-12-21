@@ -1,0 +1,71 @@
+/* Comparison table. Values from the design's live-or-static and features tables. */
+html[data-theme="sill-site"] {
+  .compare {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(80px, 9vw, 128px) var(--sill-gutter) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    scroll-margin-top: 24px;
+  }
+  .compare-card {
+    overflow-x: auto;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.05) 0 1px 2px, rgba(36, 28, 74, 0.18) 0 12px 32px -20px;
+    &:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+  }
+  .compare-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .compare-wide { min-width: 900px; }
+  .compare-corner { width: 24%; padding: 16px 20px; }
+  .compare-col {
+    text-align: left;
+    padding: 16px 20px;
+    font-family: var(--sill-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .compare-label {
+    text-align: left;
+    font-weight: 500;
+    padding: 16px 20px;
+    box-shadow: rgba(36, 28, 74, 0.06) 0 1px 0 inset;
+    vertical-align: top;
+  }
+  .compare-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .compare-cell {
+    padding: 16px 20px;
+    color: var(--ink-2);
+    box-shadow: rgba(36, 28, 74, 0.06) 0 1px 0 inset;
+    vertical-align: top;
+  }
+  .compare-span {
+    color: var(--ink);
+    font-weight: 500;
+    background: var(--lav);
+  }
+  .compare-col.compare-hl {
+    color: #fff;
+    background: var(--violet);
+  }
+  .compare-cell.compare-hl {
+    color: #fff;
+    background: var(--violet);
+    font-weight: 500;
+    box-shadow: rgba(255, 255, 255, 0.16) 0 1px 0 inset;
+  }
+}

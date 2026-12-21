@@ -1,0 +1,53 @@
+---
+// Draws an entry body. Each page section that pieces/ maps to a design piece
+// is drawn by that piece's component; runs of anything else (text, images,
+// sections without a piece) go through Sill's PortableText, so nothing an
+// editor adds is ever dropped.
+import type { PTBlock } from "../../../lib/cms";
+import PortableText from "../../../components/PortableText.astro";
+import { sectionHidden } from "../../../lib/sections";
+import { kickerFor } from "../kickers";
+import { anchorOf } from "../lib";
+import { pieceFor } from "../pieces";
+import type { Jump, Piece } from "../pieces/types";
+
+interface Props {
+  blocks: PTBlock[];
+  /** The home page opens with its own hero. */
+  isHome?: boolean;
+  /** For the console warning on a block nobody can render. */
+  slug: string;
+  title: string;
+}
+const { blocks, isHome = false, slug, title } = Astro.props;
+const visible = blocks.filter((block) => !sectionHidden(block));
+
+type Run = { kind: "piece"; piece: Piece; block: PTBlock; pair?: PTBlock } | { kind: "plain"; blocks: PTBlock[]; start: number };
+const runs: Run[] = [];
+for (let i = 0; i < visible.length; i++) {
+  const block = visible[i]!;
+  const piece = pieceFor(block, isHome);
+  if (piece) {
+    const next = visible[i + 1];
+    const pair = piece.pair && next && anchorOf(next) === piece.pair ? next : undefined;
+    if (pair) i++;
+    runs.push({ kind: "piece", piece, block, pair });
+    continue;
+  }
+  const last = runs.at(-1);
+  if (last?.kind === "plain") last.blocks.push(block);
+  else runs.push({ kind: "plain", blocks: [block], start: i });
+}
+
+const jumps: Jump[] = visible.flatMap((block) => {
+  const id = anchorOf(block);
+  const label = kickerFor(id);
+  return id && label ? [{ id, label }] : [];
+});
+const warn = (type: string) => console.warn(`[cms] no renderer for block "${type}" on ${slug}`);
+---
+{runs.map((run) => {
+  if (run.kind === "plain") return <div class="plain-run"><PortableText blocks={run.blocks} onUnknown={warn} idPrefix={`b${run.start}-`} /></div>;
+  const Component = run.piece.component;
+  return <Component block={run.block} pair={run.pair} jumps={jumps} title={title} />;
+})}
