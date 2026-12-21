@@ -15,14 +15,17 @@ export type Run =
   | { kind: "plain"; blocks: PTBlock[]; start: number };
 
 export function choosePiece(registry: Registry, block: PTBlock, isHome: boolean, opening: boolean): Piece | undefined {
+  // Only the page's opening hero is a design hero (it carries the h1). This is
+  // decided before any anchor lookup, so a later hero is never drawn by a
+  // piece that emits an h1, whatever its anchor.
+  if (block._type === "sectionHero" && !opening) return undefined;
   const anchor = anchorOf(block);
   const byId = anchor ? registry.byAnchor[anchor] : undefined;
   // An anchor only picks a piece when the section has the type that piece
   // reads; otherwise the section falls through to the piece for its type, or
   // to Sill's renderer, so none of its content is lost.
   if (byId && byId.type === block._type) return byId;
-  // Only the page's opening hero is a design hero (it carries the h1).
-  if (block._type === "sectionHero") return opening ? (isHome ? registry.homeHero : registry.byType.sectionHero) : undefined;
+  if (block._type === "sectionHero") return isHome ? registry.homeHero : registry.byType.sectionHero;
   return registry.byType[block._type];
 }
 

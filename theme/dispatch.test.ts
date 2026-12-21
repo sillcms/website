@@ -66,6 +66,15 @@ describe("the page's single h1", () => {
     const runs = planRuns(registry, [section("sectionCards", "ai"), section("sectionHero")], false, false);
     expect(runs.filter((r) => r.kind === "piece" && r.piece.type === "sectionHero")).toHaveLength(0);
   });
+  test("a later hero anchored to a hero piece is not drawn by it", () => {
+    const withHero: Registry = { ...registry, byAnchor: { ...registry.byAnchor, hero: registry.homeHero } };
+    const blocks = [section("sectionCards", "ai"), section("sectionHero", "hero")];
+    for (const isHome of [true, false]) {
+      const runs = planRuns(withHero, blocks, isHome, false);
+      expect(runs.filter((r) => r.kind === "piece" && r.piece.type === "sectionHero")).toHaveLength(0);
+      expect(choosePiece(withHero, section("sectionHero", "hero"), isHome, false)).toBeUndefined();
+    }
+  });
 });
 
 // The templates and pieces are Astro files, which bun cannot load, so these
