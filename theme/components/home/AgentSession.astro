@@ -1,0 +1,45 @@
+---
+// The agent session picture from the design: a contributor's agent drafts
+// two translations, is refused publish (403) and sends them for review, then
+// the command that connects Claude Code. Decorative: the section's intro says
+// the same in words, so it is hidden from screen readers and holds no
+// controls. Static: it shows the finished session.
+// Fed by: nothing editable; the session is illustration.
+const calls = [
+  { ok: true, tool: "create_entry", args: 'en · "Release notes, January"', result: "draft created" },
+  { ok: true, tool: "create_entry", args: 'fr · "Notes de version, janvier"', result: "draft created, same translation group" },
+  { ok: true, tool: "set_entry_terms", args: "category · Releases", result: "tagged 2 entries" },
+  { ok: false, tool: "publish_entry", args: "en, fr", result: "403 · contributors can’t publish" },
+  { ok: true, tool: "submit_entry_for_review", args: "en, fr", result: "sent for review · an editor publishes" },
+];
+---
+<div class="session" aria-hidden="true">
+  <div class="session-bar">
+    <span class="session-title">Agent session · MCP</span>
+    <span class="seg-track">
+      <span class="seg-thumb"></span>
+      <span class="seg-opt is-on">Contributor</span>
+      <span class="seg-opt">Editor</span>
+    </span>
+  </div>
+  <div class="session-body">
+    <div class="session-ask">
+      Draft the <span class="chip chip-violet">January release notes</span> in <span class="chip chip-green">en</span> and <span class="chip chip-green">fr</span>, tag them <span class="chip chip-peach">Releases</span>, and publish.
+    </div>
+    <ol class="session-calls">
+      {calls.map((call) => (
+        <li class="call session-call" data-ok={call.ok ? "true" : "false"}>
+          <span class="mark">{call.ok ? "✓" : "✕"}</span>
+          <span class="session-tool">{call.tool}</span>
+          <span class="session-args">{call.args}</span>
+          <span class="result">{call.result}</span>
+        </li>
+      ))}
+    </ol>
+    <p class="session-reply">Drafted both. Contributors can’t publish, so I sent them to an editor.</p>
+  </div>
+  <div class="session-foot">
+    <span class="session-hint">Connect Claude Code with a per-user token:</span>
+    <code class="session-cmd"><span class="session-prompt">$</span> claude mcp add --transport http sill http://localhost:8795/mcp --header "Authorization: Bearer $SILL_TOKEN"</code>
+  </div>
+</div>

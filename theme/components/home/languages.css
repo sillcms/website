@@ -1,0 +1,147 @@
+/* "Languages": tabs, violet panel, entry card picture and the list. Values
+   from the design; .ltab, .langpanel and .badge are in design.css. */
+html[data-theme="sill-site"] {
+  .langs {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(112px, 12vw, 176px) var(--sill-gutter) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .langs-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    align-items: end;
+  }
+  .ltab-en { --c: #6347e0; }
+  .ltab-fr { --c: #2a2152; }
+  .ltab-de { --c: #4e4670; }
+  /* The tabs are a picture (spans), so the selected look hangs on a class. */
+  .ltab { cursor: default; }
+  .ltab.is-on { background: var(--c); color: #fff; }
+  .langs-tab-code {
+    font-family: var(--sill-font);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.9;
+  }
+  .langs-tab-name {
+    font-family: var(--sill-font);
+    font-size: clamp(18px, 2vw, 26px);
+    line-height: 1.15;
+    text-align: left;
+  }
+  .langs-panel {
+    --c: #6347e0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 32px;
+    padding: clamp(20px, 3vw, 36px);
+    border-radius: 0 0 18px 18px;
+  }
+  .langs-entry {
+    flex: 1 1 420px;
+    min-width: 0;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+    box-shadow: rgba(28, 21, 56, 0.55) 0 24px 48px -28px;
+  }
+  .langs-entry-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 14px 18px;
+    box-shadow: rgba(36, 28, 74, 0.12) 0 1px 0;
+  }
+  .langs-entry-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .langs-code {
+    font-family: var(--sill-mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--lav);
+    border-radius: 5px;
+    padding: 2px 7px;
+  }
+  .langs-entry-name { font-weight: 600; color: var(--ink); }
+  .langs-fields {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .langs-field {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .langs-label {
+    flex: 0 0 90px;
+    font-family: var(--sill-font);
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .langs-url {
+    font-family: var(--sill-mono);
+    font-size: 13px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .langs-hreflang {
+    padding: 12px 18px;
+    background: var(--cream);
+    box-shadow: rgba(36, 28, 74, 0.12) 0 -1px 0;
+    font-family: var(--sill-mono);
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  /* White on #6347E0 is 6.0:1; the lavender text is 5.3:1. */
+  .langs-list {
+    flex: 1 1 300px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 16px;
+    color: #fff;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .langs-item {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .langs-bullet {
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: #fff;
+    transform: translateY(-2px);
+  }
+  .langs-item-title { font-weight: 600; }
+  .langs-item-text { color: var(--lav); }
+}

@@ -1,0 +1,106 @@
+/* "How it works" head and the front-door diagram. Values from the design;
+   .door, .door-g and .conduit (the packet and the phone stacking) are in
+   design.css. */
+html[data-theme="sill-site"] {
+  .how {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(112px, 12vw, 176px) var(--sill-gutter) 0;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .door-board {
+    border-radius: 20px;
+    padding: clamp(20px, 4vw, 48px);
+    background: radial-gradient(rgba(36, 28, 74, 0.16) 1px, transparent 1.4px) 0% 0% / 18px 18px var(--lav);
+  }
+  .door {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 12px 0;
+  }
+  .door-public {
+    flex: 1 1 360px;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 12px 0;
+  }
+  .door-private {
+    flex: 2 1 560px;
+    min-width: 0;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 12px 0;
+    padding: 30px 14px 14px;
+    border-radius: 16px;
+    border: 1.5px dashed rgba(36, 28, 74, 0.3);
+    background: rgba(255, 255, 255, 0.4);
+  }
+  .door-private-label {
+    position: absolute;
+    top: 9px;
+    left: 14px;
+    font-family: var(--sill-font);
+    font-weight: 600;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .door-node {
+    flex: 1 1 150px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.12) 0 0 0 1px, rgba(36, 28, 74, 0.35) 0 6px 16px -10px;
+  }
+  .door-icon {
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    box-shadow: rgba(0, 0, 0, 0.14) 0 -2px 0 inset;
+  }
+  .door-icon-visitor { background: var(--blue); }
+  .door-icon-front { background: var(--violet); }
+  .door-icon-renderer { background: var(--orange); }
+  .door-icon-api { background: rgb(30, 138, 148); }
+  .door-icon-db { background: var(--green); }
+  .door-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+  .door-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .door-desc {
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+  .door-wire {
+    flex: 0 0 28px;
+    height: 2px;
+    align-self: center;
+    background: rgba(36, 28, 74, 0.35);
+  }
+  .w0 { --w: 0; }
+  .w1 { --w: 1; }
+  .w2 { --w: 2; }
+  .w3 { --w: 3; }
+}

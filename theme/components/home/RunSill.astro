@@ -1,9 +1,56 @@
 ---
-// Stub: drawn by Sill's section renderer until the design piece lands.
+// "Run Sill on your own machine": a white card, the head, the install
+// command on an ink strip, the call to action, and the split-flap cache board
+// on a lavender half. The command is selectable text (one click selects it
+// all), so the piece needs no copy script.
+// Fed by: sectionInstall (heading, intro, commands) and the sectionCta right
+// after it, paired in pieces/home.ts (heading and text become the note under
+// the button, button the link).
 import type { PieceProps } from "../../pieces/types";
-import PortableText from "../../../../components/PortableText.astro";
+import { anchorOf, buttonsOf, headingOf, isExternal } from "../../lib";
+import { kickerFor } from "../../kickers";
+import { installCommands, text } from "../../../../lib/sections";
+import SectionHead from "../SectionHead.astro";
+import Board from "../Board.astro";
+import "./run-sill.css";
 
 type Props = PieceProps;
 const { block, pair } = Astro.props;
+const anchor = anchorOf(block);
+const commands = installCommands(block);
+const cta = pair
+  ? { heading: headingOf(pair), text: text(pair.text).trim(), buttons: buttonsOf(pair) }
+  : undefined;
+const isRepo = (href: string) => /^https:\/\/(www\.)?github\.com\//.test(href);
 ---
-<PortableText blocks={pair ? [block, pair] : [block]} />
+<section class="run" id={anchor} aria-labelledby="run-title">
+  <div class="run-card">
+    <div class="run-copy">
+      <SectionHead id="run-title" heading={headingOf(block)} kicker={kickerFor(anchor)} intro={text(block.intro).trim()} />
+      {commands.map((command) => (
+        <div class="run-command">
+          {command.label && <span class="visually-hidden">{command.label}:</span>}
+          <code class="run-code"><span class="run-prompt" aria-hidden="true">$</span> <span class="run-cmd">{command.command}</span></code>
+        </div>
+      ))}
+      {cta && cta.buttons.length > 0 && (
+        <div class="run-actions">
+          {cta.buttons.map((button) => (
+            <a class="btn btn-soft" href={button.href} rel={isExternal(button.href) ? "noopener" : undefined}>
+              {isRepo(button.href) && (
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg>
+              )}
+              {button.text}
+            </a>
+          ))}
+        </div>
+      )}
+      {cta && (cta.heading || cta.text) && (
+        <p class="run-note">{cta.heading && <strong class="run-note-lead">{cta.heading}</strong>} {cta.text}</p>
+      )}
+    </div>
+    <div class="run-board">
+      <Board />
+    </div>
+  </div>
+</section>

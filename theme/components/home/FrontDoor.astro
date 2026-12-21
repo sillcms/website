@@ -1,9 +1,47 @@
 ---
-// Stub: drawn by Sill's section renderer until the design piece lands.
+// "How it works": the centred head and the request diagram. A visitor's
+// request reaches the public Go front door; the other services sit inside a
+// dashed "Private network" box. On wide screens a violet packet runs along
+// the wires (CSS only, still under Reduce Motion).
+// Fed by: sectionCards (heading; cards: title = service, text = what it does).
+// The first card is the public service, the rest are private; icons and
+// colours go with the cards by position.
 import type { PieceProps } from "../../pieces/types";
-import PortableText from "../../../../components/PortableText.astro";
+import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { kickerFor } from "../../kickers";
+import SectionHead from "../SectionHead.astro";
+import DoorNode from "./DoorNode.astro";
+import "./front-door.css";
 
 type Props = PieceProps;
-const { block, pair } = Astro.props;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const [publicCard, ...privateCards] = cardsOf(block);
+const privateLooks = ["renderer", "api", "db"] as const;
 ---
-<PortableText blocks={pair ? [block, pair] : [block]} />
+<section class="how" id={anchor} aria-labelledby="how-title">
+  <SectionHead id="how-title" heading={headingOf(block)} kicker={kickerFor(anchor)} center />
+  {publicCard && (
+    <div class="door-board">
+      <div class="door">
+        <div class="door-g door-public">
+          <DoorNode look="visitor" title="Visitor" text="GET and HEAD only" />
+          <span aria-hidden="true" class="conduit door-wire w0"></span>
+          <DoorNode look="front" title={publicCard.title} text={publicCard.text} />
+          {privateCards.length > 0 && <span aria-hidden="true" class="conduit door-wire w1"></span>}
+        </div>
+        {privateCards.length > 0 && (
+          <div class="door-g door-private" data-private>
+            <span class="door-private-label">Private network</span>
+            {privateCards.map((card, i) => (
+              <Fragment>
+                {i > 0 && <span aria-hidden="true" class:list={["conduit", "door-wire", `w${i + 1}`]}></span>}
+                <DoorNode look={privateLooks[i % privateLooks.length]!} title={card.title} text={card.text} />
+              </Fragment>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )}
+</section>

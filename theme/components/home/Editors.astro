@@ -1,9 +1,38 @@
 ---
-// Stub: drawn by Sill's section renderer until the design piece lands.
+// "For editors": the section head, the editorial board picture (draft, in
+// review, published), the cards as three columns under it, and a "Coming
+// soon" line for planned work.
+// Fed by: sectionCards (heading, cards: title, text). A card titled
+// "Coming soon: ..." becomes the line under the columns (lib.ts comingSoon).
 import type { PieceProps } from "../../pieces/types";
-import PortableText from "../../../../components/PortableText.astro";
+import { anchorOf, cardsOf, comingSoon, headingOf } from "../../lib";
+import { kickerFor } from "../../kickers";
+import SectionHead from "../SectionHead.astro";
+import EditorialBoard from "./EditorialBoard.astro";
+import "./editors.css";
 
 type Props = PieceProps;
-const { block, pair } = Astro.props;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const cards = cardsOf(block);
+const columns = cards.filter((card) => !comingSoon(card));
+const planned = cards.flatMap((card) => {
+  const soon = comingSoon(card);
+  return soon ? [{ ...soon, text: card.text }] : [];
+});
 ---
-<PortableText blocks={pair ? [block, pair] : [block]} />
+<section class="editors" id={anchor} aria-labelledby="editors-title">
+  <SectionHead id="editors-title" heading={headingOf(block)} kicker={kickerFor(anchor)} />
+  <EditorialBoard />
+  <div class="editors-columns reveal-group">
+    {columns.map((card) => (
+      <div class="editors-column">
+        <h3 class="editors-column-title">{card.title}</h3>
+        {card.text && <p class="editors-column-text">{card.text}</p>}
+      </div>
+    ))}
+  </div>
+  {planned.map((item) => (
+    <p class="editors-soon"><span class="editors-soon-label">{item.label}:</span> {item.title}{item.text && ` ${item.text}`}</p>
+  ))}
+</section>

@@ -1,0 +1,156 @@
+/* "Agents and MCP": the night band with its 72 px grid, and the agent
+   session terminal. Values from the design. */
+html[data-theme="sill-site"] {
+  .agents {
+    margin-top: clamp(112px, 12vw, 176px);
+    background:
+      linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) center top / 72px 72px,
+      linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px) center top / 72px 72px,
+      var(--sill-night);
+  }
+  .agents-inner {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(72px, 9vw, 128px) var(--sill-gutter);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 56px;
+  }
+  .agents-copy {
+    flex: 1 1 400px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  /* The design's night head: a frosted mark, dimmer second clause, larger intro. */
+  .agents {
+    .kicker { color: rgba(255, 255, 255, 0.72); }
+    .kicker-mark { background: rgba(255, 255, 255, 0.18); }
+    .shead-dim { color: rgba(255, 255, 255, 0.55); }
+    .shead-intro {
+      color: rgb(217, 211, 242);
+      font-size: 19px;
+      line-height: 1.55;
+      max-width: 52ch;
+    }
+  }
+  .agents-link {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    text-decoration: underline rgba(185, 166, 255, 0.6);
+    text-underline-offset: 4px;
+    svg { color: #b9a6ff; }
+    &:hover { color: #fff; text-decoration-color: #fff; }
+    &:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+  }
+
+  .session {
+    flex: 1 1 480px;
+    min-width: 0;
+    border-radius: 16px;
+    background: rgb(18, 13, 38);
+    box-shadow: rgba(255, 255, 255, 0.1) 0 0 0 1px, rgba(0, 0, 0, 0.8) 0 40px 80px -40px;
+    overflow: hidden;
+  }
+  .session-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 12px 14px 12px 16px;
+    box-shadow: rgba(255, 255, 255, 0.07) 0 1px 0;
+  }
+  .session-title {
+    font-family: var(--sill-font);
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgb(185, 174, 230);
+  }
+  .session .seg-thumb { --i: 0; }
+  .session .seg-opt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    &.is-on { color: #1c1538; }
+  }
+  .session-body {
+    padding: 18px 16px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .session-ask {
+    align-self: flex-end;
+    max-width: 92%;
+    padding: 12px 14px;
+    border-radius: 14px 14px 4px;
+    background: rgb(42, 32, 82);
+    color: rgb(241, 238, 252);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .chip {
+    font-family: var(--sill-mono);
+    font-size: 12.5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .chip-violet { background: rgba(185, 166, 255, 0.18); color: rgb(217, 206, 255); }
+  .chip-green { background: rgba(110, 231, 168, 0.16); color: rgb(166, 240, 201); }
+  .chip-peach { background: rgba(255, 170, 120, 0.16); color: rgb(255, 201, 166); }
+  .session-calls {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--sill-mono);
+    font-size: 12.5px;
+  }
+  .session-call {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding: 10px 0;
+    box-shadow: rgba(255, 255, 255, 0.06) 0 -1px 0 inset;
+  }
+  .session-tool { color: #fff; font-weight: 500; }
+  .session-args { color: rgb(143, 134, 184); }
+  .session-reply {
+    margin: 0;
+    padding-bottom: 6px;
+    color: rgb(241, 238, 252);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .session-foot {
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .session-hint { font-size: 12px; color: rgb(143, 134, 184); }
+  /* .session-cmd outranks the prose code style (layout.css). */
+  .session .session-cmd {
+    background: none;
+    padding: 0;
+    border-radius: 0;
+    font-family: var(--sill-mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: rgb(236, 232, 251);
+    overflow-wrap: anywhere;
+  }
+  .session-prompt { color: rgb(185, 166, 255); }
+}

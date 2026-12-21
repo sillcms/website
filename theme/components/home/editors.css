@@ -1,0 +1,122 @@
+/* "For editors": head, editorial board picture, three columns, coming-soon
+   line. Values from the design. */
+html[data-theme="sill-site"] {
+  .editors {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(112px, 12vw, 176px) var(--sill-gutter) 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(48px, 6vw, 80px);
+  }
+  .board-pic {
+    border-radius: 24px;
+    padding: clamp(20px, 4vw, 56px);
+    background: var(--lav);
+  }
+  .board-pic-inner {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+  .board-pic-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .board-pic-title { font-weight: 600; color: var(--ink); }
+  .board-pic-note { font-size: 13px; color: var(--muted); }
+  .board-pic-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .board-pic-column {
+    flex: 1 1 0;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .board-pic-name {
+    font-family: var(--sill-font);
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .board-pic-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .board-pic-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: rgba(36, 28, 74, 0.06) 0 1px 2px;
+  }
+  .board-pic-entry { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .board-pic-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .board-pill {
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  .pill-draft { background: rgb(238, 235, 245); color: var(--muted); }
+  .pill-waiting { background: rgb(253, 235, 217); color: rgb(138, 61, 11); }
+  .pill-changes { background: rgb(226, 234, 255); color: rgb(47, 95, 208); }
+  .pill-published { background: rgb(221, 243, 230); color: rgb(31, 122, 79); }
+  .board-pic-approve {
+    align-self: flex-start;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--violet);
+    cursor: default;
+  }
+  .editors-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    gap: 40px 56px;
+  }
+  .editors-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .editors-column-title {
+    margin: 0;
+    font-family: var(--sill-font);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .editors-column-text {
+    margin: 0;
+    max-width: 34ch;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  /* #6B6489 on cream is 5.4:1; the label's #8A3D0B is 7.6:1. */
+  .editors-soon { margin: 0; font-size: 14px; color: var(--muted); }
+  .editors-soon-label { font-weight: 600; color: rgb(138, 61, 11); }
+}

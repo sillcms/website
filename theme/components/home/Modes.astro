@@ -1,9 +1,65 @@
 ---
-// Stub: drawn by Sill's section renderer until the design piece lands.
+// "Live or static" on the home page: a sand band, the centred head, and two
+// cards, each a product shot (the rendering settings, the deploys list) above
+// its heading, text and link.
+// Fed by: sectionCards (heading; cards: title, text, href). The shots are
+// illustration and go with the first two cards in order.
 import type { PieceProps } from "../../pieces/types";
-import PortableText from "../../../../components/PortableText.astro";
+import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { kickerFor } from "../../kickers";
+import SectionHead from "../SectionHead.astro";
+import Chevron from "../Chevron.astro";
+import "./modes.css";
 
 type Props = PieceProps;
-const { block, pair } = Astro.props;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const cards = cardsOf(block);
+const builds = [
+  { name: "builds/2026-12-17T07-21", note: "278 pages · 4.8 s", state: "Live", tone: "live" },
+  { name: "builds/2026-12-17T06-40", note: "Build failed · last good site kept", state: "Failed", tone: "failed" },
+  { name: "builds/2026-12-16T18-02", note: "278 pages · 5.1 s", state: "Kept", tone: "kept" },
+];
+const settings = [
+  { key: "Page cache", value: "11 of 12 pages cached", tone: "" },
+  { key: "Last publish", value: "entry:41 · 2 pages purged", tone: "warn" },
+  { key: "Renderer", value: "on a miss only", tone: "" },
+  { key: "Draft previews", value: "on", tone: "ok" },
+];
 ---
-<PortableText blocks={pair ? [block, pair] : [block]} />
+<section class="home-modes bleed" id={anchor} aria-labelledby="mode-title">
+  <div class="home-modes-inner">
+    <SectionHead id="mode-title" heading={headingOf(block)} kicker={kickerFor(anchor)} center />
+    <div class="home-modes-cards reveal-group">
+      {cards.map((card, i) => (
+        <article class="mcard">
+          {i < 2 && (
+            <div class="shot" aria-hidden="true">
+              <div class="shot-head">
+                <span class="shot-title">{i === 0 ? "Settings · Rendering" : "Deploys"}</span>
+                <span class="shot-seg"><span class:list={["shot-opt", { "shot-opt-on": i === 0 }]}>Live</span><span class:list={["shot-opt", { "shot-opt-on": i === 1 }]}>Static</span></span>
+              </div>
+              {i === 0 ? settings.map((row) => (
+                <div class="shot-row"><span class="shot-key">{row.key}</span><span class:list={["shot-val", row.tone && `shot-val-${row.tone}`]}>{row.value}</span></div>
+              )) : (
+                <div class="shot-builds">
+                  {builds.map((build) => (
+                    <div class:list={["shot-build", `shot-build-${build.tone}`]}>
+                      <span class="shot-build-text"><span class="shot-build-name">{build.name}</span><span class="shot-build-note">{build.note}</span></span>
+                      <span class="shot-build-state">{build.state}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <div class="mcard-copy">
+            <h3 class="mcard-title">{card.title}</h3>
+            {card.text && <p class="mcard-text">{card.text}</p>}
+            {card.href && <a class="mlink" href={card.href}>Read more<span class="visually-hidden">: {card.title}</span> <Chevron /></a>}
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
