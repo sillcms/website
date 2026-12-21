@@ -1,0 +1,76 @@
+/* A heading beside a white list card: "Switching later" on live or static
+   and "When WordPress may still be the better fit". Values from the design. */
+html[data-theme="sill-site"] {
+  .split {
+    max-width: var(--sill-column);
+    margin: 0 auto;
+    padding: clamp(80px, 9vw, 128px) var(--sill-gutter);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 40px;
+    scroll-margin-top: 24px;
+    /* The page's call to action brings its own top space. */
+    &:has(+ .page-cta) { padding-bottom: 0; }
+  }
+  .split-head {
+    flex: 1 1 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .split-list {
+    flex: 1.4 1 440px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+    color: var(--ink);
+    box-shadow: rgba(36, 28, 74, 0.05) 0 1px 2px, rgba(36, 28, 74, 0.18) 0 12px 32px -20px;
+  }
+  .split-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px 24px;
+    & + & { box-shadow: rgba(36, 28, 74, 0.06) 0 1px 0 inset; }
+  }
+  .split-row-numbered {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .split-num {
+    flex: 0 0 auto;
+    font-family: var(--sill-mono);
+    font-size: 13px;
+    color: var(--violet);
+    padding-top: 2px;
+  }
+  .split-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .split-title { font-weight: 600; color: var(--ink); }
+  .split-text {
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .split-answer {
+    font-size: 15px;
+    color: var(--ink-2);
+    p { margin: 0; }
+  }
+  /* The fit list's questions are h3s under the section's h2, set like
+     the design's row titles. */
+  .split-question {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+}

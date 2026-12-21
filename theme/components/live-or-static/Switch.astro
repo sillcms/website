@@ -1,0 +1,33 @@
+---
+// "Switching later": the heading on the left, and on the right a white card
+// with the numbered steps (01, 02, 03).
+// Fed by: the sectionCards anchored "los-switch" (heading; each card's title
+// and text is one step). The kicker comes from kickers.ts.
+import type { PieceProps } from "../../pieces/types";
+import { kickerFor } from "../../kickers";
+import { anchorOf, cardsOf, headingOf } from "../../lib";
+import SectionHead from "../SectionHead.astro";
+import "./split-list.css";
+
+type Props = PieceProps;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const steps = cardsOf(block);
+const number = (i: number) => String(i + 1).padStart(2, "0");
+---
+<section class="split" id={anchor} aria-labelledby={`${anchor}-title`}>
+  <div class="split-head">
+    <SectionHead id={`${anchor}-title`} heading={headingOf(block)} kicker={kickerFor(anchor)} variant="page" />
+  </div>
+  <ol class="split-list">
+    {steps.map((step, i) => (
+      <li class="split-row split-row-numbered">
+        <span class="split-num">{number(i)}</span>
+        <span class="split-copy">
+          {step.href ? <a class="split-title" href={step.href}>{step.title}</a> : <span class="split-title">{step.title}</span>}
+          {step.text && <span class="split-text">{step.text}</span>}
+        </span>
+      </li>
+    ))}
+  </ol>
+</section>
