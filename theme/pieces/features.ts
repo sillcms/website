@@ -4,7 +4,7 @@ import ComingNext from "../components/features/ComingNext.astro";
 import FeatureGroup from "../components/features/FeatureGroup.astro";
 import type { Piece } from "./types";
 
-const group: Piece = { component: FeatureGroup };
+const group: Piece = { component: FeatureGroup, type: "sectionCards" };
 
 export const features: Record<string, Piece> = {
   "g-write": group,
@@ -15,5 +15,5 @@ export const features: Record<string, Piece> = {
   "g-deliver": group,
   "g-users": group,
   "g-dev": group,
-  "f-next": { component: ComingNext, pair: "f-next-cta" },
+  "f-next": { component: ComingNext, type: "sectionCards", pair: "f-next-cta", pairType: "sectionCta" },
 };

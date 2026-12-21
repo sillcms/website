@@ -7,9 +7,9 @@ import type { PTBlock } from "../../../lib/cms";
 import PortableText from "../../../components/PortableText.astro";
 import { sectionHidden } from "../../../lib/sections";
 import { kickerFor } from "../kickers";
-import { anchorOf } from "../lib";
-import { pieceFor } from "../pieces";
-import type { Jump, Piece } from "../pieces/types";
+import { anchorOf, opensWithHero } from "../lib";
+import { runsFor } from "../pieces";
+import type { Jump } from "../pieces/types";
 
 interface Props {
   blocks: PTBlock[];
@@ -21,23 +21,9 @@ interface Props {
 }
 const { blocks, isHome = false, slug, title } = Astro.props;
 const visible = blocks.filter((block) => !sectionHidden(block));
+const opening = opensWithHero(blocks);
 
-type Run = { kind: "piece"; piece: Piece; block: PTBlock; pair: PTBlock | undefined } | { kind: "plain"; blocks: PTBlock[]; start: number };
-const runs: Run[] = [];
-for (let i = 0; i < visible.length; i++) {
-  const block = visible[i]!;
-  const piece = pieceFor(block, isHome);
-  if (piece) {
-    const next = visible[i + 1];
-    const pair = piece.pair && next && anchorOf(next) === piece.pair ? next : undefined;
-    if (pair) i++;
-    runs.push({ kind: "piece", piece, block, pair });
-    continue;
-  }
-  const last = runs.at(-1);
-  if (last?.kind === "plain") last.blocks.push(block);
-  else runs.push({ kind: "plain", blocks: [block], start: i });
-}
+const runs = runsFor(visible, isHome, opening);
 
 const jumps: Jump[] = visible.flatMap((block) => {
   const id = anchorOf(block);

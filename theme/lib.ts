@@ -1,7 +1,7 @@
 // Helpers the design pieces share: reading a section's fields with Sill's own
 // readers, and the two ways the design sets a heading.
 import type { PTBlock } from "../../lib/cms";
-import { buttons, href, isObj, objects, text, type SectionButton } from "../../lib/sections";
+import { buttons, href, isObj, objects, sectionHidden, text, type SectionButton } from "../../lib/sections";
 
 export type Card = { title: string; text: string; href: string };
 
@@ -9,6 +9,17 @@ export type Card = { title: string; text: string; href: string };
 export function anchorOf(block: PTBlock): string {
   const settings = isObj(block.settings) ? block.settings : {};
   return typeof settings.anchorId === "string" ? settings.anchorId : "";
+}
+
+/**
+ * True when the first visible block is a hero section. That hero is the
+ * page's only h1; any other page gets the entry title as its h1 from the
+ * template. A hero further down is drawn by Sill's renderer, which sets it as
+ * an h2.
+ */
+export function opensWithHero(blocks: PTBlock[]): boolean {
+  const first = blocks.find((block) => !sectionHidden(block));
+  return first?._type === "sectionHero";
 }
 
 /** The cards of a cards section that have a title. */

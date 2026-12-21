@@ -14,16 +14,16 @@ import WordPress from "../components/home/WordPress.astro";
 import type { Piece } from "./types";
 
 export const home: Record<string, Piece> & { hero: Piece } = {
-  hero: { component: HomeHero },
-  ai: { component: Ai },
-  why: { component: WhyIntro },
-  "why-tiles": { component: WhyTiles },
-  how: { component: FrontDoor },
-  "how-steps": { component: HowSteps },
-  editors: { component: Editors },
-  agents: { component: Agents },
-  languages: { component: Languages },
-  "live-or-static": { component: Modes },
-  wordpress: { component: WordPress },
-  run: { component: RunSill, pair: "early-access" },
+  hero: { component: HomeHero, type: "sectionHero" },
+  ai: { component: Ai, type: "sectionCards" },
+  why: { component: WhyIntro, type: "sectionColumns" },
+  "why-tiles": { component: WhyTiles, type: "sectionCards" },
+  how: { component: FrontDoor, type: "sectionCards" },
+  "how-steps": { component: HowSteps, type: "sectionCards" },
+  editors: { component: Editors, type: "sectionCards" },
+  agents: { component: Agents, type: "sectionCta" },
+  languages: { component: Languages, type: "sectionCards" },
+  "live-or-static": { component: Modes, type: "sectionCards" },
+  wordpress: { component: WordPress, type: "sectionCards" },
+  run: { component: RunSill, type: "sectionInstall", pair: "early-access", pairType: "sectionCta" },
 };

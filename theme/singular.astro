@@ -5,6 +5,7 @@
 import type { Entry as CmsEntry, Language, SiteSettings } from "../../lib/cms";
 import PortableText from "../../components/PortableText.astro";
 import { isSection } from "../../lib/sections";
+import { opensWithHero } from "./lib";
 import Sections from "./components/Sections.astro";
 import "./design.css";
 import "./sections.css";
@@ -15,13 +16,13 @@ interface Props {
   settings: SiteSettings;
 }
 const { entry } = Astro.props;
-const first = entry.body[0];
-const opensWithHero = Boolean(first && isSection(first) && first._type === "sectionHero");
+const opens = opensWithHero(entry.body);
 const sectioned = entry.body.some((block) => isSection(block));
 ---
 {sectioned ? (
   <article class="sill-page sill-page-sections">
-    {!opensWithHero && <h1 class="sill-page-title">{entry.title}</h1>}
+    {!opens && <h1 class="sill-page-title">{entry.title}</h1>}
+    {!opens && entry.excerpt?.trim() && <p class="sill-lead">{entry.excerpt}</p>}
     <Sections blocks={entry.body} slug={entry.slug} title={entry.title} />
   </article>
 ) : (

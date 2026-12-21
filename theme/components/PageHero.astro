@@ -5,17 +5,18 @@
 // Fed by: sectionHero (heading, subheading, buttons) and the entry title; the jump
 // links come from the anchor ids of the sections below it.
 import type { PieceProps } from "../pieces/types";
-import { buttonsOf, headingOf, isExternal } from "../lib";
+import { anchorOf, buttonsOf, headingOf, isExternal } from "../lib";
 import { text } from "../../../lib/sections";
 import "./page-hero.css";
 
 type Props = PieceProps;
 const { block, jumps, title } = Astro.props;
+const anchor = anchorOf(block);
 const heading = headingOf(block) || title;
 const sub = text(block.subheading).trim();
 const actions = buttonsOf(block);
 ---
-<section class="page-hero" aria-labelledby="page-title">
+<section class="page-hero" id={anchor || undefined} aria-labelledby="page-title">
   <p class="eyebrow-caps fade">{title}</p>
   <h1 id="page-title" class="page-hero-title rise">{heading}</h1>
   {sub && <p class="page-hero-sub rise">{sub}</p>}

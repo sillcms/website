@@ -37,6 +37,11 @@ html[data-theme="sill-site"] {
     font-size: 14px;
     color: var(--muted);
   }
+  .mode-extra {
+    font-size: 14px;
+    color: var(--muted);
+    p { margin: 0 0 6px; }
+  }
   .mode-list {
     margin: 0;
     padding: 0;

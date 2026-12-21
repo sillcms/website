@@ -5,7 +5,7 @@ import PageHero from "../components/PageHero.astro";
 import type { Piece } from "./types";
 
 export const byType: Record<string, Piece> = {
-  sectionHero: { component: PageHero },
-  sectionComparison: { component: Comparison },
-  sectionCta: { component: PageCta },
+  sectionHero: { component: PageHero, type: "sectionHero" },
+  sectionComparison: { component: Comparison, type: "sectionComparison" },
+  sectionCta: { component: PageCta, type: "sectionCta" },
 };

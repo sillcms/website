@@ -17,6 +17,11 @@ export interface PieceProps {
 export interface Piece {
   // An Astro component that takes PieceProps.
   component: (props: PieceProps) => unknown;
+  /** The section type this piece reads. A section with another type is not
+      drawn by it, even when its anchor id matches. */
+  type: string;
   /** Anchor id of a section that follows this one and is drawn by the same piece. */
   pair?: string;
+  /** The type the paired section must have. */
+  pairType?: string;
 }

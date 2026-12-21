@@ -1,5 +1,7 @@
 /* Home "Coming from WordPress" panel. Values from the design. White on the
-   violet is 6.0:1, the lavender text 5.3:1. */
+   violet is 6.0:1, the lavender text 4.6:1. The cards are a darker tint of
+   the violet (not a white one), so their text keeps AA on the composited
+   colour: the card copy is 5.6:1, the white title 7.3:1 (tokens.test.ts). */
 html[data-theme="sill-site"] {
   .wpp {
     max-width: var(--sill-column);
@@ -34,7 +36,7 @@ html[data-theme="sill-site"] {
     gap: 8px;
     padding: 22px;
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(36, 28, 74, 0.2);
   }
   .wpp-card-title {
     margin: 0;

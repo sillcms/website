@@ -5,7 +5,7 @@
 // Fed by: sectionHero (heading, subheading, buttons). The first button is
 // the white call to action; a second one is the underlined text link below it.
 import type { PieceProps } from "../../pieces/types";
-import { buttonsOf, headingOf, isExternal, splitLastWord } from "../../lib";
+import { anchorOf, buttonsOf, headingOf, isExternal, splitLastWord } from "../../lib";
 import { text } from "../../../../lib/sections";
 import HeroDemo from "./HeroDemo.astro";
 import "./home-hero.css";
@@ -13,12 +13,13 @@ import "./home-hero.css";
 type Props = PieceProps;
 const { block, title } = Astro.props;
 const [lead, last] = splitLastWord(headingOf(block) || title);
+const anchor = anchorOf(block);
 const sub = text(block.subheading).trim();
 const [primary, secondary] = buttonsOf(block);
 const rel = (href: string) => (isExternal(href) ? "noopener" : undefined);
 ---
 <div class="hh-band bleed grain">
-  <section class="hh" aria-labelledby="hero-title">
+  <section class="hh" id={anchor || undefined} aria-labelledby="hero-title">
     <h1 id="hero-title" class="hh-title rise">{lead}<em class="hh-em">{last}</em></h1>
     {sub && <p class="hh-sub rise">{sub}</p>}
     {primary && (

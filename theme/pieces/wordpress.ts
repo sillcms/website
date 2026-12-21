@@ -4,6 +4,6 @@ import Fit from "../components/wordpress/Fit.astro";
 import type { Piece } from "./types";
 
 export const wordpress: Record<string, Piece> = {
-  "wp-changes": { component: Changes },
-  "wp-fit": { component: Fit },
+  "wp-changes": { component: Changes, type: "sectionCards" },
+  "wp-fit": { component: Fit, type: "sectionFaq" },
 };

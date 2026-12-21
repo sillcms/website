@@ -18,12 +18,13 @@ type Props = PieceProps;
 const { block, pair } = Astro.props;
 const anchor = anchorOf(block);
 const commands = installCommands(block);
+const ctaId = pair ? anchorOf(pair) || undefined : undefined;
 const cta = pair
   ? { heading: headingOf(pair), text: text(pair.text).trim(), buttons: buttonsOf(pair) }
   : undefined;
 const isRepo = (href: string) => /^https:\/\/(www\.)?github\.com\//.test(href);
 ---
-<section class="run" id={anchor} aria-labelledby="run-title">
+<section class="run" id={anchor || undefined} aria-labelledby="run-title">
   <div class="run-card">
     <div class="run-copy">
       <SectionHead id="run-title" heading={headingOf(block)} kicker={kickerFor(anchor)} intro={text(block.intro).trim()} />
@@ -33,7 +34,9 @@ const isRepo = (href: string) => /^https:\/\/(www\.)?github\.com\//.test(href);
           <code class="run-code"><span class="run-prompt" aria-hidden="true">$</span> <span class="run-cmd">{command.command}</span></code>
         </div>
       ))}
-      {cta && cta.buttons.length > 0 && (
+      {cta && (
+      <div class="run-cta" id={ctaId}>
+      {cta.buttons.length > 0 && (
         <div class="run-actions">
           {cta.buttons.map((button) => (
             <a class="btn btn-soft" href={button.href} rel={isExternal(button.href) ? "noopener" : undefined}>
@@ -47,6 +50,8 @@ const isRepo = (href: string) => /^https:\/\/(www\.)?github\.com\//.test(href);
       )}
       {cta && (cta.heading || cta.text) && (
         <p class="run-note">{cta.heading && <strong class="run-note-lead">{cta.heading}</strong>} {cta.text}</p>
+      )}
+      </div>
       )}
     </div>
     <div class="run-board">

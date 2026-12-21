@@ -14,10 +14,11 @@ const { block } = Astro.props;
 const heading = headingOf(block);
 const body = text(block.text).trim();
 const [button] = buttonsOf(block);
-const id = `${anchorOf(block) || "cta"}-title`;
+const anchor = anchorOf(block);
+const id = `${anchor || "cta"}-title`;
 ---
 {heading && (
-  <section class="page-cta" aria-labelledby={id}>
+  <section class="page-cta" id={anchor || undefined} aria-labelledby={id}>
     <div class="page-cta-card">
       <div class="page-cta-copy">
         <h2 class="page-cta-title" id={id}>{heading}</h2>

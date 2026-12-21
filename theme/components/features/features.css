@@ -101,6 +101,13 @@ html[data-theme="sill-site"] {
     align-items: flex-start;
     gap: 14px;
   }
+  .fnext-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    scroll-margin-top: 24px;
+  }
   .fnext-intro {
     margin: 0;
     color: var(--ink-2);

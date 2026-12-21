@@ -16,6 +16,7 @@ const { block, pair } = Astro.props;
 const anchor = anchorOf(block) || "f-next";
 const kicker = kickerFor(anchor);
 const cards = cardsOf(block);
+const ctaId = pair ? anchorOf(pair) || undefined : undefined;
 const lead = pair ? headingOf(pair) : "";
 const intro = pair ? text(pair.text).trim() : "";
 const [button] = pair ? buttonsOf(pair) : [];
@@ -25,9 +26,11 @@ const [button] = pair ? buttonsOf(pair) : [];
     <div class="fnext-head">
       {kicker && <p class="fnext-eyebrow">{kicker}</p>}
       <h2 class="fnext-title" id={`${anchor}-title`}>{headingOf(block)}</h2>
-      {lead && <p class="fnext-lead">{lead}</p>}
-      {intro && <p class="fnext-intro">{intro}</p>}
-      {button && <a class="btn btn-dark fnext-button" href={button.href} rel={isExternal(button.href) ? "noopener" : undefined}>{button.text}</a>}
+      <div class="fnext-cta" id={ctaId}>
+        {lead && <p class="fnext-lead">{lead}</p>}
+        {intro && <p class="fnext-intro">{intro}</p>}
+        {button && <a class="btn btn-dark fnext-button" href={button.href} rel={isExternal(button.href) ? "noopener" : undefined}>{button.text}</a>}
+      </div>
     </div>
     <ul class="fnext-list">
       {cards.map((card) => (
