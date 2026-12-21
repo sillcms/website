@@ -6,7 +6,7 @@
 import type { PTBlock } from "../../../lib/cms";
 import PortableText from "../../../components/PortableText.astro";
 import { sectionHidden, sectionLabel } from "../../../lib/sections";
-import { anchorOf, opensWithHero } from "../lib";
+import { anchorOf, headingOf, opensWithHero } from "../lib";
 import { runsFor } from "../pieces";
 import type { Jump } from "../pieces/types";
 
@@ -26,7 +26,9 @@ const runs = runsFor(visible, isHome, opening);
 
 const jumps: Jump[] = visible.flatMap((block) => {
   const id = anchorOf(block);
-  const label = sectionLabel(block);
+  // A section's label names its jump link; one with no label uses its heading,
+  // except a call to action, whose heading is a pitch and not a place to jump to.
+  const label = sectionLabel(block) || (block._type === "sectionCta" ? "" : headingOf(block));
   return id && label ? [{ id, label }] : [];
 });
 const warn = (type: string) => console.warn(`[cms] no renderer for block "${type}" on ${slug}`);

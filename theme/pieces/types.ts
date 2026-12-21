@@ -10,7 +10,7 @@ export interface PieceProps {
   block: PTBlock;
   /** The section right after it, when the piece's style pairs the two (see Look.pair). */
   pair?: PTBlock | undefined;
-  /** The page's other sections that have a label and an anchor id, for a hero's jump links. */
+  /** The page's other sections that have an anchor id and a label (else a heading), for a hero's jump links. */
   jumps: Jump[];
   /** The entry's title, which an inner page's hero shows as its eyebrow. */
   title: string;

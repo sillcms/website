@@ -133,3 +133,34 @@ describe("a section's label is drawn by every style that has a heading", () => {
     expect(await draw([make("")])).toContain('aria-label="The two modes"');
   });
 });
+
+describe("the hero's jump links", () => {
+  const hero = { _type: "sectionHero", _key: "h1", heading: "Side by side", settings: {} } as unknown as PTBlock;
+  const eyebrows = (html: string) => [...html.matchAll(/<p class="eyebrow-caps[^"]*"[^>]*>([^<]*)<\/p>/g)].map((m) => m[1]!);
+  const jumps = (html: string) => [...html.matchAll(/<a class="btn btn-ghost page-hero-jump" href="#([^"]+)">([^<]*)<\/a>/g)].map((m) => [m[1]!, m[2]!]);
+
+  test("a section with no label and a heading gets a jump link with the heading's text", async () => {
+    const section = block("sectionCards", "white-cards", "k1", { heading: "Plain heading" }, { anchorId: "plain" });
+    expect(jumps(await draw([hero, section]))).toEqual([["plain", "Plain heading"]]);
+  });
+
+  test("a call to action with no label gets no jump link from its heading", async () => {
+    const cta = { _type: "sectionCta", _key: "c1", heading: "Try it", text: "x", settings: { anchorId: "next" } } as unknown as PTBlock;
+    expect(jumps(await draw([hero, cta]))).toEqual([]);
+  });
+
+  test("a label wins over the heading", async () => {
+    const section = block("sectionCards", "white-cards", "k1", { heading: "Plain heading", label: "Short name" }, { anchorId: "plain" });
+    expect(jumps(await draw([hero, section]))).toEqual([["plain", "Short name"]]);
+  });
+
+  test("Sill and WordPress: no visible \"What changes\" label, but the jump link keeps its text", async () => {
+    const changes = block("sectionCards", "numbered-cards", "k1", { heading: "What changes" }, { anchorId: "wp-changes" });
+    const html = await draw([hero, changes]);
+    // The only eyebrow is the hero's page title; the section draws none.
+    expect(eyebrows(html)).toEqual(["Test"]);
+    expect(html).toContain('aria-label="What changes"');
+    expect(html.match(/What changes/g)).toHaveLength(2); // the aria-label and the jump link
+    expect(jumps(html)).toEqual([["wp-changes", "What changes"]]);
+  });
+});
