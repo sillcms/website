@@ -45,12 +45,15 @@ export function titleIdOf(block: PTBlock, fallback: string): string {
 
 /**
  * The label to draw as its own eyebrow, for a style that has no kicker of its
- * own: the section's label, unless it only repeats the heading, since the
- * heading already says it ("Writing and editing" over "Writing and editing").
+ * own. A set label is always shown, except when the style draws the heading
+ * as visible text and the label only repeats it ("Writing and editing" over
+ * "Writing and editing"). A heading that is visually hidden or only an
+ * aria-label does not count: then the label is the only visible title.
  * "" when there is nothing to add.
  */
-export function eyebrowOf(block: PTBlock): string {
+export function eyebrowOf(block: PTBlock, headingVisible: boolean): string {
   const label = sectionLabel(block);
+  if (!headingVisible) return label;
   return label.toLowerCase() === headingOf(block).replace(/\s+/g, " ").toLowerCase() ? "" : label;
 }
 

@@ -17,7 +17,7 @@ const { block } = Astro.props;
 const anchor = anchorOf(block);
 const titleId = `${sectionId(block, "group").id}-t`;
 const heading = headingOf(block);
-const eyebrow = eyebrowOf(block);
+const eyebrow = eyebrowOf(block, true);
 const cards = cardsOf(block);
 
 // Stopgap: cards have no badge field yet, so the design's "New" badges are
@@ -31,10 +31,10 @@ const Wrapper = heading ? "section" : "div";
     id={anchor || undefined}
     aria-labelledby={heading ? titleId : undefined}
   >
-    {heading && (
+    {(heading || eyebrow) && (
       <div class="fgroup-head">
         {eyebrow && <p class="eyebrow-caps">{eyebrow}</p>}
-        <h2 class="fgroup-title" id={titleId}>{heading}</h2>
+        {heading && <h2 class="fgroup-title" id={titleId}>{heading}</h2>}
       </div>
     )}
     <ul class="fgroup-grid">

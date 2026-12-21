@@ -13,7 +13,7 @@ type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
 const cards = cardsOf(block);
-const eyebrow = eyebrowOf(block);
+const eyebrow = eyebrowOf(block, false);
 const number = (i: number) => String(i + 1).padStart(2, "0");
 // Split text around file names (word.astro) so they can be set as code.
 const parts = (text: string) => text.split(/(\b[\w-]+\.astro\b)/g).map((part, i) => ({ part, code: i % 2 === 1 }));

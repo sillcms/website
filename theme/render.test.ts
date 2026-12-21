@@ -95,14 +95,30 @@ describe("a section's label is drawn by every style that has a heading", () => {
   }
 
   // Styles drawn with SectionHead already set the label as the kicker over the
-  // heading. These four have no kicker, so the label is an eyebrow of its own,
-  // left out when it only repeats the heading.
-  for (const style of ["feature-grid", "bento", "steps-terminal", "numbered-cards"]) {
-    test(`${style}: a label that repeats the heading is not drawn as a second line`, async () => {
-      const html = await draw([block("sectionCards", style, "k1", { heading: "Same words", label: "Same words" })]);
-      expect(html).not.toContain("eyebrow-caps");
+  // heading. These four have no kicker, so the label is an eyebrow of its own.
+  // It is left out only when the heading already shows the same words as
+  // visible text (feature-grid); where the heading is visually hidden or only
+  // an aria-label, the label is the one visible title and is always drawn.
+  const eyebrows = (html: string) => [...html.matchAll(/<p class="eyebrow-caps[^"]*"[^>]*>([^<]*)<\/p>/g)].map((m) => m[1]!);
+  test("feature-grid: a label that repeats the visible heading is not drawn as a second line", async () => {
+    const html = await draw([block("sectionCards", "feature-grid", "k1", { heading: "How it works", label: "How it works" })]);
+    expect(eyebrows(html)).toEqual([]);
+    expect(html).toMatch(/<h2 class="fgroup-title"[^>]*>How it works<\/h2>/);
+  });
+  for (const style of ["bento", "steps-terminal", "numbered-cards"]) {
+    test(`${style}: a label equal to the hidden heading is still shown, once`, async () => {
+      const html = await draw([block("sectionCards", style, "k1", { heading: "How it works", label: "How it works" })]);
+      expect(eyebrows(html)).toEqual(["How it works"]);
     });
   }
+  test("feature-grid without a heading: the label still shows", async () => {
+    const make = (label: string) => block("sectionCards", "feature-grid", "k1", { label });
+    const first = await draw([make("Publishing")]);
+    expect(first).toContain("About One");
+    expect(eyebrows(first)).toEqual(["Publishing"]);
+    expect(eyebrows(await draw([make("Delivery")]))).toEqual(["Delivery"]);
+    expect(eyebrows(await draw([make("")]))).toEqual([]);
+  });
 
   test("a call to action's label shows", async () => {
     const make = (label: string) => ({ _type: "sectionCta", _key: "c1", heading: "Try it", label, text: "x", settings: {} }) as unknown as PTBlock;

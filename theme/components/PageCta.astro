@@ -17,7 +17,7 @@ const body = text(block.text).trim();
 const [button] = buttonsOf(block);
 const anchor = anchorOf(block);
 const id = titleIdOf(block, "cta");
-const eyebrow = eyebrowOf(block);
+const eyebrow = eyebrowOf(block, true);
 ---
 {heading && (
   <section class="page-cta" id={anchor || undefined} aria-labelledby={id}>

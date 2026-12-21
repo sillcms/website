@@ -14,7 +14,7 @@ const { block } = Astro.props;
 const anchor = anchorOf(block);
 const heading = headingOf(block);
 const titleId = titleIdOf(block, "why-tiles");
-const eyebrow = eyebrowOf(block);
+const eyebrow = eyebrowOf(block, false);
 const looks = [
   { tile: "ftile tile-night", vis: "tile-night-vis", kicker: "tile-kicker", statement: "tile-statement" },
   { tile: "ftile ftile-span3 tile-sand", vis: "tile-sand-vis", kicker: "tile-kicker-ink", statement: "tile-statement-sm" },
