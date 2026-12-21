@@ -1,9 +1,30 @@
 ---
-// Stub: drawn by Sill's section renderer until the design piece lands.
+// "Why Sill": the kicker, the heading, the paragraph under it, and a bold
+// note. Fed by: sectionColumns. The first column's heading is the section
+// heading and its text the intro; the second column becomes the note, its
+// heading in bold before its text.
 import type { PieceProps } from "../../pieces/types";
-import PortableText from "../../../../components/PortableText.astro";
+import { anchorOf } from "../../lib";
+import { kickerFor } from "../../kickers";
+import { columnBlocks, objects, plainText } from "../../../../lib/sections";
+import type { PTBlock } from "../../../../lib/cms";
+import SectionHead from "../SectionHead.astro";
+import "./why.css";
 
 type Props = PieceProps;
-const { block, pair } = Astro.props;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const isHeading = (b: PTBlock) => typeof b.style === "string" && /^h[1-6]$/.test(b.style);
+const columns = objects(block.columns).map((column) => {
+  const blocks = columnBlocks(column);
+  return { heading: plainText(blocks.filter(isHeading)), text: plainText(blocks.filter((b) => !isHeading(b))) };
+});
+const [main, note] = columns;
 ---
-<PortableText blocks={pair ? [block, pair] : [block]} />
+{main && (
+  <section class="why" id={anchor} aria-labelledby="why-title">
+    <SectionHead id="why-title" heading={main.heading} kicker={kickerFor(anchor)} intro={main.text}>
+      {note && <p class="why-note"><span class="why-note-lead">{note.heading}</span> {note.text}</p>}
+    </SectionHead>
+  </section>
+)}

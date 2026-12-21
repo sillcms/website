@@ -1,9 +1,35 @@
 ---
-// Stub: drawn by Sill's section renderer until the design piece lands.
+// The "Why Sill" bento: one wide night tile, then a sand tile and an ink
+// tile side by side, each a statement beside a picture of the product.
+// Fed by: sectionCards (cards: title, text). The section heading is kept for
+// screen readers; the tile pictures go with the first three cards in order.
 import type { PieceProps } from "../../pieces/types";
-import PortableText from "../../../../components/PortableText.astro";
+import { anchorOf, cardsOf, headingOf } from "../../lib";
+import WhyPicture from "./WhyPicture.astro";
+import "./why.css";
 
 type Props = PieceProps;
-const { block, pair } = Astro.props;
+const { block } = Astro.props;
+const anchor = anchorOf(block);
+const heading = headingOf(block);
+const looks = [
+  { tile: "ftile tile-night", vis: "tile-night-vis", kicker: "tile-kicker", statement: "tile-statement" },
+  { tile: "ftile ftile-span3 tile-sand", vis: "tile-sand-vis", kicker: "tile-kicker-ink", statement: "tile-statement-sm" },
+  { tile: "ftile ftile-span3 tile-ink", vis: "tile-ink-vis", kicker: "tile-kicker", statement: "tile-statement-sm-light" },
+] as const;
+const tiles = cardsOf(block).map((card, i) => ({ card, look: looks[i % looks.length]!, picture: i < 3 ? (i as 0 | 1 | 2) : undefined }));
 ---
-<PortableText blocks={pair ? [block, pair] : [block]} />
+<section class="why-tiles-wrap" id={anchor} aria-labelledby={heading ? "why-tiles-title" : undefined}>
+  {heading && <h2 class="visually-hidden" id="why-tiles-title">{heading}</h2>}
+  <div class="ftiles reveal-group">
+    {tiles.map(({ card, look, picture }) => (
+      <article class={look.tile}>
+        <div class="tile-copy">
+          <h3 class={look.kicker}>{card.title}</h3>
+          {card.text && <p class={look.statement}>{card.text}</p>}
+        </div>
+        {picture !== undefined && <div class={`ftile-vis ${look.vis}`}><WhyPicture picture={picture} /></div>}
+      </article>
+    ))}
+  </div>
+</section>

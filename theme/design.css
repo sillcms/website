@@ -16,6 +16,9 @@ html[data-theme="sill-site"] {
       --sill-mono: 'Fragment Mono', ui-monospace, monospace;
     }
     .sill-page { container: page / inline-size; }
+    /* A band that paints the full window width from inside the page column
+       (main clips the overflow). */
+    .bleed { margin-inline: calc(50% - 50vw); }
 
     .btn {
       display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 18px;

@@ -1,0 +1,84 @@
+---
+// The pictures in the "Why Sill" tiles, drawn from the design: a publish
+// purging two pages, the public front door before the private network, and
+// an agent's tool calls stopping at review. Decorative: each tile's heading
+// and text carry the meaning, so the pictures are hidden from screen readers.
+// Fed by: nothing editable; WhyTiles picks one by the tile's position.
+interface Props {
+  picture: 0 | 1 | 2;
+}
+const { picture } = Astro.props;
+---
+<div aria-hidden="true" class="why-picture">
+  {picture === 0 && (
+    <Fragment>
+      <div class="wv-18">
+      <div class="wv-19">
+      <span class="wv-20">Publish · entry:41</span>
+      <span class="wv-21">2 of 12 purged</span>
+      </div>
+      <ul class="wv-22">
+      <li class="wv-23">
+      <span class="wv-24">/en/release-notes-december</span>
+      <span class="wv-25">purged</span>
+      </li>
+      <li class="wv-23">
+      <span class="wv-24">/en/blog</span>
+      <span class="wv-25">purged</span>
+      </li>
+      <li class="wv-23">
+      <span class="wv-24">/en/about</span>
+      <span class="wv-26">cached</span>
+      </li>
+      <li class="wv-23">
+      <span class="wv-24">/fr/blog</span>
+      <span class="wv-26">cached</span>
+      </li>
+      <li class="wv-23">
+      <span class="wv-24">/de</span>
+      <span class="wv-26">cached</span>
+      </li>
+      </ul>
+      </div>
+    </Fragment>
+  )}
+  {picture === 1 && (
+    <Fragment>
+      <div class="wv-31">
+      <div class="wv-32">
+      <span class="wv-33">Visitors</span>
+      <span class="wv-34">GET, HEAD</span>
+      </div>
+      <div class="wv-35">
+      <span class="wv-36">Go front door</span>
+      <span class="wv-37">public :8080</span>
+      </div>
+      <div class="wv-38">
+      <span class="wv-39">Private network</span>
+      <div class="wv-40">
+      <span class="wv-33">Renderer · API · PostgreSQL</span>
+      <span class="wv-34">no public port</span>
+      </div>
+      </div>
+      </div>
+    </Fragment>
+  )}
+  {picture === 2 && (
+    <Fragment>
+      <div class="wv-31">
+      <div class="wv-44">Draft the January release notes and send them for review.</div>
+      <div class="wv-45">
+      <span>
+      <span class="wv-46">✓</span> create_entry <span class="wv-47">en</span>
+      </span>
+      <span>
+      <span class="wv-48">✕</span> publish_entry <span class="wv-48">403</span>
+      </span>
+      <span>
+      <span class="wv-46">✓</span> submit_entry_for_review</span>
+      <span class="wv-49">Waiting on an editor</span>
+      </div>
+      </div>
+    </Fragment>
+  )}
+</div>
