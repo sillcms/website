@@ -1,0 +1,9 @@
+---
+// Stub: drawn by Sill's section renderer until the design piece lands.
+import type { PieceProps } from "../../pieces/types";
+import PortableText from "../../../../components/PortableText.astro";
+
+type Props = PieceProps;
+const { block, pair } = Astro.props;
+---
+<PortableText blocks={pair ? [block, pair] : [block]} />
