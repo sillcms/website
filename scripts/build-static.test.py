@@ -48,7 +48,7 @@ def process_arguments(token):
     processes = []
     for line in result.stdout.splitlines():
         parts = line.strip().split(None, 1)
-        # Only the build's own lines are parsed: the real import is short, so a poll has to be quick.
+        # Only the build's own lines are parsed.
         if len(parts) != 2 or token not in parts[1]:
             continue
         try:
@@ -158,7 +158,7 @@ def decoy_running(container):
     return result.stdout.strip() == "true"
 
 
-def wait_for_phase_trigger(phase, tmp_root, before, process, timeout):
+def wait_for_phase_trigger(phase, tmp_root, before, process, lines, timeout):
     deadline = time.monotonic() + timeout
     work_token = ""
     while time.monotonic() < deadline:
@@ -169,10 +169,11 @@ def wait_for_phase_trigger(phase, tmp_root, before, process, timeout):
             return ""
         if phase == "database-start" and set(docker_prefix_containers(running_only=True)) - set(before):
             return work_token
+        # The real import is too short to catch in a process list. After the dry run's result, the signal lands in it or just before it.
+        if phase == "import" and any(line.startswith("validated ") for line in lines):
+            return work_token
         if work_token:
             processes = process_arguments(work_token)
-            if phase == "import" and any(args and args[0].endswith("/sill-cli") and work_token in args[0] and args[1:3] == ["entries", "import"] and "--dry-run" not in args for _, args in processes):
-                return work_token
             if phase == "export" and any("build" in args and any(os.path.basename(arg) == "astro" for arg in args) and any(work_token in arg for arg in args) for _, args in processes):
                 return work_token
         time.sleep(0.01)
@@ -208,7 +209,7 @@ def interrupted_build(sill, phase, signal_number, root):
 
     reader = threading.Thread(target=read_output, daemon=True)
     reader.start()
-    work_token = wait_for_phase_trigger(phase, tmp_root, before, process, 600)
+    work_token = wait_for_phase_trigger(phase, tmp_root, before, process, lines, 600)
     if not work_token:
         process.kill()
         process.wait()
