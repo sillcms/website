@@ -17,10 +17,11 @@ const anchor = anchorOf(block);
 const sub = text(block.subheading).trim();
 const [primary, secondary] = buttonsOf(block);
 const rel = (href: string) => (isExternal(href) ? "noopener" : undefined);
+const headingId = anchor === "hero-title" ? "hero-title-heading" : "hero-title";
 ---
 <div class="hh-band bleed grain">
-  <section class="hh" id={anchor || undefined} aria-labelledby="hero-title">
-    <h1 id="hero-title" class="hh-title rise">{lead}<em class="hh-em">{last}</em></h1>
+  <section class="hh" id={anchor || undefined} aria-labelledby={headingId}>
+    <h1 id={headingId} class="hh-title rise">{lead}<em class="hh-em">{last}</em></h1>
     {sub && <p class="hh-sub rise">{sub}</p>}
     {primary && (
       <div class="hh-actions rise">

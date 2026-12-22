@@ -15,10 +15,11 @@ const anchor = anchorOf(block);
 const heading = headingOf(block) || title;
 const sub = text(block.subheading).trim();
 const actions = buttonsOf(block);
+const headingId = anchor === "page-title" ? "page-title-heading" : "page-title";
 ---
-<section class="page-hero" id={anchor || undefined} aria-labelledby="page-title">
+<section class="page-hero" id={anchor || undefined} aria-labelledby={headingId}>
   <p class="eyebrow-caps fade">{title}</p>
-  <h1 id="page-title" class="page-hero-title rise">{heading}</h1>
+  <h1 id={headingId} class="page-hero-title rise">{heading}</h1>
   {sub && <p class="page-hero-sub rise">{sub}</p>}
   {actions.length > 0 && (
     <div class="page-hero-actions rise">

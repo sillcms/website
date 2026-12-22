@@ -30,7 +30,7 @@ afterAll(async () => {
 const card = (title: string, extra: Record<string, unknown> = {}) => ({ _key: `c-${title}`, title, text: `About ${title}`, href: "/x", ...extra });
 const block = (type: string, style: string, key: string, fields: Record<string, unknown> = {}, settings: Record<string, unknown> = {}): PTBlock =>
   ({ _type: type, _key: key, settings: { style, ...settings }, cards: [card("One"), card("Two")], ...fields }) as unknown as PTBlock;
-const draw = (blocks: PTBlock[]) => container.renderToString(sections, { props: { blocks, isHome: false, slug: "test", title: "Test" } });
+const draw = (blocks: PTBlock[], isHome = false) => container.renderToString(sections, { props: { blocks, isHome, slug: "test", title: "Test" } });
 const ids = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
 const labelledBy = (html: string) => [...html.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1]!);
 
@@ -162,5 +162,41 @@ describe("the hero's jump links", () => {
     expect(html).toContain('aria-label="What changes"');
     expect(html.match(/What changes/g)).toHaveLength(2); // the aria-label and the jump link
     expect(jumps(html)).toEqual([["wp-changes", "What changes"]]);
+  });
+});
+
+describe("design pieces with edge-case content", () => {
+  const textBlock = (value: string, extra: Record<string, unknown> = {}): PTBlock =>
+    ({ _type: "block", style: "normal", children: [{ _type: "span", text: value }], markDefs: [], ...extra });
+  const columns = (key: string, style: string, columns: PTBlock[][]): PTBlock =>
+    ({ _type: "sectionColumns", _key: key, settings: { style }, columns: columns.map((blocks) => ({ blocks })) });
+
+  test("a closing paragraph after a mode list stays after the list", async () => {
+    const mode = columns("m1", "mode-cards", [
+      [textBlock("Live", { style: "h3" }), textBlock("The lead."), textBlock("A list item", { listItem: "bullet" }), textBlock("The closing line.")],
+      [textBlock("Static", { style: "h3" }), textBlock("The lead."), textBlock("Another item", { listItem: "bullet" })],
+    ]);
+    const pick = columns("m2", "mode-picks", [
+      [textBlock("Pick live", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick item", { listItem: "bullet" })],
+      [textBlock("Pick static", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick item", { listItem: "bullet" })],
+    ]);
+    const html = await draw([mode, pick]);
+    expect(html.indexOf("The closing line.")).toBeGreaterThan(html.indexOf("A list item"));
+  });
+
+  test("an inner hero whose anchor is page-title keeps the section and h1 ids distinct", async () => {
+    const hero: PTBlock = { _type: "sectionHero", _key: "h1", heading: "Heading", settings: { anchorId: "page-title" } };
+    const html = await draw([hero]);
+    const all = ids(html);
+    expect(new Set(all).size).toBe(all.length);
+    for (const ref of labelledBy(html)) expect(all.filter((id) => id === ref)).toHaveLength(1);
+  });
+
+  test("a home hero whose anchor is hero-title keeps the section and h1 ids distinct", async () => {
+    const hero: PTBlock = { _type: "sectionHero", _key: "h1", heading: "Heading", settings: { anchorId: "hero-title" } };
+    const html = await draw([hero], true);
+    const all = ids(html);
+    expect(new Set(all).size).toBe(all.length);
+    for (const ref of labelledBy(html)) expect(all.filter((id) => id === ref)).toHaveLength(1);
   });
 });

@@ -20,8 +20,8 @@ const heading = headingOf(block);
 const eyebrow = eyebrowOf(block, true);
 const cards = cardsOf(block);
 
-// Stopgap: cards have no badge field yet, so the design's "New" badges are
-// listed here by card title.
+// Stopgap: cards have no stable key or badge field yet, so the design's "New"
+// badges and FeatureArt pictures are listed here by card title.
 const isNew = new Set(["Page builder", "Live preview", "Globals", "Saved views", "Focus mode", "Site check", "Previews", "Readiness score", "Cloudflare, explained", "Signed bots", "AI usage policy"]);
 const Wrapper = heading ? "section" : "div";
 ---

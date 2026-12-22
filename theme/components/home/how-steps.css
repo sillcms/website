@@ -46,7 +46,8 @@ html[data-theme="sill-site"] {
     width: 100%;
     max-width: 560px;
   }
-  /* The terminal follows the open item. */
+  /* The terminal follows the open item, or the first item when all are closed. */
+  .fd:not(:has(.fd-item[open])) .fd-panel-1,
   .fd:has(.fd-item:nth-child(1)[open]) .fd-panel-1,
   .fd:has(.fd-item:nth-child(2)[open]) .fd-panel-2,
   .fd:has(.fd-item:nth-child(3)[open]) .fd-panel-3,

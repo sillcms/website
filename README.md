@@ -161,8 +161,9 @@ Two rules keep the words in the admin:
   previews) are the design's markup drawn as static HTML. They are hidden from screen readers or labelled as one
   image, and nothing in them is a control.
 
-One stopgap is written down where it lives: the front-door diagram names its visitor box, which goes away when Sill
-cards gain the field.
+The diagram stopgaps are written down where they live: the front-door diagram's visitor box and "Private network"
+label are component text until Sill's page sections have diagram fields that can carry them. The features page's admin
+pictures and "New" badges are likewise keyed by card title until cards have a stable key or badge field.
 
 ### Styles
 

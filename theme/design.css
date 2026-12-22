@@ -281,8 +281,9 @@ html[data-theme="sill-site"] {
   .mcard { display: flex; flex-direction: column; min-width: 0; }
   .shot { border-radius: 16px; background: #FFFFFF; padding: clamp(18px, 2.4vw, 28px); box-shadow: 0 1px 2px rgba(36, 28, 74, 0.06), 0 30px 60px -36px rgba(36, 28, 74, 0.35); min-height: 280px; font-size: 14px; }
   .mlink { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; color: #6347E0; text-decoration: none; }
-  .mlink svg { transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1); }
-  @media (hover: hover) and (pointer: fine) { .mlink:hover { color: #4A32C0; } .mlink:hover svg { translate: 3px 0; } }
+  @media (prefers-reduced-motion: no-preference) { .mlink svg { transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1); } }
+  @media (hover: hover) and (pointer: fine) { .mlink:hover { color: #4A32C0; } }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .mlink:hover svg { translate: 3px 0; } }
   .mlink:focus-visible { outline: 2px solid #6347E0; outline-offset: 3px; border-radius: 4px; }
   /* Editorial board: an approved card leaves In review and lands in Published. */
   .bslot { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 320ms cubic-bezier(0.77, 0, 0.175, 1), margin-bottom 320ms cubic-bezier(0.77, 0, 0.175, 1); }
