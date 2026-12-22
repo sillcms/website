@@ -19,6 +19,7 @@ import os
 import struct
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 import zlib
@@ -78,7 +79,18 @@ def png(width, height, rgb):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + chunk(b"IDAT", raw) + chunk(b"IEND", b"")
 
 
-def upload(name, rgb):
+def logo_image(name, rgb):
+    query = urllib.parse.urlencode({"q": name, "type": "image", "limit": 100})
+    found, _ = call("GET", f"/media?{query}")
+    alt = name.rsplit(".", 1)[0].replace("-", " ").title()
+    for item in found.get("data", []):
+        if (item.get("filename") == name and item.get("mime") == "image/png"
+                and item.get("width") == 240 and item.get("height") == 80 and item.get("url")):
+            return {"src": item["url"], "alt": item.get("alt") or alt, "width": 240, "height": 80}
+    return upload(name, rgb, alt)
+
+
+def upload(name, rgb, alt):
     boundary = uuid.uuid4().hex
     body = (
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
@@ -86,7 +98,7 @@ def upload(name, rgb):
     ).encode() + png(240, 80, rgb) + f"\r\n--{boundary}--\r\n".encode()
     media, _ = call("POST", "/media", raw=body, content_type=f"multipart/form-data; boundary={boundary}")
     media = media.get("data", media)
-    return {"src": media["url"], "alt": name.rsplit(".", 1)[0].replace("-", " ").title(), "width": 240, "height": 80}
+    return {"src": media["url"], "alt": alt, "width": 240, "height": 80}
 
 
 def block(text, style="normal"):
@@ -192,11 +204,16 @@ def heading(label, children):
 
 def main():
     sign_in()
-    logos = [upload("logo-one.png", (36, 28, 74)), upload("logo-two.png", (99, 71, 224)), upload("logo-three.png", (78, 70, 112))]
-    upsert_page("theme-test", "Theme test", test_body(logos))
     home = find_page("home")
-    if home:
-        save_published(home["id"], home_body(), home.get("title") or "Home")
+    if not home:
+        sys.exit(f"seed-local: no page with slug 'home' in language {LANG!r}; create it before seeding")
+    globals_list, _ = call("GET", "/globals")
+    footer = next((item for item in globals_list.get("data", []) if item.get("key") == "footer_text"), None)
+    if not footer:
+        sys.exit("seed-local: no 'footer_text' global; create it before seeding")
+    logos = [logo_image("logo-one.png", (36, 28, 74)), logo_image("logo-two.png", (99, 71, 224)), logo_image("logo-three.png", (78, 70, 112))]
+    upsert_page("theme-test", "Theme test", test_body(logos))
+    save_published(home["id"], home_body(), home.get("title") or "Home")
     call("PUT", f"/menus/main/{LANG}", {"name": "Main", "items": [
         url("Features", "/features/"), url("Docs", DOCS), url("Theme test", "/theme-test/"), url("GitHub", REPO),
     ]})
@@ -205,12 +222,9 @@ def main():
         heading("Docs", [url("Quick start", DOCS), url("Hosting", DOCS)]),
         heading("Project", [url("GitHub", REPO), url("Contributing", REPO + "/blob/main/CONTRIBUTING.md")]),
     ]})
-    globals_list, _ = call("GET", "/globals")
-    for item in globals_list.get("data", []):
-        if item["key"] == "footer_text":
-            values = dict(item.get("values") or {})
-            values[LANG] = "An open-source CMS in Go and Astro. MIT licensed."
-            call("PUT", f"/globals/{item['id']}", {"label": item["label"], "type": item["type"], "public": item["public"], "values": values})
+    values = dict(footer.get("values") or {})
+    values[LANG] = "An open-source CMS in Go and Astro. MIT licensed."
+    call("PUT", f"/globals/{footer['id']}", {"label": footer["label"], "type": footer["type"], "public": footer["public"], "values": values})
     print("seeded /theme-test/, the home page, the main and footer menus and the footer text")
 
 

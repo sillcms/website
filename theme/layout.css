@@ -260,7 +260,6 @@ html[data-theme="sill-site"] {
     padding-inline-start: var(--space-5);
   }
 
-  /* Buttons (site kit): 44 px tall at least, 10 px corners, press to 0.97. */
   :is(.sill-button, .cms-button) {
     display: inline-flex;
     align-items: center;
@@ -323,8 +322,6 @@ html[data-theme="sill-site"] {
     }
   }
 
-  /* Header: logo and status pill on the left, links and one repository
-     button on the right. At phone width the links wrap under the logo. */
   .site-header {
     position: relative;
     z-index: 10;
