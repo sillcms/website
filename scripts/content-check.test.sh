@@ -162,6 +162,8 @@ d="$(case_dir alt-media-lang-ok)"; edit "$d" 'write("media.jsonl", json.dumps({"
 expect "media record with alt in every entry language passes" 0 "content-check: ok" "$d"
 d="$(case_dir alt-media-lang)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":"a.png","mime":"image/png","alt":{"fr":"Un graphique"}}).encode()+b"\n"); write("media/ab/a.png", b"png"); m=manifest(); m["files"]=[{"path":"media/ab/a.png","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
 expect "media record missing alt in an entry language fails" 1 "image without alt text in en" "$d"
+d="$(case_dir media-dup)"; edit "$d" 'write("media.jsonl", b"".join(json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":n,"mime":"text/plain"}).encode()+b"\n" for n in ("a.txt","b.txt"))); m=manifest(); m["files"]=[]; save(m)'
+expect "two media records with one id fail" 1 "duplicate media id" "$d"
 
 # --- manifest: one thing wrong at a time
 d="$(case_dir m-changed)"; edit "$d" 'write("entries.jsonl", open(path("entries.jsonl"),"rb").read()+b"\n")' no-manifest
@@ -182,6 +184,8 @@ d="$(case_dir m-link)"; edit "$d" 'os.symlink("entries.jsonl", path("media.link"
 expect "linked file fails" 1 "a link" "$d"
 d="$(case_dir m-stray)"; edit "$d" 'write("notes.txt", b"hello")' no-manifest
 expect "unmanaged file fails" 1 "not a file an export writes" "$d"
+d="$(case_dir m-null)"; edit "$d" 'write("manifest.json", b"null\n")' no-manifest
+expect "manifest containing only null fails" 1 "no files list" "$d"
 
 # --- round 2: paths by policy, not by a list of folders (item 4)
 d="$(case_dir usr-path)"; edit "$d" 'new_entry(excerpt="see /usr/local/share/site.png")'
@@ -313,6 +317,24 @@ EOF
 if [[ "$code" != 0 && "$out" == *"injected failure"* ]] && same_as_before; then
   echo "ok   a failed move during the swap restores the previous export"
 else echo "FAIL rollback: $code $out"; fails=$((fails + 1)); fi
+
+make_zip "$d"; fresh_repo
+out="$(python3 -I - "$work/repo/scripts/content-export" 2>&1 <<'EOF'
+import os, runpy, sys
+real = os.rename
+def interrupting(src, dst, *a, **kw):  # an interrupt lands just after entries.jsonl is moved aside
+    result = real(src, dst, *a, **kw)
+    if os.path.basename(str(src)) == "entries.jsonl" and ".content-previous-" in str(dst):
+        raise KeyboardInterrupt
+    return result
+os.rename = interrupting
+sys.argv = [sys.argv[1]]
+runpy.run_path(sys.argv[0], run_name="__main__")
+EOF
+)" && code=0 || code=$?
+if [[ "$code" != 0 ]] && same_as_before; then
+  echo "ok   an interrupt after moving a file aside restores the previous export"
+else echo "FAIL interrupted rollback: $code $out"; fails=$((fails + 1)); fi
 
 if (( fails )); then echo "$fails failed"; exit 1; fi
 echo "all passed"

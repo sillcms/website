@@ -109,20 +109,23 @@ def replace_managed(stage, plan):
     step fails, so content/ holds either the old export or the new one. Anything
     else in content/ (README.md, untracked files) is left alone."""
     backup = tempfile.mkdtemp(prefix=".content-previous-", dir=os.path.dirname(OUT))
-    moved_out, moved_in = [], []
+    old_names = {name for name in MANAGED_TOP if os.path.lexists(os.path.join(OUT, name))}
     try:
-        for name in sorted(MANAGED_TOP):
-            if os.path.lexists(os.path.join(OUT, name)):
-                os.rename(os.path.join(OUT, name), os.path.join(backup, name))
-                moved_out.append(name)
+        for name in sorted(old_names):
+            os.rename(os.path.join(OUT, name), os.path.join(backup, name))
         for name in plan:
             os.rename(os.path.join(stage, name), os.path.join(OUT, name))
-            moved_in.append(name)
     except BaseException:
         try:
-            for name in moved_in:
+            # Read progress back from the backup: an interrupt can land between
+            # a rename and the statement that would have recorded it.
+            for name in plan:
+                if name not in old_names:
+                    remove(os.path.join(OUT, name))
+            for name in sorted(os.listdir(backup)):
+                if name not in MANAGED_TOP:
+                    continue
                 remove(os.path.join(OUT, name))
-            for name in moved_out:
                 os.rename(os.path.join(backup, name), os.path.join(OUT, name))
         except OSError:
             # Never delete the only copy of the previous export.

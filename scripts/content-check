@@ -289,7 +289,8 @@ def main():
 
     entries = read_jsonl("entries.jsonl") if readable["entries.jsonl"] else []
     media = read_jsonl("media.jsonl") if readable["media.jsonl"] else []
-    manifest = None
+    no_manifest = object()
+    manifest = no_manifest
     if readable["manifest.json"]:
         try:
             with open(os.path.join(DIR, "manifest.json"), encoding="utf-8") as f:
@@ -328,7 +329,11 @@ def main():
             problems.append(f"{where}: not an object")
             continue
         where += f" ({item.get('filename')})"
-        media_ids.add(item.get("id"))
+        media_id = item.get("id")
+        if isinstance(media_id, str) and media_id:
+            if media_id in media_ids:
+                problems.append(f"{where}: duplicate media id {media_id}")
+            media_ids.add(media_id)
         walk(where, item, "")
         alt = item.get("alt")
         if str(item.get("mime", "")).startswith("image/"):
@@ -339,7 +344,7 @@ def main():
             elif not (isinstance(alt, str) and alt.strip()):
                 problems.append(f"{where}: image without alt text")
 
-    if manifest is not None:
+    if manifest is not no_manifest:
         walk("manifest.json", manifest, "")
         check_manifest(manifest, files, len(entries), media_ids)
 
