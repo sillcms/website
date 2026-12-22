@@ -41,10 +41,13 @@ describe("motion that starts by itself", () => {
     expect(css).toContain(".sf-n12 { visibility: hidden; }");
   });
 
-  test("the link chevron moves only when motion is preferred", () => {
+  test("the link chevron moves only when motion is preferred, forward in each writing direction", () => {
     const css = read("design.css");
-    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.mlink svg \{ transition:/);
-    expect(css).toMatch(/@media \(hover: hover\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\)[\s\S]*?\.mlink:hover svg/);
+    const motion = blockAt(css, "@media (prefers-reduced-motion: no-preference) { .mlink svg");
+    expect(motion).toContain("transition: translate");
+    const hover = blockAt(css, "@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    expect(hover).toContain(".mlink:hover svg { translate: 3px 0; }");
+    expect(hover).toContain('&:root[dir="rtl"] .mlink:hover svg { translate: -3px 0; }');
   });
 });
 

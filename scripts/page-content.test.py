@@ -111,6 +111,10 @@ wp_cell = comparison_row(wordpress, "Between visitors and the database")["cells"
 check("plugin qualification", "when WordPress handles the request" in wp_cell and "on each request" not in wp_cell,
       f"WordPress comparison cell says {wp_cell!r}")
 
+home_why = next((text for text in strings(home) if "Plugin-based CMSs" in text), "")
+check("plugin qualification", "Plugin-based CMSs put third-party code between your visitors and your database when the application handles the request." in home_why,
+      f"home comparison says {home_why!r}")
+
 if failures:
     for failure in failures:
         print("FAIL", failure)
