@@ -22,6 +22,9 @@ Sill is in early access. This repository holds the site's theme and its pages, a
 | `scripts/build-content.py` | Sets the menus and footer globals on an install through the admin API (never the pages) |
 | `scripts/content-export` | Exports the pages from an install into `content/` and checks them |
 | `scripts/content-check` | Fails on a local path, email address, named quote, listed personal name, unpublished page, image without alt text or a manifest that does not match the export |
+| `scripts/build-static.py` | Builds the deployable static export in a throwaway Sill install |
+| `scripts/upload-media.py` | Uploads media files named in the content export's manifest to an S3-compatible bucket, only when their SHA-256 changed |
+| `deploy/headers.template` | The security response headers merged into the static export |
 
 The theme has no inline JavaScript or CSS: no `<style>` element, no `style` attribute and no inline `<script>`, so it
 runs under a strict Content Security Policy. Styles are `.css` files, each rule scoped to
@@ -77,6 +80,68 @@ renderer's own URL) to see a change at once.
 After editing pages in the admin, run `scripts/content-export` and commit `content/` when the check passes.
 [content/README.md](content/README.md) has the details, the capabilities each step needs, and what the import does
 not carry yet (media, sillcms/sill#766).
+
+## Build the static export
+
+`scripts/build-static.py` builds the deployable export without touching the Sill checkout it reads. It copies the checkout, mounts this theme in the copy, starts a throwaway PostgreSQL container, imports `content/entries.jsonl`, sets the menus and footer globals, runs the API in static mode, and waits for the static build that contains them. The container, API process and temporary copy are removed when the script exits. It refuses to replace an existing output directory.
+
+You need Python 3, Docker, Go, Bun and rsync. Build a preview export with:
+
+```sh
+SITE_URL=https://example.com \
+MEDIA_PUBLIC_URL=https://media.example.com \
+SITE_NOINDEX=1 \
+python3 scripts/build-static.py ../sill static-export
+```
+
+Use the site's real public address for `SITE_URL` and the public address of the media bucket for `MEDIA_PUBLIC_URL` in a production build. Leave `SITE_NOINDEX` unset for production; `SITE_NOINDEX=1` makes Sill write `X-Robots-Tag: noindex, nofollow` and a disallowing `robots.txt` for a preview build.
+
+The export holds `index.html` and one directory per page, the Markdown, feed, sitemap and agent files, the theme assets, `404.html`, `_redirects` and `_headers`. The build merges `deploy/headers.template` into the `/*` rule in Sill's generated `_headers`. Its Content Security Policy has no `unsafe-inline`; `img-src` allows `'self'`, the `data:` placeholders Sill uses and the origin of `MEDIA_PUBLIC_URL`.
+
+`content/` currently has no media records or files because `sill entries import` does not import them yet ([sillcms/sill#766](https://github.com/sillcms/sill/issues/766)). The current pages use no uploaded images, so this does not change the exported site; it does mean the media upload path cannot yet be exercised end to end from a CMS upload.
+
+## Upload media
+
+`scripts/upload-media.py` reads only files under `media/` that `content/manifest.json` lists, checks each file's size and SHA-256 against the manifest, and maps `media/<key>` to the object key `<key>`. It stores the SHA-256 in `x-amz-meta-sha256`. On a later run it sends `HEAD` for each object and uploads only an object whose hash or size differs; it never deletes objects. PDF files are sent as attachments, matching Sill's own media serving.
+
+For Cloudflare R2 the variables are:
+
+```sh
+MEDIA_S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com \
+MEDIA_S3_BUCKET=<bucket> \
+MEDIA_S3_ACCESS_KEY_ID=<access-key-id> \
+MEDIA_S3_SECRET_ACCESS_KEY=<secret-access-key> \
+python3 scripts/upload-media.py content
+```
+
+`MEDIA_S3_REGION` defaults to `auto`, which R2 expects; set it to the bucket's region for another S3 service. Set `MEDIA_S3_PATH_STYLE=true` only for a local or fake server that needs path-style addresses.
+
+Run the test suite with:
+
+```sh
+python3 scripts/upload-media.test.py
+```
+
+The tests use an in-process fake S3 server. They prove the first run uploads both fixture files, an unchanged second run uploads nothing, a changed file uploads alone, and a file that no longer matches the manifest stops the upload before any `PUT`. They do not use a real account.
+
+## What the owner creates before deployment
+
+The pull-request workflow only builds and uploads the export artifact. It has no deploy job and uses no secrets. Before a deploy job can be added, the owner creates:
+
+1. A Cloudflare Pages project for direct uploads.
+2. An R2 bucket for original media and a custom media domain for it. Cloudflare says `r2.dev` public bucket addresses are for testing, not production, so the custom domain's address becomes `MEDIA_PUBLIC_URL` ([R2 limits](https://developers.cloudflare.com/r2/platform/limits/)).
+3. A Cloudflare API token with Account **Cloudflare Pages: Edit**, scoped to the account, stored as the `CLOUDFLARE_API_TOKEN` repository secret. Cloudflare's direct-upload guide shows this permission ([Use Direct Upload with continuous integration](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)).
+4. An R2 API token with **Object Read & Write**, scoped to the one media bucket. Store its Access Key ID and Secret Access Key as the `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` repository secrets. Cloudflare's R2 authentication guide describes the token and key pair ([R2 authentication](https://developers.cloudflare.com/r2/api/tokens/)). These are the two tokens the deploy job needs: one Pages token and one R2 token.
+5. The site's custom domain on the Pages project.
+6. The Cloudflare account ID as the `CLOUDFLARE_ACCOUNT_ID` repository variable. It is an identifier, not a secret.
+
+At the site's current size (four pages and no uploaded media), the published free-tier limits are enough. Cloudflare lists 500 builds a month, one build at a time, 20,000 files and 25 MiB a file for free Pages projects ([Pages limits](https://developers.cloudflare.com/pages/platform/limits/)). R2's free tier is 10 GB-month of standard storage, 1 million Class A operations and 10 million Class B operations a month, with free egress ([R2 pricing](https://developers.cloudflare.com/r2/pricing/)). Recheck those pages before adding large media or frequent deploys; the limits can change.
+
+## Preview drafts
+
+Draft preview needs Sill's live renderer. The local run above uses live mode by default; do not set `SITE_RENDER_MODE=static` when previewing. Open an entry in the local admin, edit it, and use the editor's **Live preview** button to open the Preview pane: it renders the current draft, including edits not yet saved to the working draft, with the active theme at a `/preview/lp_...` address. Sill's [admin guide](https://github.com/sillcms/sill/blob/main/docs/guides/admin.md#live-preview) explains the bearer-link behavior and expiry.
+
+The deployed static export has no preview route. A `/preview/...` address there is a missing path and receives the exported `404.html`.
 
 ## How this theme is built
 

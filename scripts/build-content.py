@@ -15,6 +15,7 @@ or when you want these values back.
 
 Usage:
   SILL_API=http://127.0.0.1:8080 SILL_EMAIL=... SILL_PASSWORD=... python3 scripts/build-content.py
+  SILL_API=http://127.0.0.1:8080 SILL_TOKEN=cms_... python3 scripts/build-content.py
 
 The account needs to edit menus and globals: an administrator.
 """
@@ -27,6 +28,7 @@ import urllib.request
 API = os.environ.get("SILL_API", "").rstrip("/")
 EMAIL = os.environ.get("SILL_EMAIL", "")
 PASSWORD = os.environ.get("SILL_PASSWORD", "")
+TOKEN = os.environ.get("SILL_TOKEN", "")
 LANG = os.environ.get("SILL_LANG", "en")
 
 REPO = "https://github.com/sillcms/sill"
@@ -35,8 +37,8 @@ ROADMAP = REPO + "/issues?q=is%3Aissue+is%3Aopen+label%3Aepic"
 CONTRIBUTING = REPO + "/blob/main/CONTRIBUTING.md"
 SECURITY = REPO + "/security"
 
-if not (API and EMAIL and PASSWORD):
-    sys.exit("set SILL_API, SILL_EMAIL and SILL_PASSWORD (see the docstring)")
+if not API or not (TOKEN or (EMAIL and PASSWORD)):
+    sys.exit("set SILL_API and either SILL_TOKEN or SILL_EMAIL and SILL_PASSWORD (see the docstring)")
 
 cookie = ""
 
@@ -47,7 +49,9 @@ def call(method, path, body=None, headers=None):
     req.add_header("x-cms-csrf", "1")
     if data is not None:
         req.add_header("content-type", "application/json")
-    if cookie:
+    if TOKEN:
+        req.add_header("authorization", "Bearer " + TOKEN)
+    elif cookie:
         req.add_header("cookie", cookie)
     for k, v in (headers or {}).items():
         req.add_header(k, v)
@@ -92,7 +96,8 @@ def set_global(items, key, value):
 
 
 def main():
-    sign_in()
+    if not TOKEN:
+        sign_in()
     call("PUT", f"/menus/main/{LANG}", {"name": "Main", "items": [
         url("Features", "/features/"), url("Live or static", "/live-or-static/"), url("Docs", DOCS), url("GitHub", REPO),
     ]})

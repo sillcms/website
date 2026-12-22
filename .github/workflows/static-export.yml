@@ -1,0 +1,61 @@
+name: static export
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-export-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE_URL: https://example.com
+      MEDIA_PUBLIC_URL: https://media.example.com
+      SITE_NOINDEX: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sillcms/sill
+          ref: main
+          path: sill
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: sill/api/go.mod
+          cache-dependency-path: sill/api/go.sum
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.5"
+
+      - name: Media uploader tests
+        run: python3 scripts/upload-media.test.py
+      - name: Build the export
+        run: python3 scripts/build-static.py sill static-export
+      - name: Check the export shape
+        run: |
+          test -f static-export/index.html
+          test -f static-export/404.html
+          grep -q "Content-Security-Policy:" static-export/_headers
+          grep -q "X-Robots-Tag: noindex" static-export/_headers
+          if grep -q "unsafe-inline" static-export/_headers; then
+            echo "unsafe-inline must not be in the Content Security Policy" >&2
+            exit 1
+          fi
+          test "$(grep -c '^/\*\$' static-export/_headers)" -eq 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: static-export
+          path: static-export
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
