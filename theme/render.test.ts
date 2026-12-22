@@ -4,14 +4,20 @@
 // with Astro's container, loaded by a Vite dev server because bun cannot
 // compile .astro files itself (the same way Sill's Section.test.ts does it).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { getViteConfig } from "astro/config";
 import { experimental_AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import { createServer, type ViteDevServer } from "vite";
 import type { PTBlock } from "../../lib/cms";
+import { isKnownSection } from "../../lib/sections";
+import type { Looks } from "./pieces/types";
 
 let vite: ViteDevServer | undefined;
 let sections: AstroComponentFactory;
+let sectionStyles: Looks;
+let exportedStyles: unknown;
 let container: experimental_AstroContainer;
 beforeAll(async () => {
   const config = await getViteConfig({ appType: "custom", logLevel: "silent", server: { middlewareMode: true, hmr: false } })({ command: "serve", mode: "test" });
@@ -21,6 +27,10 @@ beforeAll(async () => {
   const loaded = await vite.ssrLoadModule("/src/themes/sill-site/components/Sections.astro");
   if (typeof loaded.default !== "function") throw new Error("Sections.astro has no default component");
   sections = loaded.default;
+  const loadedStyles = await vite.ssrLoadModule("/src/themes/sill-site/pieces/styles.ts");
+  sectionStyles = loadedStyles.looks;
+  const loadedTheme = await vite.ssrLoadModule("/src/themes/sill-site/index.ts");
+  exportedStyles = loadedTheme.sectionStyles;
   container = await experimental_AstroContainer.create();
 }, 60_000);
 afterAll(async () => {
@@ -33,6 +43,51 @@ const block = (type: string, style: string, key: string, fields: Record<string, 
 const draw = (blocks: PTBlock[], isHome = false) => container.renderToString(sections, { props: { blocks, isHome, slug: "test", title: "Test" } });
 const ids = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
 const labelledBy = (html: string) => [...html.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1]!);
+const labelledSections = (html: string) =>
+  [...html.matchAll(/<section\b[^>]*aria-labelledby="([^"]+)"[^>]*>/g)].flatMap((m) => (typeof m[1] === "string" ? [{ ref: m[1], at: m.index }] : []));
+
+const registryStyles = () => Object.entries(sectionStyles).flatMap(([type, styles]) => (styles ?? []).map((style) => ({ type, ...style })));
+
+describe("the theme's section styles", () => {
+  const declared = (type: string, key: string) => registryStyles().some((style) => style.type === type && style.key === key);
+
+  test("every key is valid and unique per type, with a label and a description", () => {
+    const styles = registryStyles();
+    expect(styles.length).toBeGreaterThan(0);
+    for (const style of styles) {
+      expect(isKnownSection(style.type)).toBe(true);
+      expect(style.key).toMatch(/^[a-z0-9-]{1,40}$/);
+      expect(styles.filter((other) => other.type === style.type && other.key === style.key)).toHaveLength(1);
+      expect(style.label.trim()).not.toBe("");
+      expect(style.description.trim()).not.toBe("");
+    }
+  });
+
+  test("a pair names a declared style, and a style without a piece is some style's pair", () => {
+    const styles = registryStyles();
+    for (const style of styles) {
+      if (style.pair) expect(declared(style.pair.type, style.pair.style)).toBe(true);
+      if (!style.draws) expect(styles.some((lead) => lead.pair?.type === style.type && lead.pair.style === style.key)).toBe(true);
+    }
+  });
+
+  test("the theme module offers this registry to the admin", () => {
+    expect(exportedStyles).toBe(sectionStyles);
+  });
+
+  // In CI the website is checked out with Sill inside it, so the mounted copy
+  // finds content/ five levels up; a local mount beside the website skips this.
+  test("every style the content uses is declared for its section's type", () => {
+    const content = join(import.meta.dir, "../../../../../content/entries.jsonl");
+    if (!existsSync(content)) return;
+    for (const line of readFileSync(content, "utf8").trim().split("\n")) {
+      for (const block of JSON.parse(line).body ?? []) {
+        const style = block.settings?.style;
+        if (typeof style === "string") expect(`${block._type} ${style} ${declared(block._type, style)}`).toBe(`${block._type} ${style} true`);
+      }
+    }
+  });
+});
 
 // Every style of the sectionCards type that draws a heading, with the fields it needs.
 const withHeading = ["white-cards", "request-diagram", "editorial-board", "language-panel", "mode-shots", "importer-panel", "feature-grid", "roadmap", "numbered-steps", "bento", "steps-terminal", "numbered-cards"];
@@ -52,7 +107,17 @@ describe("two sections with the same style on one page", () => {
         const at = html.indexOf(heading);
         expect(at).toBeGreaterThan(-1);
       }
-      if (style !== "numbered-cards") expect(new Set(refs).size).toBe(refs.length);
+      if (style !== "numbered-cards") {
+        expect(new Set(refs).size).toBe(refs.length);
+        const sections = labelledSections(html);
+        expect(sections).toHaveLength(2);
+        sections.forEach((section, i) => {
+          const end = sections[i + 1]?.at ?? html.length;
+          const heading = /<h[1-6]\b[^>]*\sid="([^"]+)"/.exec(html.slice(section.at, end));
+          if (!heading) throw new Error(`${style}: no heading after ${section.ref}`);
+          expect(heading[1]).toBe(section.ref);
+        });
+      }
     });
   }
 

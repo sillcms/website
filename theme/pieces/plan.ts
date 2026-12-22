@@ -5,11 +5,8 @@ import { sectionStyle, type SectionType } from "../../../lib/sections";
 import type { Draw, Look, Looks } from "./types";
 
 export interface Registry {
-  /** The theme's section styles (styles.ts). */
   looks: Looks;
-  /** The piece for a section type with no style picked. */
   byType: Partial<Record<SectionType, Draw>>;
-  /** The home page's opening hero. */
   homeHero: Draw;
 }
 
@@ -38,7 +35,6 @@ export function planRuns(registry: Registry, visible: PTBlock[], isHome: boolean
     if (draw) {
       const want = lookOf(registry, block)?.pair;
       const next = visible[i + 1];
-      // The next section joins only with the type and the style the look names.
       const pair = want && next && next._type === want.type && lookOf(registry, next)?.key === want.style ? next : undefined;
       if (pair) i++;
       runs.push({ kind: "piece", draw, block, pair });

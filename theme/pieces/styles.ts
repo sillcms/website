@@ -1,15 +1,7 @@
-// The theme's section styles: every look the design has for a page section,
-// by section type. index.ts exports this table as the theme's sectionStyles,
-// so each look shows in the admin's Style dropdown for its type, and an
-// editor picks the look per section (stored as settings.style).
-//
-// `draws` is the component that draws a section with that look. `pair` makes
-// the look take the section right after it too, when that section has the
-// given type and style: the two are one piece of the design. A style with no
-// `draws` is only ever drawn with the section above it; on its own, the
-// section gets the theme's look for its type.
-//
-// Anchor ids play no part here: they are only the targets of links.
+// `draws` exists because these pieces own their whole band rather than fit
+// inside Sill's section wrapper. A style with `pair` is one design piece split
+// over two adjacent sections: the first draws both, so the second has no
+// `draws`. Anchor ids play no part here; they are only link targets.
 import ComingNext from "../components/features/ComingNext.astro";
 import FeatureGroup from "../components/features/FeatureGroup.astro";
 import Agents from "../components/home/Agents.astro";

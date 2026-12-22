@@ -1,7 +1,6 @@
 ---
-// The home page (slug "home"). The same dispatcher as any page, with the home
-// pieces switched on: the violet hero band the header sits on, and the
-// home-only section styles in pieces/styles.ts.
+// The home page (slug "home"). Only its opening hero is home-specific; the
+// section styles in pieces/styles.ts are available on any page.
 import type { Entry as CmsEntry, Language, SiteSettings } from "../../lib/cms";
 import { opensWithHero } from "./lib";
 import Sections from "./components/Sections.astro";
