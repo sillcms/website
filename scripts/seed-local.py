@@ -14,6 +14,7 @@ Usage:
 Only for a local development database: it replaces the home page body and both
 menus in the default language.
 """
+import hashlib
 import json
 import os
 import struct
@@ -80,13 +81,19 @@ def png(width, height, rgb):
 
 
 def logo_image(name, rgb):
-    query = urllib.parse.urlencode({"q": name, "type": "image", "limit": 100})
-    found, _ = call("GET", f"/media?{query}")
+    digest = hashlib.sha256(png(240, 80, rgb)).hexdigest()
     alt = name.rsplit(".", 1)[0].replace("-", " ").title()
-    for item in found.get("data", []):
-        if (item.get("filename") == name and item.get("mime") == "image/png"
-                and item.get("width") == 240 and item.get("height") == 80 and item.get("url")):
-            return {"src": item["url"], "alt": item.get("alt") or alt, "width": 240, "height": 80}
+    offset = 0
+    while True:
+        query = urllib.parse.urlencode({"q": name, "type": "image", "limit": 100, "offset": offset})
+        found, _ = call("GET", f"/media?{query}")
+        items = found.get("data", [])
+        for item in items:
+            if item.get("sha256") == digest and item.get("url"):
+                return {"src": item["url"], "alt": item.get("alt") or alt, "width": 240, "height": 80}
+        if len(items) < 100:
+            break
+        offset += len(items)
     return upload(name, rgb, alt)
 
 

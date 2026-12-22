@@ -10,7 +10,7 @@ ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
 
 cat >"$work/fake-admin.py" <<'PY'
-import http.server, json, re, sys, urllib.parse, uuid
+import hashlib, http.server, json, re, sys, urllib.parse, uuid
 
 state_path, port_file = sys.argv[1], sys.argv[2]
 prefix = "/api/v1/admin"
@@ -65,9 +65,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if path == "/media":
             match = re.search(rb'filename="([^"]+)"', body)
             name = (match.group(1).decode() if match else "upload.bin")
+            payload = re.search(rb"\r\n\r\n(.*)\r\n--", body, re.DOTALL)
             media = {
                 "id": str(uuid.uuid4()), "filename": name, "mime": "image/png", "width": 240, "height": 80,
                 "alt": "", "url": "/media/" + str(state["uploads"] + 1) + "/" + name,
+                "sha256": hashlib.sha256(payload.group(1) if payload else body).hexdigest(),
             }
             state["media"].append(media)
             state["uploads"] += 1
@@ -106,7 +108,9 @@ class H(http.server.BaseHTTPRequestHandler):
             q = (query.get("q") or [""])[0].lower()
             kind = (query.get("type") or [""])[0]
             rows = [m for m in state["media"] if q in m["filename"].lower() and (not kind or (kind == "image") == m["mime"].startswith("image/"))]
-            self.reply({"data": rows, "total": len(rows), "total_bytes": 0})
+            limit = int((query.get("limit") or ["50"])[0])
+            offset = int((query.get("offset") or ["0"])[0])
+            self.reply({"data": rows[offset:offset + limit], "total": len(rows), "total_bytes": 0})
             return
         if path == "/globals":
             rows = [{"id": "g1", "key": "footer_text", "label": "Footer text", "type": "text", "public": True, "values": {}}] if state["footer"] else []
@@ -171,6 +175,34 @@ run_seed() {
   out="$(SILL_API="$SILL_API" SILL_EMAIL=admin@example.test SILL_PASSWORD=x python3 "$script" 2>&1)" && code=0 || code=$?
 }
 
+add_media() { # <filename> <sha256> <url>
+  python3 -I - "$work/state.json" "$1" "$2" "$3" <<'PY'
+import json, sys, uuid
+path, filename, sha256, url = sys.argv[1:5]
+with open(path) as f:
+    state = json.load(f)
+state["media"].append({"id": str(uuid.uuid4()), "filename": filename, "mime": "image/png", "width": 240, "height": 80, "alt": "", "url": url, "sha256": sha256})
+with open(path, "w") as f:
+    json.dump(state, f)
+PY
+}
+media_sha() { python3 -I - "$work/state.json" "$1" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    state = json.load(f)
+print(next(m["sha256"] for m in state["media"] if m["filename"] == sys.argv[2]))
+PY
+}
+
+theme_logo_src() { python3 -I - "$work/state.json" "$1" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    state = json.load(f)
+logos = next(b["logos"] for b in state["entries"]["entry-1"]["body"] if b.get("_type") == "sectionLogos")
+print(logos[int(sys.argv[2])]["src"])
+PY
+}
+
 reset_state true true
 python3 -I "$work/fake-admin.py" "$work/state.json" "$work/port" & server=$!; disown "$server"
 for _ in $(seq 50); do [[ -s "$work/port" ]] && break; sleep 0.1; done
@@ -184,6 +216,28 @@ run_seed
 [[ "$code" == 0 ]] && ok "reseed succeeds" || { bad "reseed succeeds"; echo "$out"; }
 [[ "$(state_value '["uploads"]')" == 3 ]] && ok "reseed reuses the placeholders" || bad "reseed reuses the placeholders"
 [[ "$(state_value '["footer_value"]')" == "An open-source CMS in Go and Astro. MIT licensed." ]] && ok "footer text is written" || bad "footer text is written"
+
+logo_one_sha="$(media_sha logo-one.png)"
+wrong_sha=0000000000000000000000000000000000000000000000000000000000000000
+
+reset_state true true
+add_media logo-one.png "$wrong_sha" /media/impostor/logo-one.png
+run_seed
+if [[ "$code" == 0 && "$(state_value '["uploads"]')" == 3 ]]; then
+  ok "same name and dimensions with different pixels is not reused"
+else
+  bad "same name and dimensions with different pixels is not reused"; echo "exit $code: $out"
+fi
+
+reset_state true true
+for n in $(seq 1 100); do add_media logo-one.png "$wrong_sha" "/media/old-$n/logo-one.png"; done
+add_media logo-one.png "$logo_one_sha" /media/owned/logo-one.png
+run_seed
+if [[ "$code" == 0 && "$(state_value '["uploads"]')" == 2 && "$(theme_logo_src 0)" == "/media/owned/logo-one.png" ]]; then
+  ok "a placeholder after the first page of media is reused"
+else
+  bad "a placeholder after the first page of media is reused"; echo "exit $code: $out"
+fi
 
 reset_state false true
 run_seed

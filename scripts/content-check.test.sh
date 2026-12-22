@@ -165,6 +165,14 @@ expect "media record missing alt in an entry language fails" 1 "image without al
 d="$(case_dir media-dup)"; edit "$d" 'write("media.jsonl", b"".join(json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":n,"mime":"text/plain"}).encode()+b"\n" for n in ("a.txt","b.txt"))); m=manifest(); m["files"]=[]; save(m)'
 expect "two media records with one id fail" 1 "duplicate media id" "$d"
 
+media_files='write("media/ab/a.txt", b"x"); m=manifest(); m["files"]=[{"path":"media/ab/a.txt","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
+d="$(case_dir media-id-missing)"; edit "$d" 'write("media.jsonl", json.dumps({"filename":"a.txt","mime":"text/plain"}).encode()+b"\n"); '"$media_files"
+expect "media record with a missing id fails" 1 "unusable media id" "$d"
+d="$(case_dir media-id-empty)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"","filename":"a.txt","mime":"text/plain"}).encode()+b"\n"); '"$media_files"
+expect "media record with an empty id fails" 1 "unusable media id" "$d"
+d="$(case_dir media-id-nonstring)"; edit "$d" 'write("media.jsonl", json.dumps({"id":42,"filename":"a.txt","mime":"text/plain"}).encode()+b"\n"); '"$media_files"
+expect "media record with a non-string id fails" 1 "unusable media id" "$d"
+
 # --- manifest: one thing wrong at a time
 d="$(case_dir m-changed)"; edit "$d" 'write("entries.jsonl", open(path("entries.jsonl"),"rb").read()+b"\n")' no-manifest
 expect "file changed after export fails" 1 "differs from its size or SHA-256" "$d"

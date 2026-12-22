@@ -330,7 +330,9 @@ def main():
             continue
         where += f" ({item.get('filename')})"
         media_id = item.get("id")
-        if isinstance(media_id, str) and media_id:
+        if not isinstance(media_id, str) or not media_id.strip():
+            problems.append(f"{where}: unusable media id")
+        else:
             if media_id in media_ids:
                 problems.append(f"{where}: duplicate media id {media_id}")
             media_ids.add(media_id)
