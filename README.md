@@ -83,7 +83,7 @@ not carry yet (media, sillcms/sill#766).
 
 ## Build the static export
 
-`scripts/build-static.py` builds the deployable export without touching the Sill checkout it reads. It copies the checkout, mounts this theme in the copy, starts a throwaway PostgreSQL container, imports `content/entries.jsonl`, sets the menus and footer globals, runs the API in static mode, and waits for the static build that contains them. When the script exits, including after Ctrl+C or SIGTERM, it removes the container, stops every process that runs from its temporary folder, and removes that folder and the staging folder.
+`scripts/build-static.py` builds the deployable export without touching the Sill checkout it reads. It copies the checkout, mounts this theme in the copy, starts a throwaway PostgreSQL container, imports `content/entries.jsonl`, sets the menus and footer globals, runs the API in static mode, and waits for the static build that contains them. When the script exits, including after Ctrl+C or SIGTERM, it removes the container, stops the Sill server and every process it started, and removes that folder and the staging folder.
 
 The output folder must not exist yet: the script refuses an existing file, folder or symlink of that name before it starts. Build each export into a new folder and point the host at it. The export is assembled in a hidden staging folder beside the output and renamed into place once, when it is complete.
 

@@ -167,47 +167,26 @@ def stop_postgres(container):
     subprocess.run(["docker", "rm", "-f", container], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
 
 
-def folder_processes(work):
-    """PIDs whose command line or working directory names the build's temporary folder."""
-    name = work.name
-    listing = subprocess.run(
-        ["ps", "-axww", "-o", "pid=,args="],
-        text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10,
-    ).stdout
+def session_processes(session):
+    """PIDs in the session, which children keep after their parent exits."""
+    listing = subprocess.run(["ps", "-axo", "pid="], text=True, stdout=subprocess.PIPE, timeout=10, check=True).stdout
     pids = set()
-    for line in listing.splitlines():
-        parts = line.strip().split(None, 1)
-        if len(parts) == 2 and name in parts[1]:
-            pids.add(int(parts[0]))
-    if os.path.isdir("/proc/self"):
-        for entry in os.listdir("/proc"):
-            if entry.isdigit():
-                try:
-                    if name in os.readlink(f"/proc/{entry}/cwd"):
-                        pids.add(int(entry))
-                except OSError:
-                    pass
-    else:
-        listing = subprocess.run(
-            ["lsof", "-a", "-d", "cwd", "-Fpn"],
-            text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30,
-        ).stdout
-        pid = 0
-        for line in listing.splitlines():
-            if line.startswith("p"):
-                pid = int(line[1:])
-            elif line.startswith("n") and name in line:
+    for pid in map(int, listing.split()):
+        try:
+            if os.getsid(pid) == session:
                 pids.add(pid)
-    pids.discard(os.getpid())
+        except OSError:
+            pass
     return pids
 
 
-def stop_folder_processes(work):
+def stop_session(process):
     for signum, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
         signalled = set()
         deadline = time.monotonic() + grace
         while time.monotonic() < deadline:
-            pids = folder_processes(work)
+            process.poll()  # Reaps the leader, which would otherwise stay listed.
+            pids = session_processes(process.pid)
             if not pids:
                 return
             for pid in pids - signalled:
@@ -217,8 +196,7 @@ def stop_folder_processes(work):
                     pass
             signalled |= pids
             time.sleep(0.1)
-    if folder_processes(work):
-        raise BuildError("a build process did not exit")
+    raise BuildError("a build process did not exit")
 
 
 def extract_token(output):
@@ -320,8 +298,7 @@ def main():
         raise BuildError(f"not a Sill checkout: {source}")
     refuse_existing_output(output)
     site_url, media_public_url, noindex = validate_environment()
-    commands = ("docker", "go", "bun") + (() if os.path.isdir("/proc/self") else ("lsof",))
-    for command in commands:
+    for command in ("docker", "go", "bun"):
         if not shutil.which(command):
             raise BuildError(f"missing command: {command}")
 
@@ -329,8 +306,6 @@ def main():
     with contextlib.ExitStack() as resources:
         work = Path(tempfile.mkdtemp(prefix="sill-static-work-"))
         resources.callback(cleanup_resource, "the temporary copy of Sill", lambda: remove_tree(work))
-        # Registered after the folder, so it runs before the folder is removed.
-        resources.callback(cleanup_resource, "the build processes", lambda: stop_folder_processes(work))
         copy_sill(source, work / "sill")
         run([str(repo / "scripts" / "run-local.sh"), str(work / "sill")])
         run(["bun", "install", "--frozen-lockfile"], cwd=work / "sill" / "web")
@@ -410,7 +385,7 @@ def main():
                     stdin=subprocess.DEVNULL,
                     start_new_session=True,
                 )
-                process_resources.callback(cleanup_resource, "the Sill processes", lambda: stop_folder_processes(work))
+                process_resources.callback(cleanup_resource, "the Sill processes", lambda: stop_session(process))
                 wait_http(api_url + "/readyz", process)
                 content_env = os.environ.copy()
                 content_env.update({"SILL_API": api_url, "SILL_TOKEN": token})

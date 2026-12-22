@@ -89,30 +89,30 @@ def pid_running(pid):
     return bool(result.stdout.strip()) and not result.stdout.strip().startswith("Z")
 
 
-def test_folder_processes_unit(root):
-    work = root / ("sill-static-work-proof-" + uuid.uuid4().hex[:8])
+def test_stop_session_unit(root):
+    work = root / "work"
     work.mkdir()
-    # One survivor is findable only by working directory, the other only by command line.
-    script = (
-        'cd "$1" && { sleep 30 >/dev/null & echo $!; }; cd / && '
-        '{ "$2" -c "import time; time.sleep(30)" "$1/argument" >/dev/null & echo $!; }'
-    )
-    shell = subprocess.run(
-        ["/bin/sh", "-c", script, "sh", str(work), sys.executable],
-        text=True, stdout=subprocess.PIPE, start_new_session=True, timeout=10,
-    )
-    pids = [int(line) for line in shell.stdout.split()]
+    log = work / "server.log"
+    log.touch()
+    # The child has its own process group and outlives the shell; the reader only has the folder open.
+    script = 'set -m; sleep 30 >/dev/null & echo $!'
+    shell = subprocess.Popen(["/bin/sh", "-c", script], cwd=work, text=True, stdout=subprocess.PIPE, start_new_session=True)
+    reader = subprocess.Popen(["tail", "-f", str(log)], cwd=work, stdout=subprocess.DEVNULL)
+    child = int(shell.stdout.read())
+    shell.wait(timeout=10)
     try:
-        if len(pids) != 2 or not all(pid_running(pid) for pid in pids):
-            fail("the fixture did not leave two children behind its exited shell")
-        time.sleep(0.3)
-        BUILD_STATIC.stop_folder_processes(work)
-        if any(pid_running(pid) for pid in pids):
+        if not pid_running(child) or os.getpgid(child) == shell.pid:
+            fail("the fixture did not leave a child in its own group behind its exited shell")
+        BUILD_STATIC.stop_session(shell)
+        if pid_running(child):
             fail("a child of an exited shell survived")
+        if not pid_running(reader.pid):
+            fail("a program that only reads the build's folder was stopped")
     finally:
-        for pid in pids:
-            if pid_running(pid):
-                os.kill(pid, signal.SIGKILL)
+        reader.kill()
+        reader.wait()
+        if pid_running(child):
+            os.kill(child, signal.SIGKILL)
 
 
 def start_decoy():
@@ -201,6 +201,11 @@ def interrupted_build(sill, phase, signal_number, root):
         process.kill()
         process.wait()
         fail("database-start: no build PostgreSQL container appeared")
+    servers = [pid for pid, args in process_arguments(work_token) if args and args[0].endswith(work_token + "/server")]
+    if phase == "export" and not servers:
+        process.kill()
+        process.wait()
+        fail(f"{phase}: the Sill server was not found")
     print(f"{phase}: sending {signal.Signals(signal_number).name}", flush=True)
     os.kill(process.pid, signal_number)
     try:
@@ -220,7 +225,7 @@ def interrupted_build(sill, phase, signal_number, root):
     leftovers = list(tmp_root.iterdir())
     if leftovers:
         fail(f"{phase}: temporary build folders remain: {leftovers}\n{text}")
-    remaining = BUILD_STATIC.folder_processes(tmp_root / work_token)
+    remaining = process_arguments(work_token) + [pid for server in servers for pid in BUILD_STATIC.session_processes(server)]
     if remaining:
         fail(f"{phase}: build processes remain: {remaining}\n{text}")
     if os.path.lexists(output) or list(phase_root.glob(".output.stage-*")):
@@ -243,8 +248,8 @@ def main():
             test_output_refusal_unit(unit)
             print("output: an existing file, folder or symlink was refused", flush=True)
             test_header_rule_unit()
-            test_folder_processes_unit(unit)
-            print("processes: children of an exited shell were found and stopped", flush=True)
+            test_stop_session_unit(unit)
+            print("processes: a child of an exited shell was stopped, a reader of the folder was not", flush=True)
             interrupted_build(sill, "database-start", signal.SIGINT, root)
             interrupted_build(sill, "import", signal.SIGTERM, root)
             interrupted_build(sill, "export", signal.SIGINT, root)
