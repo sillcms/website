@@ -83,7 +83,9 @@ not carry yet (media, sillcms/sill#766).
 
 ## Build the static export
 
-`scripts/build-static.py` builds the deployable export without touching the Sill checkout it reads. It copies the checkout, mounts this theme in the copy, starts a throwaway PostgreSQL container, imports `content/entries.jsonl`, sets the menus and footer globals, runs the API in static mode, and waits for the static build that contains them. The container, API process and temporary copy are removed when the script exits. It refuses to replace an existing output directory.
+`scripts/build-static.py` builds the deployable export without touching the Sill checkout it reads. It copies the checkout, mounts this theme in the copy, starts a throwaway PostgreSQL container, imports `content/entries.jsonl`, sets the menus and footer globals, runs the API in static mode, and waits for the static build that contains them. The container, API and static-build process groups, staging directory and temporary copy each have one cleanup owner and are removed when the script exits, including after Ctrl+C or SIGTERM.
+
+Every finished export carries the hidden marker file `.sill-static-export`. A repeated build may use the same output directory only when that marker is present; the script refuses any other existing file or directory rather than deleting someone else's data. The new export is built in a sibling staging directory and the old export is not moved until the new one is complete. macOS and Linux cannot atomically replace a non-empty directory, so replacement is two renames: the old export moves to a sibling backup, then the complete new export moves into place. A reader can briefly see the output path missing between those renames, but never a partially written new export. If the build fails before replacement, or is interrupted before the new export lands, the old export stays or is restored; after the new export lands the backup is removed. A hard kill in the middle can leave the output path missing and the previous export in a hidden sibling whose name starts with `.<output-name>.previous-` for manual recovery.
 
 You need Python 3, Docker, Go, Bun and rsync. Build a preview export with:
 
@@ -96,13 +98,15 @@ python3 scripts/build-static.py ../sill static-export
 
 Use the site's real public address for `SITE_URL` and the public address of the media bucket for `MEDIA_PUBLIC_URL` in a production build. Leave `SITE_NOINDEX` unset for production; `SITE_NOINDEX=1` makes Sill write `X-Robots-Tag: noindex, nofollow` and a disallowing `robots.txt` for a preview build.
 
+`scripts/build-static.test.py <sill checkout>` proves the cleanup and replacement rules. It runs real Docker builds one after another, interrupts them during database startup, the content import and the static export, and checks that no build container, API process group member, temporary copy or staging directory remains, that the previous export survives, and that a similarly named decoy container is still running. It also unit-checks initial publication, marked replacement, refusal of an unmarked directory and restoration after a failed swap.
+
 The export holds `index.html` and one directory per page, the Markdown, feed, sitemap and agent files, the theme assets, `404.html`, `_redirects` and `_headers`. The build merges `deploy/headers.template` into the `/*` rule in Sill's generated `_headers`. Its Content Security Policy has no `unsafe-inline`; `img-src` allows `'self'`, the `data:` placeholders Sill uses and the origin of `MEDIA_PUBLIC_URL`.
 
 `content/` currently has no media records or files because `sill entries import` does not import them yet ([sillcms/sill#766](https://github.com/sillcms/sill/issues/766)). The current pages use no uploaded images, so this does not change the exported site; it does mean the media upload path cannot yet be exercised end to end from a CMS upload.
 
 ## Upload media
 
-`scripts/upload-media.py` reads only files under `media/` that `content/manifest.json` lists, checks each file's size and SHA-256 against the manifest, and maps `media/<key>` to the object key `<key>`. It stores the SHA-256 in `x-amz-meta-sha256`. On a later run it sends `HEAD` for each object and uploads only an object whose hash or size differs; it never deletes objects. PDF files are sent as attachments, matching Sill's own media serving.
+`scripts/upload-media.py` reads only files under `media/` that `content/manifest.json` lists, checks each file's size and SHA-256 against the manifest, keeps those verified bytes, and maps `media/<key>` to the object key `<key>`. The bytes put into the object are exactly the bytes whose hash was checked. It stores the SHA-256 in `x-amz-meta-sha256`. On a later run it sends `HEAD` for each object and uploads only an object whose hash or size differs; it never deletes objects. PDF files are sent as attachments, matching Sill's own media serving.
 
 For Cloudflare R2 the variables are:
 
@@ -122,11 +126,11 @@ Run the test suite with:
 python3 scripts/upload-media.test.py
 ```
 
-The tests use an in-process fake S3 server. They prove the first run uploads both fixture files, an unchanged second run uploads nothing, a changed file uploads alone, and a file that no longer matches the manifest stops the upload before any `PUT`. They do not use a real account.
+The tests use an in-process fake S3 server. They prove the first run uploads both fixture files, an unchanged second run uploads nothing, a changed file uploads alone, a same-size change after verification cannot alter the bytes sent, and a file that no longer matches the manifest stops the upload before any `PUT`. A fixed AWS SigV4 PUT-object reference vector checks the canonical request and signature for the encoded key `test%24file.text`. They do not use a real account.
 
 ## What the owner creates before deployment
 
-The pull-request workflow only builds and uploads the export artifact. It has no deploy job and uses no secrets. Before a deploy job can be added, the owner creates:
+The pull-request workflow builds and checks separate preview and production export artifacts: the preview must carry noindex on the catch-all header rule and a disallowing robots.txt, while the production export must have no noindex and an allowing catch-all robots.txt group. It has no deploy job and uses no secrets. Before a deploy job can be added, the owner creates:
 
 1. A Cloudflare Pages project for direct uploads.
 2. An R2 bucket for original media and a custom media domain for it. Cloudflare says `r2.dev` public bucket addresses are for testing, not production, so the custom domain's address becomes `MEDIA_PUBLIC_URL` ([R2 limits](https://developers.cloudflare.com/r2/platform/limits/)).

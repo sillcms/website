@@ -52,14 +52,6 @@ def valid_key(key):
     return all(part not in ("", ".", "..") and all(ord(ch) >= 32 and ord(ch) != 127 for ch in part) for part in key.split("/"))
 
 
-def sha256_file(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as file:
-        for chunk in iter(lambda: file.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def media_types(content):
     types = {}
     try:
@@ -107,11 +99,11 @@ def manifest_media(content):
             resolved.relative_to(content.resolve())
         except ValueError:
             raise UploadError(f"manifest lists {path_name}, but it is outside the content directory")
-        actual_size = resolved.stat().st_size
-        actual_hash = sha256_file(resolved)
-        if actual_size != size or actual_hash != sha256:
+        body = resolved.read_bytes()
+        actual_hash = hashlib.sha256(body).hexdigest()
+        if len(body) != size or actual_hash != sha256:
             raise UploadError(f"{path_name} differs from its size or SHA-256 in the manifest")
-        entries.append({"key": key, "path": resolved, "size": size, "sha256": sha256})
+        entries.append({"key": key, "body": body, "size": size, "sha256": sha256})
     return entries
 
 
@@ -119,8 +111,18 @@ def aws_quote(text, safe="/"):
     return urllib.parse.quote(text, safe=safe)
 
 
-def sign_v4(method, host, uri, payload_hash, region, access_key, secret_key, extra_headers):
-    now = dt.datetime.now(dt.timezone.utc)
+def canonical_request(method, uri, payload_hash, headers):
+    canonical_headers = ""
+    for name in sorted(headers):
+        value = " ".join(str(headers[name]).strip().split())
+        canonical_headers += f"{name}:{value}\n"
+    signed_names = ";".join(sorted(headers))
+    canonical = "\n".join([method, uri, "", canonical_headers, signed_names, payload_hash])
+    return canonical, signed_names
+
+
+def sign_v4(method, host, uri, payload_hash, region, access_key, secret_key, extra_headers, now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
     amz_date = now.strftime("%Y%m%dT%H%M%SZ")
     short_date = now.strftime("%Y%m%d")
     headers = {
@@ -129,12 +131,7 @@ def sign_v4(method, host, uri, payload_hash, region, access_key, secret_key, ext
         "x-amz-date": amz_date,
         **{name.lower(): value for name, value in extra_headers.items()},
     }
-    canonical_headers = ""
-    for name in sorted(headers):
-        value = " ".join(str(headers[name]).strip().split())
-        canonical_headers += f"{name}:{value}\n"
-    signed_names = ";".join(sorted(headers))
-    canonical = "\n".join([method, uri, "", canonical_headers, signed_names, payload_hash])
+    canonical, signed_names = canonical_request(method, uri, payload_hash, headers)
     scope = f"{short_date}/{region}/s3/aws4_request"
     string_to_sign = "\n".join([
         "AWS4-HMAC-SHA256",
@@ -210,8 +207,7 @@ class S3Client:
         }
         if mime == "application/pdf":
             headers["Content-Disposition"] = "attachment"
-        body = item["path"].read_bytes()
-        response = self.request("PUT", item["key"], body, headers)
+        response = self.request("PUT", item["key"], item["body"], headers)
         if response.status not in (200, 204):
             raise UploadError(f"PUT {item['key']}: S3 answered {response.status}")
         response.close()

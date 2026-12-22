@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
+import contextlib
+import datetime as dt
 import hashlib
 import hmac
 import http.server
+import importlib.util
+import io
 import json
 import os
 import shutil
@@ -10,10 +14,14 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "upload-media.py"
+SPEC = importlib.util.spec_from_file_location("upload_media", SCRIPT)
+UPLOAD_MEDIA = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(UPLOAD_MEDIA)
 
 
 class FakeS3(http.server.BaseHTTPRequestHandler):
@@ -134,6 +142,47 @@ def write_export(root, files):
     (root / "manifest.json").write_text(json.dumps({"format": "json", "entries": 0, "files": manifest_files}))
 
 
+class SigV4ReferenceTest(unittest.TestCase):
+    def test_aws_put_object_reference_vector_with_encoded_key(self):
+        payload_hash = "44ce7dd67c959e0d3524ffac1771dfbba87d2b6b4b4e99e42034a8b803f8b072"
+        headers = {
+            "host": "examplebucket.s3.amazonaws.com",
+            "x-amz-content-sha256": payload_hash,
+            "x-amz-date": "20130524T000000Z",
+            "date": "Fri, 24 May 2013 00:00:00 GMT",
+            "x-amz-storage-class": "REDUCED_REDUNDANCY",
+        }
+        uri = "/" + UPLOAD_MEDIA.aws_quote("test$file.text")
+        self.assertEqual(uri, "/test%24file.text")
+        canonical, signed_names = UPLOAD_MEDIA.canonical_request("PUT", uri, payload_hash, headers)
+        self.assertEqual(canonical, "\n".join([
+            "PUT",
+            "/test%24file.text",
+            "",
+            "date:Fri, 24 May 2013 00:00:00 GMT",
+            "host:examplebucket.s3.amazonaws.com",
+            "x-amz-content-sha256:44ce7dd67c959e0d3524ffac1771dfbba87d2b6b4b4e99e42034a8b803f8b072",
+            "x-amz-date:20130524T000000Z",
+            "x-amz-storage-class:REDUCED_REDUNDANCY",
+            "",
+            "date;host;x-amz-content-sha256;x-amz-date;x-amz-storage-class",
+            payload_hash,
+        ]))
+        self.assertEqual(signed_names, "date;host;x-amz-content-sha256;x-amz-date;x-amz-storage-class")
+        signed = UPLOAD_MEDIA.sign_v4(
+            "PUT",
+            "examplebucket.s3.amazonaws.com",
+            uri,
+            payload_hash,
+            "us-east-1",
+            "AKIAIOSFODNN7EXAMPLE",
+            "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+            {"Date": "Fri, 24 May 2013 00:00:00 GMT", "X-Amz-Storage-Class": "REDUCED_REDUNDANCY"},
+            now=dt.datetime(2013, 5, 24, tzinfo=dt.timezone.utc),
+        )
+        self.assertIn("Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd", signed["Authorization"])
+
+
 class UploadMediaTest(unittest.TestCase):
     def setUp(self):
         FakeS3.objects = {}
@@ -202,6 +251,29 @@ class UploadMediaTest(unittest.TestCase):
         self.assertEqual(len(FakeS3.puts), 3)
         self.assertEqual(FakeS3.puts[-1][0], "2026/12/photo.png")
         self.assertEqual(FakeS3.objects["2026/12/photo.png"]["body"], b"png changed")
+
+
+    def test_uploads_the_verified_bytes_after_a_same_size_change(self):
+        path = self.content / "media" / "2026/12/photo.png"
+
+        def mutate_before_put(client, item):
+            path.write_bytes(b"png two")
+            return False
+
+        env = {
+            "MEDIA_S3_ENDPOINT": f"http://127.0.0.1:{self.server.server_address[1]}",
+            "MEDIA_S3_BUCKET": "test-bucket",
+            "MEDIA_S3_ACCESS_KEY_ID": "test-access",
+            "MEDIA_S3_SECRET_ACCESS_KEY": "test-secret",
+            "MEDIA_S3_REGION": "auto",
+            "MEDIA_S3_PATH_STYLE": "true",
+        }
+        with unittest.mock.patch.dict(os.environ, env), unittest.mock.patch.object(UPLOAD_MEDIA.S3Client, "unchanged", mutate_before_put):
+            with contextlib.redirect_stdout(io.StringIO()):
+                uploaded, unchanged = UPLOAD_MEDIA.upload(self.content)
+        self.assertEqual((uploaded, unchanged), (2, 0))
+        self.assertEqual(FakeS3.objects["2026/12/photo.png"]["body"], b"png one")
+        self.assertEqual(FakeS3.objects["2026/12/photo.png"]["sha256"], hashlib.sha256(b"png one").hexdigest())
 
     def test_manifest_mismatch_uploads_nothing(self):
         path = self.content / "media" / "2026/12/photo.png"

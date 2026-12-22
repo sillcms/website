@@ -15,10 +15,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      SITE_URL: https://example.com
-      MEDIA_PUBLIC_URL: https://media.example.com
-      SITE_NOINDEX: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,23 +35,32 @@ jobs:
 
       - name: Media uploader tests
         run: python3 scripts/upload-media.test.py
-      - name: Build the export
-        run: python3 scripts/build-static.py sill static-export
-      - name: Check the export shape
-        run: |
-          test -f static-export/index.html
-          test -f static-export/404.html
-          grep -q "Content-Security-Policy:" static-export/_headers
-          grep -q "X-Robots-Tag: noindex" static-export/_headers
-          if grep -q "unsafe-inline" static-export/_headers; then
-            echo "unsafe-inline must not be in the Content Security Policy" >&2
-            exit 1
-          fi
-          test "$(grep -c '^/\*$' static-export/_headers)" -eq 1
+      - name: Build the preview export
+        env:
+          SITE_URL: https://example.com
+          MEDIA_PUBLIC_URL: https://media.example.com
+          SITE_NOINDEX: "1"
+        run: python3 scripts/build-static.py sill static-preview
+      - name: Check the preview export
+        run: python3 scripts/check-export.py static-preview preview
+      - name: Build the production export
+        env:
+          SITE_URL: https://example.com
+          MEDIA_PUBLIC_URL: https://media.example.com
+        run: python3 scripts/build-static.py sill static-production
+      - name: Check the production export
+        run: python3 scripts/check-export.py static-production production
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: static-export
-          path: static-export
+          name: static-preview
+          path: static-preview
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: static-production
+          path: static-production
           retention-days: 14
           if-no-files-found: error
           include-hidden-files: true
