@@ -82,6 +82,16 @@ export function splitLastWord(heading: string): [string, string] {
   return at > 0 ? [heading.slice(0, at + 1), heading.slice(at + 1)] : ["", heading];
 }
 
+/** A heading id near base that no authored anchor on the page already uses. */
+export function headingIdAgainstAnchors(base: string, anchors: string[]): string {
+  if (!anchors.includes(base)) return base;
+  const stem = `${base}-heading`;
+  if (!anchors.includes(stem)) return stem;
+  let n = 2;
+  while (anchors.includes(`${stem}-${n}`)) n++;
+  return `${stem}-${n}`;
+}
+
 /**
  * A card whose title starts with "Coming soon:" is a planned feature: the
  * design shows it as a dashed note under the cards, not as a card.

@@ -4,8 +4,8 @@
 // Fed by: the sectionColumns with the style "Mode cards" (per column: an h3, a
 // paragraph, a bulleted list) paired with the one after it styled "When to pick" (per
 // column: an h3, a paragraph, a list). Column 1 of each goes in card 1. A
-// column that adds content after its list falls back to Sill's renderer so its
-// order stays the one the editor wrote.
+// column that adds content after its list, or text structure the card cannot
+// show, falls back to Sill's renderer so nothing is lost.
 import type { PTBlock } from "../../../../lib/cms";
 import type { PieceProps } from "../../pieces/types";
 import PortableText from "../../../../components/PortableText.astro";
@@ -43,9 +43,19 @@ const keepsAuthoredOrder = (blocks: PTBlock[]): boolean => {
     return true;
   });
 };
+const preservesFlattenedContent = (blocks: PTBlock[]): boolean => {
+  const title = blocks.find((b) => b.style === "h3" || b.style === "h2");
+  const lead = blocks.find((b) => b._type === "block" && !b.listItem && b !== title);
+  return blocks.every((b) => {
+    if (b !== title && b !== lead && !(b._type === "block" && b.listItem)) return true;
+    if ((b.markDefs?.length ?? 0) > 0) return false;
+    if (!(b.children ?? []).every((child) => child._type !== "global" && (child.marks ?? []).length === 0)) return false;
+    return !b.listItem || (b.listItem === "bullet" && (b.level ?? 1) === 1);
+  });
+};
 const modeColumns = objects(block.columns).map(columnBlocks);
 const pickColumns = pair ? objects(pair.columns).map(columnBlocks) : [];
-const keepsOrder = [...modeColumns, ...pickColumns].every(keepsAuthoredOrder);
+const keepsOrder = [...modeColumns, ...pickColumns].every((blocks) => keepsAuthoredOrder(blocks) && preservesFlattenedContent(blocks));
 const modes = modeColumns.map(read);
 const anchor = anchorOf(block);
 const pickId = pair ? anchorOf(pair) || undefined : undefined;
