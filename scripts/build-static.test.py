@@ -94,18 +94,18 @@ def test_stop_session_unit(root):
     work.mkdir()
     log = work / "server.log"
     log.touch()
-    # The child has its own process group and outlives the shell; the reader only has the folder open.
-    script = 'set -m; sleep 30 >/dev/null & echo $!'
-    shell = subprocess.Popen(["/bin/sh", "-c", script], cwd=work, text=True, stdout=subprocess.PIPE, start_new_session=True)
+    # The child has its own process group and outlives its parent; the reader only has the folder open.
+    script = "import os, subprocess; print(subprocess.Popen(['sleep', '30'], stdout=subprocess.DEVNULL, preexec_fn=os.setpgrp).pid)"
+    parent = subprocess.Popen([sys.executable, "-c", script], cwd=work, text=True, stdout=subprocess.PIPE, start_new_session=True)
     reader = subprocess.Popen(["tail", "-f", str(log)], cwd=work, stdout=subprocess.DEVNULL)
-    child = int(shell.stdout.read())
-    shell.wait(timeout=10)
+    child = int(parent.stdout.read())
+    parent.wait(timeout=10)
     try:
-        if not pid_running(child) or os.getpgid(child) == shell.pid:
-            fail("the fixture did not leave a child in its own group behind its exited shell")
-        BUILD_STATIC.stop_session(shell)
+        if not pid_running(child) or os.getpgid(child) == parent.pid:
+            fail("the fixture did not leave a child in its own group behind its exited parent")
+        BUILD_STATIC.stop_session(parent)
         if pid_running(child):
-            fail("a child of an exited shell survived")
+            fail("a child of an exited parent survived")
         if not pid_running(reader.pid):
             fail("a program that only reads the build's folder was stopped")
     finally:
@@ -113,6 +113,22 @@ def test_stop_session_unit(root):
         reader.wait()
         if pid_running(child):
             os.kill(child, signal.SIGKILL)
+
+
+def test_stop_session_without_process_list():
+    server = subprocess.Popen(["sleep", "30"], start_new_session=True)
+    listing = BUILD_STATIC.session_processes
+    def no_listing(session):
+        raise subprocess.TimeoutExpired("ps", 10)
+    BUILD_STATIC.session_processes = no_listing
+    try:
+        BUILD_STATIC.stop_session(server)
+        fail("a failed process list was not reported")
+    except subprocess.TimeoutExpired:
+        server.wait(timeout=5)
+    finally:
+        BUILD_STATIC.session_processes = listing
+        server.kill()
 
 
 def start_decoy():
@@ -203,8 +219,8 @@ def interrupted_build(sill, phase, signal_number, root):
         fail("database-start: no build PostgreSQL container appeared")
     servers = [pid for pid, args in process_arguments(work_token) if args and args[0].endswith(work_token + "/server")]
     if phase == "export" and not servers:
-        process.kill()
-        process.wait()
+        process.terminate()  # The build cleans up after SIGTERM.
+        process.wait(timeout=90)
         fail(f"{phase}: the Sill server was not found")
     print(f"{phase}: sending {signal.Signals(signal_number).name}", flush=True)
     os.kill(process.pid, signal_number)
@@ -249,7 +265,8 @@ def main():
             print("output: an existing file, folder or symlink was refused", flush=True)
             test_header_rule_unit()
             test_stop_session_unit(unit)
-            print("processes: a child of an exited shell was stopped, a reader of the folder was not", flush=True)
+            test_stop_session_without_process_list()
+            print("processes: a child of an exited parent was stopped, a reader of the folder was not", flush=True)
             interrupted_build(sill, "database-start", signal.SIGINT, root)
             interrupted_build(sill, "import", signal.SIGTERM, root)
             interrupted_build(sill, "export", signal.SIGINT, root)

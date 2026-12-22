@@ -181,6 +181,7 @@ def session_processes(session):
 
 
 def stop_session(process):
+    process.terminate()  # Does not depend on the process list below.
     for signum, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
         signalled = set()
         deadline = time.monotonic() + grace
