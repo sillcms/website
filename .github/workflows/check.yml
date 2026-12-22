@@ -47,6 +47,7 @@ jobs:
           bash scripts/run-local.test.sh
           bash scripts/content-check.test.sh
           bash scripts/seed-local.test.sh
+          python3 scripts/page-content.test.py
       - name: Content check
         run: scripts/content-check content
       - name: Sill reads the content

@@ -204,7 +204,7 @@ cd web && bun test src/themes/sill-site && bun test test/inline.test.ts && bun r
 From this repository:
 
 ```sh
-scripts/content-check content && bash scripts/content-check.test.sh && bash scripts/run-local.test.sh && bash scripts/seed-local.test.sh
+scripts/content-check content && bash scripts/content-check.test.sh && bash scripts/run-local.test.sh && bash scripts/seed-local.test.sh && python3 scripts/page-content.test.py
 ```
 
 ## Licence
