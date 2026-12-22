@@ -242,10 +242,13 @@ describe("design pieces with edge-case content", () => {
       [textBlock("Static", { style: "h3" }), textBlock("The lead."), textBlock("Another item", { listItem: "bullet" })],
     ]);
     const pick = columns("m2", "mode-picks", [
-      [textBlock("Pick live", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick item", { listItem: "bullet" })],
-      [textBlock("Pick static", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick item", { listItem: "bullet" })],
+      [textBlock("Pick live", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick live item", { listItem: "bullet" })],
+      [textBlock("Pick static", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick static item", { listItem: "bullet" })],
     ]);
     const html = await draw([mode, pick]);
+    expect(html).toContain("A list item");
+    expect(html).toContain("The closing line.");
+    expect(html).toContain("Pick live item");
     expect(html.indexOf("The closing line.")).toBeGreaterThan(html.indexOf("A list item"));
   });
 

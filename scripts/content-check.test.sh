@@ -333,6 +333,7 @@ real = os.rename
 def interrupting(src, dst, *a, **kw):  # an interrupt lands just after entries.jsonl is moved aside
     result = real(src, dst, *a, **kw)
     if os.path.basename(str(src)) == "entries.jsonl" and ".content-previous-" in str(dst):
+        print("INJECTED-INTERRUPT-AFTER-MOVE", file=sys.stderr)
         raise KeyboardInterrupt
     return result
 os.rename = interrupting
@@ -340,7 +341,7 @@ sys.argv = [sys.argv[1]]
 runpy.run_path(sys.argv[0], run_name="__main__")
 EOF
 )" && code=0 || code=$?
-if [[ "$code" != 0 ]] && same_as_before; then
+if [[ "$code" != 0 && "$out" == *"INJECTED-INTERRUPT-AFTER-MOVE"* ]] && same_as_before; then
   echo "ok   an interrupt after moving a file aside restores the previous export"
 else echo "FAIL interrupted rollback: $code $out"; fails=$((fails + 1)); fi
 

@@ -6,13 +6,36 @@ import { join } from "node:path";
 
 const read = (file: string) => readFileSync(join(import.meta.dir, file), "utf8");
 
+const blockAt = (css: string, start: string) => {
+  const at = css.indexOf(start);
+  if (at < 0) throw new Error(`missing block: ${start}`);
+  const open = css.indexOf("{", at);
+  let depth = 0;
+  for (let i = open; i < css.length; i++) {
+    if (css[i] === "{") depth++;
+    if (css[i] === "}") {
+      depth--;
+      if (depth === 0) return css.slice(open + 1, i);
+    }
+  }
+  throw new Error(`unclosed block: ${start}`);
+};
+
+const rule = (css: string, pattern: RegExp, name: string) => {
+  const match = pattern.exec(css);
+  if (!match) throw new Error(`missing rule: ${name}`);
+  return match[1] ?? "";
+};
+
 describe("motion that starts by itself", () => {
   test("the split-flap board runs once for under five seconds, then holds its final state", () => {
     const css = read("components/board.css");
     expect(css).not.toContain("animation-iteration-count: infinite");
-    expect(css).toContain("animation-iteration-count: 1");
-    const duration = /animation-duration:\s*([\d.]+)s/.exec(css);
-    if (!duration) throw new Error("board.css: no animation duration");
+    const motion = blockAt(css, "@media (prefers-reduced-motion: no-preference)");
+    const animated = rule(motion, /\.sf-flip\s*>\s*\*,\s*\.sf-n\s*\{([^}]*)\}/, "board animation");
+    expect(animated).toContain("animation-iteration-count: 1");
+    const duration = /animation-duration:\s*([\d.]+)s/.exec(animated);
+    if (!duration) throw new Error("board.css: no animation duration inside the reduced-motion condition");
     expect(Number(duration[1])).toBeLessThanOrEqual(5);
     expect(css).toContain(".sf-tA, .sf-bA, .sf-fTA, .sf-fBB { opacity: 0; }");
     expect(css).toContain(".sf-n12 { visibility: hidden; }");
@@ -28,6 +51,14 @@ describe("motion that starts by itself", () => {
 describe("scriptless interactive state", () => {
   test("the steps terminal falls back to its first panel when every item is closed", () => {
     const css = read("components/home/how-steps.css");
-    expect(css).toMatch(/\.fd:not\(:has\(\.fd-item\[open\]\)\) \.fd-panel-1,\s*\.fd:has\(\.fd-item:nth-child\(1\)\[open\]\)/);
+    const fallback = rule(
+      css,
+      /\.fd:not\(:has\(\.fd-item\[open\]\)\)\s+\.fd-panel-1,[\s\S]*?\.fd-panel-4\s*\{([^}]*)\}/,
+      "closed-terminal fallback",
+    );
+    expect(fallback).toContain("opacity: 1");
+    expect(fallback).toContain("filter: none");
+    expect(fallback).toContain("translate: 0;");
+    expect(fallback).not.toContain("display: none");
   });
 });
