@@ -17,11 +17,8 @@ def fail(message):
 def first_headers_block(lines):
     if not lines or lines[0] != "/*":
         fail("_headers does not start with its /* rule")
-    try:
-        end = lines.index("", 1)
-    except ValueError:
-        fail("_headers has an unterminated first rule")
-    return lines[1:end], lines[end + 1:]
+    end = BUILD_STATIC.first_rule_end(lines)
+    return lines[1:end], lines[end:]
 
 
 def main():
@@ -29,7 +26,7 @@ def main():
         fail("usage: scripts/check-export.py <export directory> <preview|production>")
     root = Path(sys.argv[1])
     mode = sys.argv[2]
-    for required in ("index.html", "404.html", "_headers", "robots.txt", BUILD_STATIC.EXPORT_MARKER):
+    for required in ("index.html", "404.html", "_headers", "robots.txt"):
         if not (root / required).is_file():
             fail(f"the export has no {required}")
 

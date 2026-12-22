@@ -253,7 +253,7 @@ class UploadMediaTest(unittest.TestCase):
         self.assertEqual(FakeS3.objects["2026/12/photo.png"]["body"], b"png changed")
 
 
-    def test_uploads_the_verified_bytes_after_a_same_size_change(self):
+    def test_refuses_a_file_changed_after_the_first_check(self):
         path = self.content / "media" / "2026/12/photo.png"
 
         def mutate_before_put(client, item):
@@ -270,10 +270,9 @@ class UploadMediaTest(unittest.TestCase):
         }
         with unittest.mock.patch.dict(os.environ, env), unittest.mock.patch.object(UPLOAD_MEDIA.S3Client, "unchanged", mutate_before_put):
             with contextlib.redirect_stdout(io.StringIO()):
-                uploaded, unchanged = UPLOAD_MEDIA.upload(self.content)
-        self.assertEqual((uploaded, unchanged), (2, 0))
-        self.assertEqual(FakeS3.objects["2026/12/photo.png"]["body"], b"png one")
-        self.assertEqual(FakeS3.objects["2026/12/photo.png"]["sha256"], hashlib.sha256(b"png one").hexdigest())
+                with self.assertRaisesRegex(UPLOAD_MEDIA.UploadError, "differs from its size or SHA-256"):
+                    UPLOAD_MEDIA.upload(self.content)
+        self.assertEqual(FakeS3.puts, [])
 
     def test_manifest_mismatch_uploads_nothing(self):
         path = self.content / "media" / "2026/12/photo.png"

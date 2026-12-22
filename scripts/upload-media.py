@@ -99,12 +99,17 @@ def manifest_media(content):
             resolved.relative_to(content.resolve())
         except ValueError:
             raise UploadError(f"manifest lists {path_name}, but it is outside the content directory")
-        body = resolved.read_bytes()
-        actual_hash = hashlib.sha256(body).hexdigest()
-        if len(body) != size or actual_hash != sha256:
-            raise UploadError(f"{path_name} differs from its size or SHA-256 in the manifest")
-        entries.append({"key": key, "body": body, "size": size, "sha256": sha256})
+        entry = {"key": key, "path": resolved, "size": size, "sha256": sha256}
+        verified_bytes(entry)
+        entries.append(entry)
     return entries
+
+
+def verified_bytes(item):
+    body = item["path"].read_bytes()
+    if len(body) != item["size"] or hashlib.sha256(body).hexdigest() != item["sha256"]:
+        raise UploadError(f"media/{item['key']} differs from its size or SHA-256 in the manifest")
+    return body
 
 
 def aws_quote(text, safe="/"):
@@ -199,7 +204,7 @@ class S3Client:
         response.close()
         return remote_hash == item["sha256"] and remote_size == str(item["size"])
 
-    def upload(self, item, mime):
+    def upload(self, item, body, mime):
         headers = {
             "Content-Type": mime,
             "Cache-Control": CACHE_CONTROL,
@@ -207,7 +212,7 @@ class S3Client:
         }
         if mime == "application/pdf":
             headers["Content-Disposition"] = "attachment"
-        response = self.request("PUT", item["key"], item["body"], headers)
+        response = self.request("PUT", item["key"], body, headers)
         if response.status not in (200, 204):
             raise UploadError(f"PUT {item['key']}: S3 answered {response.status}")
         response.close()
@@ -224,7 +229,7 @@ def upload(content):
             unchanged += 1
             continue
         mime = types.get(item["key"]) or mimetypes.guess_type(item["key"])[0] or "application/octet-stream"
-        client.upload(item, mime)
+        client.upload(item, verified_bytes(item), mime)
         uploaded += 1
         print(f"uploaded {item['key']}")
     print(f"uploaded {uploaded}, unchanged {unchanged}")

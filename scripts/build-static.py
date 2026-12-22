@@ -7,8 +7,9 @@ Usage:
 
 SITE_NOINDEX=1 marks a preview build. The script uses a throwaway PostgreSQL
 container, imports content/, sets the menus and globals, waits for Sill's static
-publisher, and writes the export. It removes the container, the API process and
-its temporary copy of Sill before it exits.
+publisher, and writes the export. The output directory must not exist yet. It
+removes the container, its processes and its temporary copy of Sill before it
+exits.
 """
 import contextlib
 import os
@@ -17,7 +18,6 @@ import secrets
 import shutil
 import signal
 import socket
-import struct
 import subprocess
 import sys
 import tempfile
@@ -30,8 +30,6 @@ from pathlib import Path
 
 POSTGRES_IMAGE = "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
 FOOTER_TEXT = "An open-source CMS in Go and Astro. MIT licensed. In early access."
-EXPORT_MARKER = ".sill-static-export"
-EXPORT_MARKER_TEXT = "sill static export v1\n"
 
 
 class BuildError(Exception):
@@ -107,20 +105,32 @@ def cleanup_resource(label, cleanup):
         print(f"build-static: warning: could not clean up {label}: {err}", file=sys.stderr)
 
 
-def wait_for_database(host, port, timeout=60):
+def wait_for_database(container, password, timeout=60):
+    # A query over TCP inside the container: the image's temporary first server does not listen on TCP.
+    query = [
+        "docker", "exec", "-e", "PGPASSWORD=" + password, container,
+        "psql", "-h", "127.0.0.1", "-U", "cms", "-d", "build", "-w", "-tAc", "SELECT 1",
+    ]
     deadline = time.monotonic() + timeout
-    ssl_request = struct.pack("!II", 8, 80877103)
     while time.monotonic() < deadline:
         try:
-            with socket.create_connection((host, port), timeout=1) as sock:
-                sock.settimeout(1)
-                sock.sendall(ssl_request)
-                if sock.recv(1) in (b"S", b"N"):
-                    return
-        except OSError:
+            if subprocess.run(query, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10).returncode == 0:
+                return
+        except subprocess.TimeoutExpired:
             pass
         time.sleep(0.5)
-    raise BuildError("the throwaway PostgreSQL TCP endpoint did not become ready")
+    raise BuildError("the throwaway PostgreSQL database did not become ready")
+
+
+def wait_for_port(host, port, timeout=30):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection((host, port), timeout=1):
+                return
+        except OSError:
+            time.sleep(0.5)
+    raise BuildError("the throwaway PostgreSQL TCP endpoint did not accept a connection")
 
 
 def start_postgres(resources):
@@ -144,7 +154,8 @@ def start_postgres(resources):
     if not host or not port_text.isdigit():
         raise BuildError("could not read the throwaway PostgreSQL TCP endpoint")
     port = int(port_text)
-    wait_for_database(host, port)
+    wait_for_database(container, password)
+    wait_for_port(host, port)
     return f"postgres://cms:{password}@{host}:{port}/build?sslmode=disable"
 
 
@@ -156,72 +167,58 @@ def stop_postgres(container):
     subprocess.run(["docker", "rm", "-f", container], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
 
 
-def process_group_exists(pgid):
-    result = subprocess.run(
-        ["ps", "-axo", "pgid=,stat="],
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        timeout=5,
-    )
-    for line in result.stdout.splitlines():
-        parts = line.split()
-        if len(parts) == 2 and parts[0].isdigit() and int(parts[0]) == pgid and not parts[1].startswith("Z"):
-            return True
-    return False
-
-
-def stop_process_groups(pgids, reap=lambda: None):
-    for pgid in pgids:
-        try:
-            os.killpg(pgid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-    deadline = time.monotonic() + 15
-    while time.monotonic() < deadline:
-        reap()
-        if not any(process_group_exists(pgid) for pgid in pgids):
-            return
-        time.sleep(0.1)
-    for pgid in pgids:
-        try:
-            os.killpg(pgid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-    deadline = time.monotonic() + 5
-    while time.monotonic() < deadline:
-        reap()
-        if not any(process_group_exists(pgid) for pgid in pgids):
-            return
-        time.sleep(0.1)
-    reap()
-    if any(process_group_exists(pgid) for pgid in pgids):
-        raise BuildError("an owned process group did not exit")
-
-
-def stop_process(process):
-    process.poll()
-    stop_process_groups({process.pid}, process.poll)
-
-
-def owned_process_groups(token):
-    result = subprocess.run(
-        ["ps", "-axo", "pgid=,args="],
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        timeout=5,
-    )
-    groups = set()
-    for line in result.stdout.splitlines():
+def folder_processes(work):
+    """PIDs whose command line or working directory names the build's temporary folder."""
+    name = work.name
+    listing = subprocess.run(
+        ["ps", "-axww", "-o", "pid=,args="],
+        text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10,
+    ).stdout
+    pids = set()
+    for line in listing.splitlines():
         parts = line.strip().split(None, 1)
-        if len(parts) == 2 and token in parts[1] and parts[0].isdigit():
-            groups.add(int(parts[0]))
-    return groups
+        if len(parts) == 2 and name in parts[1]:
+            pids.add(int(parts[0]))
+    if os.path.isdir("/proc/self"):
+        for entry in os.listdir("/proc"):
+            if entry.isdigit():
+                try:
+                    if name in os.readlink(f"/proc/{entry}/cwd"):
+                        pids.add(int(entry))
+                except OSError:
+                    pass
+    else:
+        listing = subprocess.run(
+            ["lsof", "-a", "-d", "cwd", "-Fpn"],
+            text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30,
+        ).stdout
+        pid = 0
+        for line in listing.splitlines():
+            if line.startswith("p"):
+                pid = int(line[1:])
+            elif line.startswith("n") and name in line:
+                pids.add(pid)
+    pids.discard(os.getpid())
+    return pids
 
 
-def stop_owned_process_groups(token):
-    stop_process_groups(owned_process_groups(token))
+def stop_folder_processes(work):
+    for signum, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+        signalled = set()
+        deadline = time.monotonic() + grace
+        while time.monotonic() < deadline:
+            pids = folder_processes(work)
+            if not pids:
+                return
+            for pid in pids - signalled:
+                try:
+                    os.kill(pid, signum)
+                except ProcessLookupError:
+                    pass
+            signalled |= pids
+            time.sleep(0.1)
+    if folder_processes(work):
+        raise BuildError("a build process did not exit")
 
 
 def extract_token(output):
@@ -261,6 +258,14 @@ def copy_export(static_dir, staging):
             raise BuildError(f"the static export has no {required}")
 
 
+def first_rule_end(lines):
+    """Index of the line after the first _headers rule: a blank or unindented line ends it."""
+    for index in range(1, len(lines)):
+        if not lines[index].startswith((" ", "\t")):
+            return index
+    return len(lines)
+
+
 def append_headers(staging, media_public_url):
     parsed = urllib.parse.urlsplit(media_public_url)
     origin = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, "", "", ""))
@@ -275,10 +280,7 @@ def append_headers(staging, media_public_url):
     lines = headers.read_text().splitlines()
     if not lines or lines[0] != "/*":
         raise BuildError("Sill's generated _headers does not start with its /* rule")
-    try:
-        end = lines.index("", 1)
-    except ValueError:
-        raise BuildError("Sill's generated _headers has an unterminated first rule")
+    end = first_rule_end(lines)
     headers.write_text("\n".join(lines[:end] + security + lines[end:]) + "\n")
 
 
@@ -297,37 +299,9 @@ def validate_environment():
     return site_url, media_public_url, noindex
 
 
-def validate_reusable_output(output):
-    if not os.path.lexists(output):
-        return
-    if output.is_symlink() or not output.is_dir():
-        raise BuildError(f"output path is not an export directory: {output}")
-    try:
-        marker = (output / EXPORT_MARKER).read_bytes()
-    except OSError:
-        marker = b""
-    if marker != EXPORT_MARKER_TEXT.encode():
-        raise BuildError(f"output directory was not written by this script: {output}")
-
-
-def restore_or_remove_backup(backup, output):
-    if not os.path.lexists(backup):
-        return
+def refuse_existing_output(output):
     if os.path.lexists(output):
-        remove_tree(backup)
-    else:
-        os.rename(backup, output)
-
-
-def publish_export(staging, output, resources):
-    validate_reusable_output(output)
-    if not os.path.lexists(output):
-        os.rename(staging, output)
-        return
-    backup = output.parent / (".%s.previous-%s" % (output.name, uuid.uuid4().hex[:8]))
-    resources.callback(cleanup_resource, "the previous export", lambda: restore_or_remove_backup(backup, output))
-    os.rename(output, backup)
-    os.rename(staging, output)
+        raise BuildError(f"{output} already exists; delete it or name another output folder")
 
 
 def interrupted(signum, frame):
@@ -340,12 +314,14 @@ def main():
         raise BuildError("usage: scripts/build-static.py <sill checkout> [output directory]")
     repo = Path(__file__).resolve().parent.parent
     source = Path(sys.argv[1]).resolve()
-    output = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else repo / "static-export"
+    # Not resolve(): a symlink given as the output must be seen, not followed.
+    output = Path(sys.argv[2]).absolute() if len(sys.argv) == 3 else repo / "static-export"
     if not (source / "api" / "cmd" / "server").is_dir() or not (source / "web" / "package.json").is_file():
         raise BuildError(f"not a Sill checkout: {source}")
-    validate_reusable_output(output)
+    refuse_existing_output(output)
     site_url, media_public_url, noindex = validate_environment()
-    for command in ("docker", "go", "bun"):
+    commands = ("docker", "go", "bun") + (() if os.path.isdir("/proc/self") else ("lsof",))
+    for command in commands:
         if not shutil.which(command):
             raise BuildError(f"missing command: {command}")
 
@@ -353,6 +329,8 @@ def main():
     with contextlib.ExitStack() as resources:
         work = Path(tempfile.mkdtemp(prefix="sill-static-work-"))
         resources.callback(cleanup_resource, "the temporary copy of Sill", lambda: remove_tree(work))
+        # Registered after the folder, so it runs before the folder is removed.
+        resources.callback(cleanup_resource, "the build processes", lambda: stop_folder_processes(work))
         copy_sill(source, work / "sill")
         run([str(repo / "scripts" / "run-local.sh"), str(work / "sill")])
         run(["bun", "install", "--frozen-lockfile"], cwd=work / "sill" / "web")
@@ -391,7 +369,6 @@ def main():
         static_dir = work / "static-output"
         server_tmp = work / "server-tmp"
         server_tmp.mkdir()
-        build_token = "sill-static-build-" + uuid.uuid4().hex[:16]
         server_env = os.environ.copy()
         server_env.update({
             "APP_ENV": "production",
@@ -418,7 +395,7 @@ def main():
             "DEPLOY_DEBOUNCE": "1s",
             "LOG_FORMAT": "text",
             "ASTRO_TELEMETRY_DISABLED": "1",
-            "STATIC_BUILD_CMD": "SILL_STATIC_BUILD_OWNER=" + build_token + " bun run build; exit $?",
+            "STATIC_BUILD_CMD": "bun run build",
             "TMPDIR": str(server_tmp),
         })
         log_path = work / "server.log"
@@ -433,9 +410,7 @@ def main():
                     stdin=subprocess.DEVNULL,
                     start_new_session=True,
                 )
-                process_resources.callback(cleanup_resource, "the static build process group", lambda: stop_owned_process_groups(build_token))
-                process_resources.callback(cleanup_resource, "the Sill process group", lambda: stop_process(process))
-                print(f"build-static: API process group {process.pid}", flush=True)
+                process_resources.callback(cleanup_resource, "the Sill processes", lambda: stop_folder_processes(work))
                 wait_http(api_url + "/readyz", process)
                 content_env = os.environ.copy()
                 content_env.update({"SILL_API": api_url, "SILL_TOKEN": token})
@@ -454,8 +429,8 @@ def main():
         resources.callback(cleanup_resource, "the staging export", lambda: remove_tree(staging))
         copy_export(static_dir, staging)
         append_headers(staging, media_public_url)
-        (staging / EXPORT_MARKER).write_text(EXPORT_MARKER_TEXT)
-        publish_export(staging, output, resources)
+        refuse_existing_output(output)
+        os.rename(staging, output)
         print(f"build-static: wrote {output}", flush=True)
 
 

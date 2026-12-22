@@ -83,9 +83,9 @@ not carry yet (media, sillcms/sill#766).
 
 ## Build the static export
 
-`scripts/build-static.py` builds the deployable export without touching the Sill checkout it reads. It copies the checkout, mounts this theme in the copy, starts a throwaway PostgreSQL container, imports `content/entries.jsonl`, sets the menus and footer globals, runs the API in static mode, and waits for the static build that contains them. The container, API and static-build process groups, staging directory and temporary copy each have one cleanup owner and are removed when the script exits, including after Ctrl+C or SIGTERM.
+`scripts/build-static.py` builds the deployable export without touching the Sill checkout it reads. It copies the checkout, mounts this theme in the copy, starts a throwaway PostgreSQL container, imports `content/entries.jsonl`, sets the menus and footer globals, runs the API in static mode, and waits for the static build that contains them. When the script exits, including after Ctrl+C or SIGTERM, it removes the container, stops every process that runs from its temporary folder, and removes that folder and the staging folder.
 
-Every finished export carries the hidden marker file `.sill-static-export`. A repeated build may use the same output directory only when that marker is present; the script refuses any other existing file or directory rather than deleting someone else's data. The new export is built in a sibling staging directory and the old export is not moved until the new one is complete. macOS and Linux cannot atomically replace a non-empty directory, so replacement is two renames: the old export moves to a sibling backup, then the complete new export moves into place. A reader can briefly see the output path missing between those renames, but never a partially written new export. If the build fails before replacement, or is interrupted before the new export lands, the old export stays or is restored; after the new export lands the backup is removed. A hard kill in the middle can leave the output path missing and the previous export in a hidden sibling whose name starts with `.<output-name>.previous-` for manual recovery.
+The output folder must not exist yet: the script refuses an existing file, folder or symlink of that name before it starts. Build each export into a new folder and point the host at it. The export is assembled in a hidden staging folder beside the output and renamed into place once, when it is complete.
 
 You need Python 3, Docker, Go, Bun and rsync. Build a preview export with:
 
@@ -93,12 +93,12 @@ You need Python 3, Docker, Go, Bun and rsync. Build a preview export with:
 SITE_URL=https://example.com \
 MEDIA_PUBLIC_URL=https://media.example.com \
 SITE_NOINDEX=1 \
-python3 scripts/build-static.py ../sill static-export
+python3 scripts/build-static.py ../sill static-export   # a folder that does not exist yet
 ```
 
 Use the site's real public address for `SITE_URL` and the public address of the media bucket for `MEDIA_PUBLIC_URL` in a production build. Leave `SITE_NOINDEX` unset for production; `SITE_NOINDEX=1` makes Sill write `X-Robots-Tag: noindex, nofollow` and a disallowing `robots.txt` for a preview build.
 
-`scripts/build-static.test.py <sill checkout>` proves the cleanup and replacement rules. It runs real Docker builds one after another, interrupts them during database startup, the content import and the static export, and checks that no build container, API process group member, temporary copy or staging directory remains, that the previous export survives, and that a similarly named decoy container is still running. It also unit-checks initial publication, marked replacement, refusal of an unmarked directory and restoration after a failed swap.
+`scripts/build-static.test.py <sill checkout>` checks the output refusal and the process cleanup, then runs real Docker builds one after another, interrupts them during database startup, the content import and the static export, and checks that no build container, process, temporary copy, staging folder or output remains, and that a similarly named decoy container is still running.
 
 The export holds `index.html` and one directory per page, the Markdown, feed, sitemap and agent files, the theme assets, `404.html`, `_redirects` and `_headers`. The build merges `deploy/headers.template` into the `/*` rule in Sill's generated `_headers`. Its Content Security Policy has no `unsafe-inline`; `img-src` allows `'self'`, the `data:` placeholders Sill uses and the origin of `MEDIA_PUBLIC_URL`.
 
@@ -106,7 +106,7 @@ The export holds `index.html` and one directory per page, the Markdown, feed, si
 
 ## Upload media
 
-`scripts/upload-media.py` reads only files under `media/` that `content/manifest.json` lists, checks each file's size and SHA-256 against the manifest, keeps those verified bytes, and maps `media/<key>` to the object key `<key>`. The bytes put into the object are exactly the bytes whose hash was checked. It stores the SHA-256 in `x-amz-meta-sha256`. On a later run it sends `HEAD` for each object and uploads only an object whose hash or size differs; it never deletes objects. PDF files are sent as attachments, matching Sill's own media serving.
+`scripts/upload-media.py` reads only files under `media/` that `content/manifest.json` lists, checks each file's size and SHA-256 against the manifest before it sends anything, and maps `media/<key>` to the object key `<key>`. It then reads, checks again and sends one file at a time, so the bytes put into the object are exactly the bytes whose hash was checked. It stores the SHA-256 in `x-amz-meta-sha256`. On a later run it sends `HEAD` for each object and uploads only an object whose hash or size differs; it never deletes objects. PDF files are sent as attachments, matching Sill's own media serving.
 
 For Cloudflare R2 the variables are:
 
