@@ -186,7 +186,7 @@ it says are both the editor's, in the admin.
    own renderer and `sections.css`, so nothing is ever dropped. Reordering sections in the admin reorders the page.
 
 Why the theme draws its sections itself instead of giving each style a `component` for Sill's `Section.astro`: the
-design's pieces own their whole band (full-width backgrounds, the kicker inside the head), and three of them draw
+design's pieces own their whole band (full-width backgrounds, the kicker inside the head), and two of them draw
 two sections as one. So the styles carry the theme's own `draws` field instead of Sill's `component`; Sill still
 lists them in the admin, and a theme whose looks fit inside Sill's section wrapper should use `component`, as
 Sill's [page sections guide](https://github.com/sillcms/sill/blob/main/docs/guides/page-sections.md#section-styles)
@@ -201,11 +201,13 @@ Its CSS sits next to it in a `.css` file it imports.
 | Component | Draws | Fed by |
 |---|---|---|
 | `SectionHead` | Kicker with the Sill mark, heading in two tones, intro | Any section's label, heading (and intro) |
+| `CardTitle`, `CardLink` | A card's title (and badge), and its own link | A card's title, badge, address and link label |
+| `SectionActions` | A section's buttons | The buttons of `sectionCards` and `sectionFaq` |
 | `PageHero` | Inner page hero: eyebrow, h1, subheading, buttons, jump links | `sectionHero`, entry title, the labels and anchors below it |
 | `Comparison` | Table on a white card, highlighted column in violet | `sectionComparison` (no style) |
 | `PageCta` | Closing card of an inner page | `sectionCta` (no style) |
 | `home/HomeHero`, `HeroDemo` | Violet band, heading with its italic last word, the admin and page-cache demo | The home page's opening `sectionHero` |
-| `home/Ai` | White cards with links, a dashed "Coming soon" note | `sectionCards`, style `white-cards` |
+| `home/Ai` | White cards with links, planned work as a dashed note | `sectionCards`, style `white-cards` |
 | `home/WhyIntro`, `WhyTiles`, `WhyPicture` | "Why Sill" head and note, the three bento tiles | `sectionColumns` `intro-note`, `sectionCards` `bento` |
 | `home/FrontDoor`, `DoorNode` | Request diagram: public front door, private network | `sectionCards`, style `request-diagram` |
 | `home/HowSteps` | Numbered accordion beside a terminal | `sectionCards`, style `steps-terminal` |
@@ -216,7 +218,7 @@ Its CSS sits next to it in a `.css` file it imports.
 | `home/WordPress` | Violet panel with the importer's parts | `sectionCards`, style `importer-panel` |
 | `home/RunSill`, `Board` | Install command, call to action, split-flap board | `sectionInstall` `install-card` + `sectionCta` `install-cta` |
 | `features/FeatureGroup`, `FeatureArt` | A feature group, each card with its admin picture | `sectionCards`, style `feature-grid` |
-| `features/ComingNext` | The roadmap list | `sectionCards` `roadmap` + `sectionCta` `roadmap-cta` |
+| `features/ComingNext` | The roadmap list | `sectionCards`, style `roadmap` |
 | `live-or-static/Modes`, `Switch` | The two mode cards with their lists; the numbered steps | `sectionColumns` `mode-cards` + `mode-picks`, `sectionCards` `numbered-steps` |
 | `wordpress/Changes`, `Fit` | What changes; when WordPress fits better | `sectionCards` `numbered-cards`, `sectionFaq` `split-answers` |
 
@@ -224,15 +226,20 @@ Two rules keep the words in the admin:
 
 - **Text comes from fields.** Headings, card titles and texts, buttons and links are read with Sill's own readers
   (`lib/sections`) and the helpers in `theme/lib.ts`. Design typography that depends on the words is derived from
-  them: a heading splits into two tones after its first comma or full stop, the hero sets its last word in italics, and
-  a card titled "Coming soon: ..." becomes the dashed note.
+  them: a heading splits into two tones after its first comma or full stop (else before "and" or "on"), and the hero sets
+  its last word in italics.
+- **Intros, buttons, link labels and badges are fields too.** Every cards and FAQ style draws the section's intro and
+  buttons, and each card's badge and link label, or nothing where the field is empty. "New" and "Coming soon" are
+  badges the editor types. A list item marked as a caveat in the admin gets the warning icon on the mode cards. A column
+  has no badge field, so there the words in brackets at the end of a heading are its badge: "Live, from the cache
+  (Default)".
 - **Pictures are art, not copy.** The product pictures (the hero demo, terminals, the editorial board, feature
   previews) are the design's markup drawn as static HTML. They are hidden from screen readers or labelled as one
   image, and nothing in them is a control.
 
-The diagram stopgaps are written down where they live: the front-door diagram's visitor box and "Private network"
-label are component text until Sill's page sections have diagram fields that can carry them. The features page's admin
-pictures and "New" badges are likewise keyed by card title until cards have a stable key or badge field.
+The diagram stopgaps are written down where they live: the front-door diagram's "Private network"
+label is component text until Sill's page sections have a field that can carry it. The features page's admin
+pictures are keyed by card title until cards have a stable key.
 
 ### Styles
 

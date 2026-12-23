@@ -23,28 +23,27 @@ import type { Looks } from "./types";
 
 export const looks: Looks = {
   sectionCards: [
-    { key: "white-cards", label: "White cards", description: "White cards that each end in a link. A card titled \"Coming soon: ...\" becomes a dashed note.", draws: Ai },
+    { key: "white-cards", label: "White cards", description: "White cards, two per row. A card with a badge becomes a dashed note under them.", draws: Ai },
     { key: "bento", label: "Bento tiles", description: "One wide night tile, then a sand and an ink tile, each card beside a picture of the product.", draws: WhyTiles },
-    { key: "request-diagram", label: "Request diagram", description: "The cards as services on the request diagram: the first is the public front door, the rest sit in the private network.", draws: FrontDoor },
+    { key: "request-diagram", label: "Request diagram", description: "The cards on a request diagram: the visitor, the public front door, then the services in the private network. A badge is the small line above a name.", draws: FrontDoor },
     { key: "steps-terminal", label: "Steps beside a terminal", description: "A numbered accordion, one card per step, beside a terminal that follows the open step.", draws: HowSteps },
-    { key: "editorial-board", label: "Editorial board", description: "The editorial board picture with the cards as three columns under it.", draws: Editors },
+    { key: "editorial-board", label: "Editorial board", description: "The editorial board picture with the cards as three columns under it. A card with a badge becomes a line below.", draws: Editors },
     { key: "language-panel", label: "Language panel", description: "Language tabs over a violet panel, with the cards as a list beside it.", draws: Languages },
     { key: "mode-shots", label: "Mode shots", description: "A sand band with two cards, each under a product shot (settings, deploys).", draws: HomeModes },
-    { key: "importer-panel", label: "Importer panel", description: "A violet panel with the cards in white on translucent tiles.", draws: WordPress },
+    { key: "importer-panel", label: "Importer panel", description: "A violet panel with the cards in white on translucent tiles. A card with a badge becomes a note below.", draws: WordPress },
     { key: "feature-grid", label: "Feature grid", description: "A centred heading over white cards, each with a small picture of the admin. Without a heading, it continues the grid above.", draws: FeatureGroup },
-    { key: "roadmap", label: "Roadmap", description: "The heading on the left, the cards as a list of planned work on the right. Takes a \"Roadmap call to action\" right after it.", draws: ComingNext, pair: { type: "sectionCta", style: "roadmap-cta" } },
+    { key: "roadmap", label: "Roadmap", description: "The heading on the left, the cards as a list of planned work on the right, each with its badge.", draws: ComingNext },
     { key: "numbered-steps", label: "Numbered steps", description: "The heading on the left, the cards as numbered steps on one white card on the right.", draws: Switch },
     { key: "numbered-cards", label: "Numbered cards", description: "Numbered white cards, two per row.", draws: Changes },
   ],
   sectionColumns: [
     { key: "intro-note", label: "Intro with a note", description: "The first column is the heading and intro, the second a bold note under it.", draws: WhyIntro },
-    { key: "mode-cards", label: "Mode cards", description: "A white card per column with a checked list. Takes the \"When to pick\" columns right after it.", draws: Modes, pair: { type: "sectionColumns", style: "mode-picks" } },
+    { key: "mode-cards", label: "Mode cards", description: "A white card per column with a list of checks and caveats; words in brackets at the end of a heading become a badge. Takes the \"When to pick\" columns right after it.", draws: Modes, pair: { type: "sectionColumns", style: "mode-picks" } },
     { key: "mode-picks", label: "When to pick", description: "Drawn as a sand box inside each mode card above it (style \"Mode cards\")." },
   ],
   sectionCta: [
     { key: "night-terminal", label: "Night band with a terminal", description: "A full-width night band: heading, text and link beside an agent session terminal.", draws: Agents },
     { key: "install-cta", label: "Install call to action", description: "Drawn inside the install card above it (style \"Install card\"), beside the split-flap board." },
-    { key: "roadmap-cta", label: "Roadmap call to action", description: "Drawn beside the roadmap above it (style \"Roadmap\")." },
   ],
   sectionInstall: [
     { key: "install-card", label: "Install card", description: "A white card with the command on an ink strip and the split-flap board. Takes an \"Install call to action\" right after it.", draws: RunSill, pair: { type: "sectionCta", style: "install-cta" } },

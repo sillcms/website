@@ -53,8 +53,8 @@ SILL_API=<api url> SILL_EMAIL=<admin email> SILL_PASSWORD=<password> python3 scr
 That script sets the `main` and `footer` menus and the `footer_text` and `social_links` globals only. It does not
 touch pages, so `entries.jsonl` is the one source of page text and an edit made in the admin and exported is not
 undone by a rebuild. To set them by hand instead, use the menu labels and addresses in `scripts/build-content.py`;
-set `footer_text` to `An open-source CMS in Go and Astro. MIT licensed. In early access.` and `social_links` to
-one link labelled `GitHub` whose address is `https://github.com/sillcms/sill`. The theme reads both globals in the
+set `footer_text` to `An open-source CMS in Go and Astro. MIT licensed. In early access.` and leave
+`social_links` empty (the footer menu already links to GitHub). The theme reads both globals in the
 default language.
 
 ### Media

@@ -309,3 +309,63 @@ describe("design pieces with edge-case content", () => {
     for (const ref of labelledBy(html)) expect(all.filter((id) => id === ref)).toHaveLength(1);
   });
 });
+
+// Intros, buttons, link labels and badges are fields of the section and its
+// cards: each style draws what the editor wrote and adds no words of its own.
+describe("a cards section's intro, buttons, link labels and badges", () => {
+  const fields = { heading: "The heading", intro: "The intro.", buttons: [{ text: "The button", href: "/go/" }] };
+  const cards = [card("One", { href: "/one/" }), card("Two", { linkLabel: "Go to two", href: "/two/" }), card("Three", { badge: "Planned", href: "" })];
+  for (const style of withHeading) {
+    test(`${style}: all of them show, and only what is set`, async () => {
+      const html = await draw([block("sectionCards", style, "k1", { ...fields, cards })]);
+      expect(html).toContain("The intro.");
+      expect(html).toMatch(/<a class="btn [^"]*" href="\/go\/"[^>]*>The button<\/a>/);
+      expect(html).toMatch(/href="\/two\/"[^>]*>Go to two /);
+      expect(html).toContain('href="/one/"');
+      expect(html.match(/Planned/g)).toHaveLength(1);
+      expect(html).not.toMatch(/Read more|Coming soon|>New</);
+      const bare = await draw([block("sectionCards", style, "k1", { heading: "The heading", cards: [card("One", { href: "" }), card("Two", { href: "" })] })]);
+      expect(bare).not.toMatch(/section-actions|shead-intro|fgroup-intro|fnext-intro|card-badge|fcard-new|fnext-badge/);
+    });
+  }
+
+  test("the FAQ list shows the section's intro and button, and an item's own badge", async () => {
+    const answer = [{ _type: "block", style: "normal", markDefs: [], children: [{ _type: "span", text: "An answer." }] }];
+    // The empty first item is dropped, so the badge must follow the stored place.
+    const items = [{ question: "", answer }, { question: "First", answer }, { question: "Second", answer, badge: "Planned" }];
+    const html = await draw([{ _type: "sectionFaq", _key: "f1", settings: { style: "split-answers" }, ...fields, items } as unknown as PTBlock]);
+    expect(html).toContain("The intro.");
+    expect(html).toContain(">The button</a>");
+    expect(html).toMatch(/First<\/h3>/);
+    expect(html).toMatch(/Second <span class="split-badge">Planned<\/span><\/h3>/);
+  });
+
+  test("the page hero's label is its eyebrow, else the page title", async () => {
+    const hero = (label: string) => ({ _type: "sectionHero", _key: "h1", heading: "Heading", label, settings: {} }) as unknown as PTBlock;
+    expect(await draw([hero("Coming from elsewhere")])).toMatch(/<p class="eyebrow-caps fade">Coming from elsewhere<\/p>/);
+    expect(await draw([hero("")])).toMatch(/<p class="eyebrow-caps fade">Test<\/p>/);
+  });
+});
+
+describe("the mode cards", () => {
+  const line = (value: string, extra: Record<string, unknown> = {}) => ({ _type: "block", style: "normal", children: [{ _type: "span", text: value }], markDefs: [], ...extra });
+  const modes = {
+    _type: "sectionColumns", _key: "m1", settings: { style: "mode-cards" }, columns: [
+      { blocks: [line("Live (Default)", { style: "h3" }), line("A strength", { listItem: "bullet", itemKind: "check" }), line("A drawback", { listItem: "bullet", itemKind: "caveat" })] },
+      { blocks: [line("Static", { style: "h3" }), line("A plain item", { listItem: "bullet" })] },
+    ],
+  } as unknown as PTBlock;
+
+  test("a caveat gets a warning icon and is announced; other items get a check", async () => {
+    const html = await draw([modes]);
+    expect(html.match(/mode-icon-caveat/g)).toHaveLength(1);
+    expect(html).toMatch(/mode-icon-caveat[\s\S]*?<circle[\s\S]*?Caveat: <\/span>A drawback/);
+    expect(html.match(/M20 6 9 17l-5-5/g)).toHaveLength(2);
+  });
+
+  test("words in brackets at the end of a mode's heading are its badge", async () => {
+    const html = await draw([modes]);
+    expect(html).toMatch(/<h2 class="mode-title">Live<\/h2>\s*<span class="card-badge">Default<\/span>/);
+    expect(html.match(/card-badge/g)).toHaveLength(1);
+  });
+});

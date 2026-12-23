@@ -124,7 +124,7 @@ html[data-theme="sill-site"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
-    gap: 16px;
+    gap: 13px;
     color: #fff;
     font-size: 15px;
     line-height: 1.5;
@@ -142,6 +142,7 @@ html[data-theme="sill-site"] {
     background: #fff;
     transform: translateY(-2px);
   }
-  .langs-item-title { font-weight: 600; }
+  /* A line with nothing under it is a plain list item, not a small heading. */
+  .langs-item-lead { font-weight: 600; }
   .langs-item-text { color: var(--lav); }
 }

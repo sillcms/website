@@ -1,37 +1,33 @@
 ---
 // "Coming next" on the features page: the roadmap's heading, words and
 // button on the left, and the planned pieces as a list on the right, each
-// marked "Coming soon".
-// Fed by: sectionCards with the style "Roadmap" (label, heading; each card's title is the
-// area, its text the planned piece) and the sectionCta right after it, with
-// the style "Roadmap call to action" (heading, text, button), paired in
-// pieces/styles.ts.
+// with its badge.
+// Fed by: sectionCards with the style "Roadmap" (label, heading, intro,
+// buttons; each card's title is the area, its text the planned piece, its
+// badge the word at the end of the row).
 import type { PieceProps } from "../../pieces/types";
-import { sectionLabel, text } from "../../../../lib/sections";
-import { anchorOf, buttonsOf, cardsOf, headingOf, isExternal, titleIdOf } from "../../lib";
+import { sectionLabel } from "../../../../lib/sections";
+import { anchorOf, cardsOf, headingOf, introOf, titleIdOf } from "../../lib";
+import CardLink from "../CardLink.astro";
+import CardTitle from "../CardTitle.astro";
+import SectionActions from "../SectionActions.astro";
 import "./features.css";
 
 type Props = PieceProps;
-const { block, pair } = Astro.props;
+const { block } = Astro.props;
 const anchor = anchorOf(block);
 const kicker = sectionLabel(block);
 const titleId = titleIdOf(block, "next");
 const cards = cardsOf(block);
-const ctaId = pair ? anchorOf(pair) || undefined : undefined;
-const lead = pair ? headingOf(pair) : "";
-const intro = pair ? text(pair.text).trim() : "";
-const [button] = pair ? buttonsOf(pair) : [];
+const intro = introOf(block);
 ---
 {cards.length > 0 && (
   <section class="fnext" id={anchor || undefined} aria-labelledby={titleId}>
     <div class="fnext-head">
       {kicker && <p class="fnext-eyebrow">{kicker}</p>}
       <h2 class="fnext-title" id={titleId}>{headingOf(block)}</h2>
-      <div class="fnext-cta" id={ctaId}>
-        {lead && <p class="fnext-lead">{lead}</p>}
-        {intro && <p class="fnext-intro">{intro}</p>}
-        {button && <a class="btn btn-dark fnext-button" href={button.href} rel={isExternal(button.href) ? "noopener" : undefined}>{button.text}</a>}
-      </div>
+      {intro && <p class="fnext-intro">{intro}</p>}
+      <SectionActions block={block} />
     </div>
     <ul class="fnext-list">
       {cards.map((card) => (
@@ -39,11 +35,12 @@ const [button] = pair ? buttonsOf(pair) : [];
           <span class="fnext-main">
             <svg class="fnext-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6347E0" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"></circle></svg>
             <span class="fnext-text">
-              <span class="fnext-cat">{card.title}</span>
-              <span>{card.text || card.title}</span>
+              <span class="fnext-cat"><CardTitle card={card} badgeClass={null} /></span>
+              {card.text && <span>{card.text}</span>}
+              <CardLink card={card} />
             </span>
           </span>
-          <span class="fnext-badge">Coming soon</span>
+          {card.badge && <span class="fnext-badge">{card.badge}</span>}
         </li>
       ))}
     </ul>

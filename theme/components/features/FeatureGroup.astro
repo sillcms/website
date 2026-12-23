@@ -3,11 +3,14 @@
 // over a grid of white cards, each with its title, text and a small picture
 // of the admin (FeatureArt). A cards section without a heading continues the
 // group above it, so a long group can be split over several sections.
-// Fed by: sectionCards with the style "Feature grid" (heading; cards: title,
-// text, href).
+// Fed by: sectionCards with the style "Feature grid" (heading, intro, buttons;
+// cards: title, text, href, linkLabel, badge).
 import type { PieceProps } from "../../pieces/types";
 import { sectionId } from "../../../../lib/sections";
-import { anchorOf, cardsOf, eyebrowOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, eyebrowOf, headingOf, introOf } from "../../lib";
+import CardLink from "../CardLink.astro";
+import CardTitle from "../CardTitle.astro";
+import SectionActions from "../SectionActions.astro";
 import FeatureArt from "./FeatureArt.astro";
 import "../section-head.css";
 import "./features.css";
@@ -18,12 +21,8 @@ const anchor = anchorOf(block);
 const titleId = `${sectionId(block, "group").id}-t`;
 const heading = headingOf(block);
 const eyebrow = eyebrowOf(block, true);
+const intro = introOf(block);
 const cards = cardsOf(block);
-
-// Stopgap: cards have no stable key or badge field yet, so the design's "New"
-// badges are listed here by card title; FeatureArt.astro maps their pictures
-// separately.
-const isNew = new Set(["Page builder", "Live preview", "Globals", "Saved views", "Focus mode", "Site check", "Previews", "Readiness score", "Cloudflare, explained", "Signed bots", "AI usage policy"]);
 const Wrapper = heading ? "section" : "div";
 ---
 {cards.length > 0 && (
@@ -32,25 +31,25 @@ const Wrapper = heading ? "section" : "div";
     id={anchor || undefined}
     aria-labelledby={heading ? titleId : undefined}
   >
-    {(heading || eyebrow) && (
+    {(heading || eyebrow || intro) && (
       <div class="fgroup-head">
         {eyebrow && <p class="eyebrow-caps">{eyebrow}</p>}
         {heading && <h2 class="fgroup-title" id={titleId}>{heading}</h2>}
+        {intro && <p class="fgroup-intro">{intro}</p>}
       </div>
     )}
     <ul class="fgroup-grid">
       {cards.map((card) => (
         <li class="fcard">
           <div class="fcard-head">
-            <h3 class="fcard-title">
-              {card.href ? <a class="fcard-link" href={card.href}>{card.title}</a> : card.title}
-              {isNew.has(card.title) && <> <span class="fcard-new">New</span></>}
-            </h3>
+            <h3 class="fcard-title"><CardTitle card={card} badgeClass="fcard-new" /></h3>
             {card.text && <p class="fcard-text">{card.text}</p>}
+            <CardLink card={card} />
           </div>
           <FeatureArt title={card.title} />
         </li>
       ))}
     </ul>
+    <SectionActions block={block} />
   </Wrapper>
 )}

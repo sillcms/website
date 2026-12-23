@@ -1,6 +1,9 @@
 ---
 // The two modes side by side: a white card per mode with its name, one-line
-// lead and a checked list, and below it a sand box saying when to pick it.
+// lead and a list, and below it a sand box saying when to pick it.
+// A list item marked as a caveat in the admin gets a warning icon, any other a
+// check. Words in brackets at the end of a heading are drawn as the card's
+// badge (lib.ts splitBadge).
 // Fed by: the sectionColumns with the style "Mode cards" (per column: an h3, a
 // paragraph, a bulleted list) paired with the one after it styled "When to pick" (per
 // column: an h3, a paragraph, a list). Column 1 of each goes in card 1. A
@@ -9,14 +12,15 @@
 import type { PTBlock } from "../../../../lib/cms";
 import type { PieceProps } from "../../pieces/types";
 import PortableText from "../../../../components/PortableText.astro";
-import { anchorOf, sectionName } from "../../lib";
+import { anchorOf, sectionName, splitBadge } from "../../lib";
 import { columnBlocks, objects, plainText } from "../../../../lib/sections";
 import "./modes.css";
 
 type Props = PieceProps;
 const { block, pair } = Astro.props;
 
-type Column = { title: string; lead: string; items: string[]; extra: PTBlock[] };
+type Item = { text: string; caveat: boolean };
+type Column = { title: string; badge: string; lead: string; items: Item[]; extra: PTBlock[] };
 const textOf = (b: PTBlock) => plainText([b]);
 const read = (blocks: PTBlock[]): Column => {
   const title = blocks.find((b) => b.style === "h3" || b.style === "h2");
@@ -24,11 +28,13 @@ const read = (blocks: PTBlock[]): Column => {
   // Whatever is neither the heading, the lead nor a list item (more
   // paragraphs, images) is kept and drawn by Sill's renderer under the lead.
   const extra = blocks.filter((b) => b !== title && b !== lead && !(b._type === "block" && b.listItem) && !(b._type === "block" && !textOf(b).trim()));
+  const [name, badge] = splitBadge(title ? textOf(title) : "");
   return {
     extra,
-    title: title ? textOf(title) : "",
+    title: name,
+    badge,
     lead: lead ? textOf(lead) : "",
-    items: blocks.filter((b) => b._type === "block" && b.listItem).map(textOf).filter(Boolean),
+    items: blocks.filter((b) => b._type === "block" && b.listItem).map((b) => ({ text: textOf(b), caveat: b.itemKind === "caveat" })).filter((item) => item.text),
   };
 };
 const keepsAuthoredOrder = (blocks: PTBlock[]): boolean => {
@@ -68,7 +74,10 @@ const picks = pickColumns.map(read);
   {modes.map((mode, i) => (
     <article class="mode-card">
       <div class="mode-head">
-        <h2 class="mode-title">{mode.title}</h2>
+        <div class="mode-name">
+          <h2 class="mode-title">{mode.title}</h2>
+          {mode.badge && <span class="card-badge">{mode.badge}</span>}
+        </div>
         {mode.lead && <p class="mode-lead">{mode.lead}</p>}
         {mode.extra.length > 0 && <div class="mode-extra"><PortableText blocks={mode.extra} /></div>}
       </div>
@@ -76,19 +85,21 @@ const picks = pickColumns.map(read);
         <ul class="mode-list">
           {mode.items.map((item) => (
             <li class="mode-item">
-              <svg class="mode-check" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#241C4A" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
-              <span>{item}</span>
+              <svg class:list={["mode-icon", { "mode-icon-caveat": item.caveat }]} aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                {item.caveat ? <><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6"></path><path d="M12 16.5v.01"></path></> : <path d="M20 6 9 17l-5-5"></path>}
+              </svg>
+              <span>{item.caveat && <span class="visually-hidden">Caveat: </span>}{item.text}</span>
             </li>
           ))}
         </ul>
       )}
       {picks[i] && (
         <div class="mode-pick" id={i === 0 ? pickId : undefined}>
-          <h3 class="mode-pick-title">{picks[i].title}</h3>
+          <h3 class="mode-pick-title">{picks[i].title}{picks[i].badge && ` (${picks[i].badge})`}</h3>
           {picks[i].lead && <p class="mode-pick-lead">{picks[i].lead}</p>}
           {picks[i].extra.length > 0 && <div class="mode-extra"><PortableText blocks={picks[i].extra} /></div>}
           <ul class="mode-pick-list">
-            {picks[i].items.map((item) => <li>{item}</li>)}
+            {picks[i].items.map((item) => <li>{item.text}</li>)}
           </ul>
         </div>
       )}

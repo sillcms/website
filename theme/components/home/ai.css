@@ -38,7 +38,7 @@ html[data-theme="sill-site"] {
     line-height: 1.55;
     color: var(--ink-2);
   }
-  .ai-card-link { margin-top: auto; }
+  .ai-card .card-link { margin-top: auto; }
   .ai-soon {
     grid-column: 1 / -1;
     display: flex;
@@ -52,6 +52,7 @@ html[data-theme="sill-site"] {
   .ai-soon-text {
     margin: 0;
     flex: 1 1 320px;
+    max-width: none;
     font-size: 16px;
     line-height: 1.5;
     color: var(--ink-2);

@@ -33,6 +33,8 @@ LANG = os.environ.get("SILL_LANG", "en")
 
 REPO = "https://github.com/sillcms/sill"
 DOCS = REPO + "/tree/main/docs"
+GUIDES = REPO + "/blob/main/docs/guides"
+QUICK_START = REPO + "#quick-start"
 ROADMAP = REPO + "/issues?q=is%3Aissue+is%3Aopen+label%3Aepic"
 CONTRIBUTING = REPO + "/blob/main/CONTRIBUTING.md"
 SECURITY = REPO + "/security"
@@ -99,18 +101,20 @@ def main():
     if not TOKEN:
         sign_in()
     call("PUT", f"/menus/main/{LANG}", {"name": "Main", "items": [
-        url("Features", "/features/"), url("Live or static", "/live-or-static/"), url("Docs", DOCS), url("GitHub", REPO),
+        url("Features", "/features/"), url("Docs", DOCS), url("Roadmap", ROADMAP), url("GitHub", REPO),
     ]})
     call("PUT", f"/menus/footer/{LANG}", {"name": "Footer", "items": [
         heading("Product", [url("Home", "/"), url("Features", "/features/"), url("Live or static", "/live-or-static/"),
                             url("Sill and WordPress", "/sill-vs-wordpress/"), url("Roadmap", ROADMAP)]),
-        heading("Docs", [url("Docs", DOCS), url("Connect agents over MCP", DOCS)]),
+        heading("Docs", [url("Quick start", QUICK_START), url("Connect agents over MCP", GUIDES + "/mcp.md"),
+                         url("Hosting", GUIDES + "/hosting.md")]),
         heading("Project", [url("GitHub", REPO), url("Contributing", CONTRIBUTING), url("Security policy", SECURITY)]),
     ]})
     globals_list, _ = call("GET", "/globals")
     items = globals_list.get("data", [])
     set_global(items, "footer_text", "An open-source CMS in Go and Astro. MIT licensed. In early access.")
-    set_global(items, "social_links", [{"label": "GitHub", "href": REPO}])
+    # The footer menu already links to GitHub, so a second link would only repeat it.
+    set_global(items, "social_links", [])
     print("set the main and footer menus and the footer globals")
 
 

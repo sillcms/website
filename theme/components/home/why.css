@@ -107,9 +107,11 @@ html[data-theme="sill-site"] {
     background: rgb(53, 43, 102);
   }
   /* Pictures inside the tiles. */
+  .why-picture { width: 100%; }
   .wv-18 {
     width: 100%;
     max-width: 420px;
+    margin-inline: auto;
     border-radius: 14px;
     background: #fff;
     box-shadow: rgba(0, 0, 0, 0.5) 0 30px 60px -30px;

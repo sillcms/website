@@ -2,13 +2,16 @@
 // "Live or static" on the home page: a sand band, the centred head, and two
 // cards, each a product shot (the rendering settings, the deploys list) above
 // its heading, text and link.
-// Fed by: sectionCards (heading; cards: title, text, href). The shots are
+// Fed by: sectionCards (heading, intro, buttons; cards: title, text, href,
+// linkLabel, badge). The shots are
 // illustration and go with the first two cards in order.
 import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf, titleIdOf } from "../../lib";
+import { anchorOf, cardsOf, headingOf, introOf, titleIdOf } from "../../lib";
 import SectionHead from "../SectionHead.astro";
-import Chevron from "../Chevron.astro";
+import CardLink from "../CardLink.astro";
+import CardTitle from "../CardTitle.astro";
+import SectionActions from "../SectionActions.astro";
 import "./modes.css";
 
 type Props = PieceProps;
@@ -30,7 +33,7 @@ const settings = [
 ---
 <section class="home-modes bleed" id={anchor} aria-labelledby={titleId}>
   <div class="home-modes-inner">
-    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} center />
+    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} intro={introOf(block)} layout="wide" center />
     <div class="home-modes-cards reveal-group">
       {cards.map((card, i) => (
         <article class="mcard">
@@ -55,12 +58,13 @@ const settings = [
             </div>
           )}
           <div class="mcard-copy">
-            <h3 class="mcard-title">{card.title}</h3>
+            <h3 class="mcard-title"><CardTitle card={card} /></h3>
             {card.text && <p class="mcard-text">{card.text}</p>}
-            {card.href && <a class="mlink" href={card.href}>Read more<span class="visually-hidden">: {card.title}</span> <Chevron /></a>}
+            <CardLink card={card} />
           </div>
         </article>
       ))}
     </div>
+    <SectionActions block={block} />
   </div>
 </section>

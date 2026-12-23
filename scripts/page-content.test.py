@@ -58,8 +58,8 @@ for entry in (features, wordpress):
     row = comparison_row(entry, "Between visitor" + ("s and the database" if entry is wordpress else " and database"))
     sill_cell = row["cells"][-1].get("text", "")
     check("methods", "GET and HEAD only" in sill_cell, f"{entry['slug']} comparison says {sill_cell!r}")
-front_door = card(home, "Go front door").get("text", "")
-check("methods", "GET and HEAD only" in front_door, f"home architecture card says {front_door!r}")
+visitor = card(home, "Visitor").get("text", "")
+check("methods", visitor == "GET and HEAD only", f"home architecture card says {visitor!r}")
 
 subheading = features["body"][0].get("subheading", "")
 check("coming next", "available today" in subheading and "except those marked Coming next" in subheading,
@@ -114,6 +114,33 @@ check("plugin qualification", "when WordPress handles the request" in wp_cell an
 home_why = next((text for text in strings(home) if "Plugin-based CMSs" in text), "")
 check("plugin qualification", "Plugin-based CMSs put third-party code between your visitors and your database when the application handles the request." in home_why,
       f"home comparison says {home_why!r}")
+
+
+
+def section(entry, anchor):
+    for block in entry["body"]:
+        if block.get("settings", {}).get("anchorId") == anchor:
+            return block
+    failures.append(f"{entry['slug']}: no section with the anchor {anchor}")
+    return {}
+
+
+for entry, anchors in (
+    (home, ("ai", "editors", "languages", "live-or-static", "wordpress")),
+    (features, ("g-write", "g-seo", "g-deliver", "g-users", "g-dev", "f-next")),
+    (live_or_static, ("los-switch",)),
+    (wordpress, ("wp-fit",)),
+):
+    for anchor in anchors:
+        check("intros", section(entry, anchor).get("intro", "").strip(), f"{entry['slug']} section {anchor} has no intro")
+for title in ("Agents use the admin's roles", "Ready for AI search", "AI help for editors", "Live, from the cache.", "Fully static, built for you."):
+    check("link labels", card(home, title).get("linkLabel"), f"home card {title!r} has no link label")
+planned = [card(home, "AI help for editors"), card(home, "WPML and Rank Math importers"), *section(features, "f-next").get("cards", [])]
+check("coming soon", all(item.get("badge") == "Coming soon" for item in planned), "a planned feature is not marked Coming soon")
+check("coming soon", not any(text.startswith("Coming soon:") for text in all_text), "a title still carries the words Coming soon instead of a badge")
+items = [block for column in section(live_or_static, "los-modes").get("columns", []) for block in column["blocks"] if block.get("listItem")]
+caveats = ["".join(span["text"] for span in block["children"]) for block in items if block.get("itemKind") == "caveat"]
+check("drawbacks", caveats == ["Every publish rebuilds the whole site", "Draft previews need live mode"], f"the caveats are {caveats!r}")
 
 if failures:
     for failure in failures:

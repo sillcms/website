@@ -61,6 +61,7 @@ html[data-theme="sill-site"] {
   --sill-shadow-card: 0 0 0 1px rgb(36 28 74 / 0.06), 0 1px 2px rgb(36 28 74 / 0.04), 0 12px 32px -12px rgb(36 28 74 / 0.16);
   --sill-shadow-lift: 0 0 0 1px rgb(36 28 74 / 0.08), 0 2px 4px rgb(36 28 74 / 0.04), 0 12px 32px -12px rgb(36 28 74 / 0.18);
   --sill-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sill-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --sill-grid: linear-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.09) 1px, transparent 1px);
 }
 
@@ -97,6 +98,11 @@ html[data-theme="sill-site"] {
     padding-block: clamp(40px, 6vw, 72px) var(--sill-section-gap);
   }
 
+  /* Design sections bring their own top, bottom and side space. */
+  main:has(> .sill-page-sections) {
+    padding-block: 0;
+  }
+
   main:focus {
     outline: none;
   }
@@ -107,6 +113,22 @@ html[data-theme="sill-site"] {
   .search-page {
     inline-size: min(100% - 2 * var(--sill-gutter), var(--sill-column));
     margin-inline: auto;
+  }
+
+  .sill-page-sections {
+    inline-size: min(100%, var(--sill-column));
+  }
+
+  .sill-page-sections > :is(.sill-page-title, .sill-lead, .plain-run) {
+    margin-inline: var(--sill-gutter);
+  }
+
+  .sill-page-sections > .sill-page-title:first-child {
+    margin-block-start: clamp(56px, 7vw, 96px);
+  }
+
+  .sill-page-sections > .plain-run:last-child {
+    padding-block-end: var(--sill-section-gap);
   }
 
   .sill-page-prose {
@@ -335,9 +357,9 @@ html[data-theme="sill-site"] {
     align-items: center;
     justify-content: space-between;
     gap: 4px 24px;
-    inline-size: min(100% - 2 * var(--sill-gutter), var(--sill-column));
+    max-inline-size: var(--sill-column);
     margin-inline: auto;
-    padding-block: 10px;
+    padding: 11px var(--sill-gutter);
   }
 
   .site-brand {
@@ -383,15 +405,27 @@ html[data-theme="sill-site"] {
     margin-inline-start: auto;
   }
 
+  /* The list is a popover only where the menu button shows (below); in the bar
+     these values undo the browser's popover look. */
   .site-nav-list {
+    position: static;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0 22px;
+    inline-size: auto;
     margin: 0;
     padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: inherit;
     list-style: none;
     font-size: 0.875rem;
+  }
+
+  .site-menu-button {
+    display: none;
   }
 
   .site-nav li {
@@ -461,34 +495,10 @@ html[data-theme="sill-site"] {
     margin-block: 4px;
   }
 
-  /* Phone width: the links take the row under the logo and the repository
-     button keeps only its icon (its label stays for screen readers). */
+  /* Phone width: the links take the row under the logo. */
   @media (width < 36rem) {
     .site-nav {
       flex: 1 1 100%;
-      flex-wrap: nowrap;
-      gap: 8px;
-    }
-
-    .site-nav-list {
-      flex: 1 1 auto;
-      margin-inline: 0;
-    }
-
-    .site-nav-repo {
-      flex: none;
-      inline-size: 44px;
-      min-block-size: 40px;
-      padding: 0;
-    }
-
-    .site-nav-repo-label {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
   }
 
@@ -496,6 +506,11 @@ html[data-theme="sill-site"] {
     display: flex;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  /* The switcher draws only its script for a page with one language; no gap for it. */
+  .site-actions:not(:has(:not(script))) {
+    display: none;
   }
 
   /* Language switcher (only on sites with more than one language). */
@@ -591,6 +606,19 @@ html[data-theme="sill-site"] {
       background-size: 72px 72px;
       background-position: center top;
       box-shadow: none;
+      isolation: isolate;
+    }
+
+    /* The band's grain (.grain in design.css), so no seam shows between the two. */
+    .site-header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-image: var(--sill-grain);
+      mix-blend-mode: soft-light;
+      opacity: 0.5;
+      pointer-events: none;
     }
 
     .site-brand,
@@ -602,6 +630,10 @@ html[data-theme="sill-site"] {
        middle and the repository button at the end. */
     .status-pill {
       display: none;
+    }
+
+    .site-header-inner {
+      padding-block: 14px;
     }
 
     @media (width >= 36rem) {
@@ -619,6 +651,65 @@ html[data-theme="sill-site"] {
       padding: 4px;
       border-radius: 11px;
       background: rgb(28 21 56 / 0.28);
+    }
+
+    /* Phone width: one row with the logo, the repository button as an icon
+       (its label stays for screen readers) and the menu button. A browser
+       without popovers keeps the links in the bar. */
+    @media (width < 36rem) {
+      @supports selector(:popover-open) {
+        .site-header-inner {
+          flex-wrap: nowrap;
+        }
+
+        .site-nav {
+          flex: 0 1 auto;
+          flex-wrap: nowrap;
+          gap: 8px;
+        }
+
+        .site-nav-repo {
+          order: -1;
+          margin-block: 0;
+          inline-size: 44px;
+          padding: 0;
+        }
+
+        .site-nav-repo-label {
+          position: absolute;
+          inline-size: 1px;
+          block-size: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+
+        .site-menu-button {
+          display: inline-grid;
+          place-items: center;
+          inline-size: 44px;
+          block-size: 40px;
+          padding: 0;
+          border: 0;
+          border-radius: var(--radius-1);
+          background: rgb(28 21 56 / 0.28);
+          color: #fff;
+          cursor: pointer;
+        }
+
+        .site-nav-list:not(:popover-open) {
+          display: none;
+        }
+
+        .site-nav-list:popover-open {
+          position: absolute;
+          inset: 64px var(--sill-gutter) auto;
+          flex-direction: column;
+          align-items: stretch;
+          background: var(--sill-night);
+          box-shadow: 0 16px 40px -12px rgb(28 21 56 / 0.6);
+        }
+      }
     }
 
     .site-nav-repo {
@@ -664,9 +755,9 @@ html[data-theme="sill-site"] {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 40px;
-    inline-size: min(100% - 2 * var(--sill-gutter), var(--sill-column));
+    max-inline-size: var(--sill-column);
     margin-inline: auto;
-    padding-block: 56px 64px;
+    padding: 48px var(--sill-gutter) 64px;
   }
 
   .site-footer-brand {
@@ -674,13 +765,13 @@ html[data-theme="sill-site"] {
     flex: 1 1 260px;
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 2px;
   }
 
-  .site-footer-logo {
+  .site-footer .site-footer-logo {
     display: inline-flex;
     align-items: center;
-    min-block-size: 44px;
+    min-block-size: 32px;
     color: var(--sill-ink);
   }
 
@@ -732,7 +823,7 @@ html[data-theme="sill-site"] {
   .footer-column a {
     display: inline-flex;
     align-items: center;
-    min-block-size: 32px;
+    min-block-size: 34px;
   }
 
   .footer-heading {
@@ -748,6 +839,15 @@ html[data-theme="sill-site"] {
 
   a.footer-heading {
     color: var(--color-muted);
+  }
+
+  /* The design sets the column heads of the inner pages in mono. */
+  &:root:not(:has(.sill-home-hero)) .footer-heading {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   /* Archive and 404 */

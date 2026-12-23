@@ -1,6 +1,5 @@
 /* "How it works" head and the front-door diagram. Values from the design;
-   .door, .door-g and .conduit (the packet and the phone stacking) are in
-   design.css. */
+   .conduit (the packet) is in design.css. */
 html[data-theme="sill-site"] {
   .how {
     max-width: var(--sill-column);
@@ -21,8 +20,9 @@ html[data-theme="sill-site"] {
     align-items: stretch;
     gap: 12px 0;
   }
+  /* The two groups share a row so that all five boxes come out about as wide. */
   .door-public {
-    flex: 1 1 360px;
+    flex: 54 1 360px;
     min-width: 0;
     display: flex;
     flex-wrap: wrap;
@@ -30,7 +30,7 @@ html[data-theme="sill-site"] {
     gap: 12px 0;
   }
   .door-private {
-    flex: 2 1 560px;
+    flex: 50 1 560px;
     min-width: 0;
     position: relative;
     display: flex;
@@ -84,6 +84,13 @@ html[data-theme="sill-site"] {
     gap: 1px;
     min-width: 0;
   }
+  .door-kicker {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
   .door-name {
     font-size: 15px;
     font-weight: 600;
@@ -98,6 +105,14 @@ html[data-theme="sill-site"] {
     height: 2px;
     align-self: center;
     background: rgba(36, 28, 74, 0.35);
+  }
+  /* Phone width: the boxes stack and the wires turn upright. */
+  @media (max-width: 640px) {
+    .door, .door-g { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+    .door > div, .door-g > div { flex: none; }
+    .door-private { padding-top: 32px; }
+    .door .door-wire { flex: 0 0 18px; width: 2px; height: auto; align-self: flex-start; margin-left: 31px; }
+    .door .conduit::after { display: none; }
   }
   .w0 { --w: 0; }
   .w1 { --w: 1; }

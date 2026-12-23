@@ -128,7 +128,6 @@ describe("templates and pieces keep what the editor wrote", () => {
   test("each configured anchor id is put on rendered content", () => {
     expect(src("components/PageCta.astro")).toMatch(/<section class="page-cta" id=\{anchor \|\| undefined\}/);
     expect(src("components/home/RunSill.astro")).toMatch(/class="run-cta" id=\{ctaId\}/);
-    expect(src("components/features/ComingNext.astro")).toMatch(/class="fnext-cta" id=\{ctaId\}/);
     const modes = src("components/live-or-static/Modes.astro");
     expect(modes).toMatch(/class="modes" id=\{anchor \|\| undefined\}/);
     expect(modes).toMatch(/class="mode-pick" id=\{i === 0 \? pickId : undefined\}/);

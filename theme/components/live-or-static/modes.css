@@ -24,12 +24,20 @@ html[data-theme="sill-site"] {
     flex-direction: column;
     gap: 4px;
   }
+  .mode-name {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
   .mode-title {
     margin: 0;
     font-family: var(--sill-font);
     font-size: 28px;
     font-weight: 700;
+    line-height: 1.55;
     letter-spacing: -0.035em;
+    text-wrap: wrap;
     color: var(--ink);
   }
   .mode-lead {
@@ -55,10 +63,12 @@ html[data-theme="sill-site"] {
     gap: 10px;
     padding: 7px 0;
   }
-  .mode-check {
+  .mode-icon {
     flex: 0 0 auto;
     margin-top: 4px;
+    color: var(--ink);
   }
+  .mode-icon-caveat { color: var(--muted); }
   .mode-pick {
     margin-top: auto;
     border-radius: 10px;

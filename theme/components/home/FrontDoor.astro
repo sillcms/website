@@ -3,12 +3,14 @@
 // request reaches the public Go front door; the other services sit inside a
 // dashed "Private network" box. On wide screens a violet packet runs along
 // the wires (CSS only, still under Reduce Motion).
-// Fed by: sectionCards (heading; cards: title = service, text = what it does).
-// The first card is the public service, the rest are private; icons and
-// colours go with the cards by position.
+// Fed by: sectionCards (heading, intro, buttons; cards: title = the visitor or
+// a service, text = what it does, badge = the small line above the title). The
+// first card is the visitor, the second the public service, the rest are
+// private; icons and colours go with the cards by position.
 import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf, titleIdOf } from "../../lib";
+import { anchorOf, cardsOf, headingOf, introOf, titleIdOf } from "../../lib";
+import SectionActions from "../SectionActions.astro";
 import SectionHead from "../SectionHead.astro";
 import DoorNode from "./DoorNode.astro";
 import "./front-door.css";
@@ -17,18 +19,18 @@ type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
 const titleId = titleIdOf(block, "how");
-const [publicCard, ...privateCards] = cardsOf(block);
+const [visitor, publicCard, ...privateCards] = cardsOf(block);
 const privateLooks = ["renderer", "api", "db"] as const;
 ---
 <section class="how" id={anchor} aria-labelledby={titleId}>
-  <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} center />
-  {publicCard && (
+  <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} intro={introOf(block)} center />
+  {visitor && publicCard && (
     <div class="door-board">
       <div class="door">
         <div class="door-g door-public">
-          <DoorNode look="visitor" title="Visitor" text="GET and HEAD only" />
+          <DoorNode look="visitor" card={visitor} />
           <span aria-hidden="true" class="conduit door-wire w0"></span>
-          <DoorNode look="front" title={publicCard.title} text={publicCard.text} />
+          <DoorNode look="front" card={publicCard} />
           {privateCards.length > 0 && <span aria-hidden="true" class="conduit door-wire w1"></span>}
         </div>
         {privateCards.length > 0 && (
@@ -37,7 +39,7 @@ const privateLooks = ["renderer", "api", "db"] as const;
             {privateCards.map((card, i) => (
               <Fragment>
                 {i > 0 && <span aria-hidden="true" class:list={["conduit", "door-wire", `w${i + 1}`]}></span>}
-                <DoorNode look={privateLooks[i % privateLooks.length]!} title={card.title} text={card.text} />
+                <DoorNode look={privateLooks[i % privateLooks.length]!} card={card} />
               </Fragment>
             ))}
           </div>
@@ -45,4 +47,5 @@ const privateLooks = ["renderer", "api", "db"] as const;
       </div>
     </div>
   )}
+  <SectionActions block={block} />
 </section>

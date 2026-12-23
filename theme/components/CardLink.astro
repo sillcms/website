@@ -1,0 +1,15 @@
+---
+// A card's own link, under its text: the card's link label with a chevron.
+// Fed by: a card of a sectionCards section (href, linkLabel).
+import { isExternal, type Card } from "../lib";
+import Chevron from "./Chevron.astro";
+
+interface Props {
+  card: Card;
+  /** Link with the title when there is no label, for a title that cannot be a link itself. */
+  orTitle?: boolean;
+}
+const { card, orTitle = false } = Astro.props;
+const words = card.linkLabel || (orTitle ? card.title : "");
+---
+{card.href && words && <a class="mlink card-link" href={card.href} rel={isExternal(card.href) ? "noopener" : undefined}>{words} <Chevron /></a>}

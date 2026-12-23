@@ -1,0 +1,21 @@
+---
+// A section's own buttons: the first is the filled one, the second quiet.
+// Fed by: the buttons of a sectionCards or sectionFaq section.
+import type { PTBlock } from "../../../lib/cms";
+import { buttonsOf, isExternal } from "../lib";
+import "./section-head.css";
+
+interface Props {
+  block: PTBlock;
+  /** "dark" on the violet and night surfaces. */
+  tone?: "light" | "dark";
+}
+const { block, tone = "light" } = Astro.props;
+const actions = buttonsOf(block);
+const look = (i: number) => (tone === "dark" ? "btn-white" : i === 0 ? "btn-dark" : "btn-ghost");
+---
+{actions.length > 0 && (
+  <div class="section-actions">
+    {actions.map((action, i) => <a class:list={["btn", look(i)]} href={action.href} rel={isExternal(action.href) ? "noopener" : undefined}>{action.text}</a>)}
+  </div>
+)}

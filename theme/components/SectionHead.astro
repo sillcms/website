@@ -17,17 +17,19 @@ interface Props {
   tone?: "light" | "dark";
   /** Centre the head, as the front-door and live-or-static sections do. */
   center?: boolean;
+  /** "split": the intro beside the heading. "wide": no narrow measure for the heading. */
+  layout?: "stack" | "split" | "wide";
   /** h2 on pages; a piece nested under an h2 passes 3. */
   level?: 2 | 3;
   /** "home": kicker with the Sill mark, two-tone heading. "page": the inner
       pages' uppercase eyebrow and one-tone bold heading. */
   variant?: "home" | "page";
 }
-const { id, heading, label: kicker, intro, tone = "light", center = false, level = 2, variant = "home" } = Astro.props;
+const { id, heading, label: kicker, intro, tone = "light", center = false, layout = "stack", level = 2, variant = "home" } = Astro.props;
 const [lead, rest] = variant === "home" ? splitHeading(heading) : [heading, ""];
 const Tag = level === 3 ? "h3" : "h2";
 ---
-<div class:list={["shead", `shead-${tone}`, `shead-${variant}`, { "shead-center": center }]}>
+<div class:list={["shead", `shead-${tone}`, `shead-${variant}`, { "shead-center": center, [`shead-${layout}`]: layout !== "stack" }]}>
   {kicker && variant === "page" && <p class="eyebrow-caps">{kicker}</p>}
   {kicker && variant === "home" && (
     <p class="kicker">

@@ -1,11 +1,14 @@
 ---
 // "Switching later": the heading on the left, and on the right a white card
 // with the numbered steps (01, 02, 03).
-// Fed by: sectionCards with the style "Numbered steps" (label, heading; each
-// card's title and text is one step).
+// Fed by: sectionCards with the style "Numbered steps" (label, heading, intro,
+// buttons; each card is one step: title, text, href, linkLabel, badge).
 import { sectionId, sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf } from "../../lib";
+import { anchorOf, cardsOf, headingOf, introOf } from "../../lib";
+import CardLink from "../CardLink.astro";
+import CardTitle from "../CardTitle.astro";
+import SectionActions from "../SectionActions.astro";
 import SectionHead from "../SectionHead.astro";
 import "./split-list.css";
 
@@ -18,15 +21,17 @@ const number = (i: number) => String(i + 1).padStart(2, "0");
 ---
 <section class="split" id={anchor || undefined} aria-labelledby={titleId}>
   <div class="split-head">
-    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} variant="page" />
+    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} intro={introOf(block)} variant="page" />
+    <SectionActions block={block} />
   </div>
   <ol class="split-list">
     {steps.map((step, i) => (
       <li class="split-row split-row-numbered">
         <span class="split-num">{number(i)}</span>
         <span class="split-copy">
-          {step.href ? <a class="split-title" href={step.href}>{step.title}</a> : <span class="split-title">{step.title}</span>}
+          <span class="split-title"><CardTitle card={step} /></span>
           {step.text && <span class="split-text">{step.text}</span>}
+          <CardLink card={step} />
         </span>
       </li>
     ))}

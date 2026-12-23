@@ -10,7 +10,7 @@ html[data-theme="sill-site"] {
     align-items: stretch;
     scroll-margin-top: 24px;
   }
-  .changes-label { grid-column: 1 / -1; }
+  .changes-label, .changes-wide, .changes > .section-actions { grid-column: 1 / -1; }
   .change-card {
     background: #fff;
     border-radius: 14px;
@@ -30,7 +30,9 @@ html[data-theme="sill-site"] {
     font-family: var(--sill-font);
     font-size: 24px;
     font-weight: 700;
+    line-height: 1.55;
     letter-spacing: -0.035em;
+    text-wrap: wrap;
     color: var(--ink);
   }
   .change-text {

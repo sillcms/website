@@ -2,11 +2,15 @@
 // "Languages": the section head, three language tabs over a violet panel
 // holding a picture of one entry's translation card, and the section's
 // cards as a list beside it.
-// Fed by: sectionCards (heading, cards: title, text). The tabs and the entry
+// Fed by: sectionCards (heading, intro, buttons, cards: title, text, href,
+// linkLabel, badge). The tabs and the entry
 // card are a picture (hidden from screen readers); the list is the cards.
 import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, headingOf, titleIdOf } from "../../lib";
+import { anchorOf, cardsOf, headingOf, introOf, titleIdOf } from "../../lib";
+import CardLink from "../CardLink.astro";
+import CardTitle from "../CardTitle.astro";
+import SectionActions from "../SectionActions.astro";
 import SectionHead from "../SectionHead.astro";
 import "./languages.css";
 
@@ -22,7 +26,7 @@ const tabs = [
 ];
 ---
 <section class="langs" id={anchor} aria-labelledby={titleId}>
-  <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} />
+  <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} intro={introOf(block)} layout="split" />
   <div class="reveal">
     <div class="langs-tabs" aria-hidden="true">
       {tabs.map((tab) => (
@@ -53,11 +57,16 @@ const tabs = [
           {cards.map((card) => (
             <li class="langs-item">
               <span class="langs-bullet" aria-hidden="true"></span>
-              <span><strong class="langs-item-title">{card.title}</strong>{card.text && <span class="langs-item-text"> {card.text}</span>}</span>
+              <span>
+                <span class:list={["langs-item-title", { "langs-item-lead": card.text }]}><CardTitle card={card} /></span>
+                {card.text && <span class="langs-item-text">{card.text}</span>}
+                <CardLink card={card} />
+              </span>
             </li>
           ))}
         </ul>
       )}
     </div>
   </div>
+  <SectionActions block={block} />
 </section>

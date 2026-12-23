@@ -1,10 +1,14 @@
 ---
 // The "Why Sill" bento: one wide night tile, then a sand tile and an ink
 // tile side by side, each a statement beside a picture of the product.
-// Fed by: sectionCards (cards: title, text). The section heading is kept for
+// Fed by: sectionCards (intro, buttons, cards: title, text, href, linkLabel,
+// badge). The section heading is kept for
 // screen readers; the tile pictures go with the first three cards in order.
 import type { PieceProps } from "../../pieces/types";
-import { anchorOf, cardsOf, eyebrowOf, headingOf, titleIdOf } from "../../lib";
+import { anchorOf, cardsOf, eyebrowOf, headingOf, introOf, titleIdOf } from "../../lib";
+import CardLink from "../CardLink.astro";
+import CardTitle from "../CardTitle.astro";
+import SectionActions from "../SectionActions.astro";
 import WhyPicture from "./WhyPicture.astro";
 import "../section-head.css";
 import "./why.css";
@@ -15,6 +19,7 @@ const anchor = anchorOf(block);
 const heading = headingOf(block);
 const titleId = titleIdOf(block, "why-tiles");
 const eyebrow = eyebrowOf(block, false);
+const intro = introOf(block);
 const looks = [
   { tile: "ftile tile-night", vis: "tile-night-vis", kicker: "tile-kicker", statement: "tile-statement" },
   { tile: "ftile ftile-span3 tile-sand", vis: "tile-sand-vis", kicker: "tile-kicker-ink", statement: "tile-statement-sm" },
@@ -25,15 +30,19 @@ const tiles = cardsOf(block).map((card, i) => ({ card, look: looks[i % looks.len
 <section class="why-tiles-wrap" id={anchor} aria-labelledby={heading ? titleId : undefined}>
   {heading && <h2 class="visually-hidden" id={titleId}>{heading}</h2>}
   {eyebrow && <p class="eyebrow-caps">{eyebrow}</p>}
+  {intro && <p class="shead-intro">{intro}</p>}
   <div class="ftiles reveal-group">
     {tiles.map(({ card, look, picture }) => (
       <article class={look.tile}>
         <div class="tile-copy">
-          <h3 class={look.kicker}>{card.title}</h3>
+          <h3 class={look.kicker}><CardTitle card={card} /></h3>
           {card.text && <p class={look.statement}>{card.text}</p>}
+          <CardLink card={card} />
+          {picture === 0 && <span class="tile-tag" aria-hidden="true">purge list:post:en</span>}
         </div>
         {picture !== undefined && <div class={`ftile-vis ${look.vis}`}><WhyPicture picture={picture} /></div>}
       </article>
     ))}
   </div>
+  <SectionActions block={block} />
 </section>
