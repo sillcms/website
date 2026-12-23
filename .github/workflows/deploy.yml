@@ -1,0 +1,91 @@
+name: deploy
+
+# Builds the production export and puts it on Cloudflare Pages. It does nothing
+# until the CLOUDFLARE_ACCOUNT_ID variable is set (README, "Go live").
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sillcms/sill
+          ref: main
+          path: sill
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: sill/api/go.mod
+          cache-dependency-path: sill/api/go.sum
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.5"
+      - name: Build the production export
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          MEDIA_PUBLIC_URL: ${{ vars.MEDIA_PUBLIC_URL || vars.SITE_URL }}
+        run: python3 scripts/build-static.py sill site
+      - name: Check the production export
+        run: python3 scripts/check-export.py site production
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site
+          retention-days: 14
+          if-no-files-found: error
+          include-hidden-files: true
+
+  # A separate job, so nothing the build installs or runs shares a machine with
+  # the Cloudflare tokens.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      # Before the pages, so no page links to a file that is not there yet.
+      - name: Upload media
+        env:
+          MEDIA_S3_ENDPOINT: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          MEDIA_S3_BUCKET: ${{ vars.R2_BUCKET }}
+          MEDIA_S3_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          MEDIA_S3_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: python3 scripts/upload-media.py content
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PAGES_PROJECT: ${{ vars.PAGES_PROJECT || 'sill' }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          wrangler() { npx --yes wrangler@4.176.1 "$@"; }
+          wrangler pages project list --json > "$RUNNER_TEMP/projects.json"
+          if ! jq -e --arg name "$PAGES_PROJECT" 'any(.[]; ."Project Name" == $name)' "$RUNNER_TEMP/projects.json" > /dev/null; then
+            wrangler pages project create "$PAGES_PROJECT" --production-branch main
+          fi
+          wrangler pages deploy site --project-name "$PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA"

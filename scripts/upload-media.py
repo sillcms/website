@@ -220,6 +220,9 @@ class S3Client:
 
 def upload(content):
     items = manifest_media(content)
+    if not items:
+        print("the export has no media files to upload")
+        return 0, 0
     types = media_types(content)
     client = S3Client()
     uploaded = 0

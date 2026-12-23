@@ -2,7 +2,7 @@
 
 The Sill marketing site, built with [Sill](https://github.com/sillcms/sill): its theme, content export and deploy.
 
-Sill is in early access. This repository holds the site's theme and its pages, as a Sill content export; the deploy comes later.
+Sill is in early access. This repository holds the site's theme and its pages, as a Sill content export.
 
 ## What is here
 
@@ -128,16 +128,23 @@ python3 scripts/upload-media.test.py
 
 The tests use an in-process fake S3 server. They prove the first run uploads both fixture files, an unchanged second run uploads nothing, a changed file uploads alone, a same-size change after verification cannot alter the bytes sent, and a file that no longer matches the manifest stops the upload before any `PUT`. A fixed AWS SigV4 PUT-object reference vector checks the canonical request and signature for the encoded key `test%24file.text`. They do not use a real account.
 
-## What the owner creates before deployment
+## Go live
 
-The pull-request workflow builds and checks separate preview and production export artifacts: the preview must carry noindex on the catch-all header rule and a disallowing robots.txt, while the production export must have no noindex and an allowing catch-all robots.txt group. It has no deploy job and uses no secrets. Before a deploy job can be added, the owner creates:
+`.github/workflows/deploy.yml` runs on every push to `main`: it builds the production export with Sill's `main`, checks it, uploads new or changed media and deploys the export to Cloudflare Pages. Until the `CLOUDFLARE_ACCOUNT_ID` variable below exists it skips every step. The pull-request workflow (`static-export.yml`) builds and checks a preview and a production export, never deploys and uses no secrets.
 
-1. A Cloudflare Pages project for direct uploads.
-2. An R2 bucket for original media and a custom media domain for it. Cloudflare says `r2.dev` public bucket addresses are for testing, not production, so the custom domain's address becomes `MEDIA_PUBLIC_URL` ([R2 limits](https://developers.cloudflare.com/r2/platform/limits/)).
-3. A Cloudflare API token with Account **Cloudflare Pages: Edit**, scoped to the account, stored as the `CLOUDFLARE_API_TOKEN` repository secret. Cloudflare's direct-upload guide shows this permission ([Use Direct Upload with continuous integration](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)).
-4. An R2 API token with **Object Read & Write**, scoped to the one media bucket. Store its Access Key ID and Secret Access Key as the `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` repository secrets. Cloudflare's R2 authentication guide describes the token and key pair ([R2 authentication](https://developers.cloudflare.com/r2/api/tokens/)). These are the two tokens the deploy job needs: one Pages token and one R2 token.
-5. The site's custom domain on the Pages project.
-6. The Cloudflare account ID as the `CLOUDFLARE_ACCOUNT_ID` repository variable. It is an identifier, not a secret.
+To turn it on:
+
+1. In Cloudflare, create an API token with the one permission Account, **Cloudflare Pages: Edit**, limited to your account ([guide](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)).
+2. In this repository's **Settings > Secrets and variables > Actions**, add the token as the secret `CLOUDFLARE_API_TOKEN`.
+3. On the same page, under **Variables**, add `SITE_URL` (the site's public address, such as `https://sill.example`) and `CLOUDFLARE_ACCOUNT_ID`. The account ID is an identifier, not a secret. `PAGES_PROJECT` names the Pages project and is `sill` when unset; the first deploy creates it.
+4. Run the **deploy** workflow from the Actions tab.
+5. In Cloudflare, add the address from `SITE_URL` as a custom domain on the Pages project. Without a domain, use the project's `pages.dev` address as `SITE_URL`.
+
+The pages have no uploaded media yet. The first media file also needs a bucket, and the deploy stops before it changes the site until these exist:
+
+1. An R2 bucket with a custom domain. Cloudflare says `r2.dev` addresses are for testing, not production ([R2 limits](https://developers.cloudflare.com/r2/platform/limits/)).
+2. The variables `R2_BUCKET` (its name) and `MEDIA_PUBLIC_URL` (its domain's address).
+3. An R2 API token with **Object Read & Write** on that bucket only, stored as the secrets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` ([R2 authentication](https://developers.cloudflare.com/r2/api/tokens/)).
 
 At the site's current size (four pages and no uploaded media), the published free-tier limits are enough. Cloudflare lists 500 builds a month, one build at a time, 20,000 files and 25 MiB a file for free Pages projects ([Pages limits](https://developers.cloudflare.com/pages/platform/limits/)). R2's free tier is 10 GB-month of standard storage, 1 million Class A operations and 10 million Class B operations a month, with free egress ([R2 pricing](https://developers.cloudflare.com/r2/pricing/)). Recheck those pages before adding large media or frequent deploys; the limits can change.
 
