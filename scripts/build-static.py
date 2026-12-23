@@ -30,6 +30,7 @@ from pathlib import Path
 
 POSTGRES_IMAGE = "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
 FOOTER_TEXT = "An open-source CMS in Go and Astro. MIT licensed. In early access."
+TERM_GRACE = 15  # Seconds a process gets to end after SIGTERM.
 
 
 class BuildError(Exception):
@@ -182,7 +183,15 @@ def session_processes(session):
 
 def stop_session(process):
     process.terminate()  # Does not depend on the process list below.
-    for signum, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+    try:
+        stop_listed(process)
+    except (OSError, subprocess.SubprocessError):
+        stop_group(process)
+        raise
+
+
+def stop_listed(process):
+    for signum, grace in ((signal.SIGTERM, TERM_GRACE), (signal.SIGKILL, 5)):
         signalled = set()
         deadline = time.monotonic() + grace
         while time.monotonic() < deadline:
@@ -198,6 +207,19 @@ def stop_session(process):
             signalled |= pids
             time.sleep(0.1)
     raise BuildError("a build process did not exit")
+
+
+def stop_group(process):
+    """Without a process list only the server's own group is known, not children that left it."""
+    try:
+        process.wait(timeout=TERM_GRACE)
+    except subprocess.TimeoutExpired:
+        pass
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.wait(timeout=5)
 
 
 def extract_token(output):

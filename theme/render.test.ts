@@ -252,32 +252,25 @@ describe("design pieces with edge-case content", () => {
     expect(html.indexOf("The closing line.")).toBeGreaterThan(html.indexOf("A list item"));
   });
 
-  test("a mode list item with a link or other marks keeps them through Sill's renderer", async () => {
-    const linked = textBlock("", {
-      listItem: "bullet",
-      children: [
-        { _type: "span", text: "Read ", marks: [] },
-        { _type: "span", text: "the docs", marks: ["link1"] },
-      ],
-      markDefs: [{ _key: "link1", _type: "link", href: "/docs/" }],
+  // Each kind of mark on its own: one marked item sends the whole section to
+  // Sill's renderer, so two in one render would hide a kind that is not seen.
+  const link = { children: [{ _type: "span", text: "the docs", marks: ["link1"] }], markDefs: [{ _key: "link1", _type: "link", href: "/docs/" }] };
+  const bold = { children: [{ _type: "span", text: "important", marks: ["strong"] }] };
+  for (const [kind, marked, drawn] of [["a link", link, '<a href="/docs/">the docs</a>'], ["bold text", bold, "<strong>important</strong>"]] as const) {
+    test(`a mode list item with ${kind} keeps it through Sill's renderer`, async () => {
+      const mode = columns("m1", "mode-cards", [
+        [textBlock("Live", { style: "h3" }), textBlock("The lead."), textBlock("", { listItem: "bullet", ...marked })],
+        [textBlock("Static", { style: "h3" }), textBlock("The lead."), textBlock("Plain item", { listItem: "bullet" })],
+      ]);
+      const pick = columns("m2", "mode-picks", [
+        [textBlock("Pick live", { style: "h3" }), textBlock("Pick live item", { listItem: "bullet" })],
+        [textBlock("Pick static", { style: "h3" }), textBlock("Pick static item", { listItem: "bullet" })],
+      ]);
+      const html = await draw([mode, pick]);
+      expect(html).toContain(drawn);
+      expect(html).toContain("Pick live item");
     });
-    const strong = textBlock("", {
-      listItem: "bullet",
-      children: [{ _type: "span", text: "important", marks: ["strong"] }],
-    });
-    const mode = columns("m1", "mode-cards", [
-      [textBlock("Live", { style: "h3" }), textBlock("The lead."), linked],
-      [textBlock("Static", { style: "h3" }), textBlock("The lead."), strong],
-    ]);
-    const pick = columns("m2", "mode-picks", [
-      [textBlock("Pick live", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick live item", { listItem: "bullet" })],
-      [textBlock("Pick static", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick static item", { listItem: "bullet" })],
-    ]);
-    const html = await draw([mode, pick]);
-    expect(html).toContain('<a href="/docs/">the docs</a>');
-    expect(html).toContain("<strong>important</strong>");
-    expect(html).toContain("Pick live item");
-  });
+  }
 
   test("an inner hero whose anchor is page-title keeps the section and h1 ids distinct", async () => {
     const hero: PTBlock = { _type: "sectionHero", _key: "h1", heading: "Heading", settings: { anchorId: "page-title" } };

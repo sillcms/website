@@ -116,8 +116,12 @@ def test_stop_session_unit(root):
 
 
 def test_stop_session_without_process_list():
-    server = subprocess.Popen(["sleep", "30"], start_new_session=True)
-    listing = BUILD_STATIC.session_processes
+    # The server and its child both ignore SIGTERM, so only the group kill ends them.
+    script = "trap '' TERM; sleep 30 & echo $!; wait"
+    server = subprocess.Popen(["sh", "-c", script], text=True, stdout=subprocess.PIPE, start_new_session=True)
+    child = int(server.stdout.readline())
+    listing, grace = BUILD_STATIC.session_processes, BUILD_STATIC.TERM_GRACE
+    BUILD_STATIC.TERM_GRACE = 1
     def no_listing(session):
         raise subprocess.TimeoutExpired("ps", 10)
     BUILD_STATIC.session_processes = no_listing
@@ -125,10 +129,37 @@ def test_stop_session_without_process_list():
         BUILD_STATIC.stop_session(server)
         fail("a failed process list was not reported")
     except subprocess.TimeoutExpired:
-        server.wait(timeout=5)
+        time.sleep(0.2)
+        if server.poll() is None or pid_running(child):
+            fail("a server that ignores SIGTERM, or its child, survived a failed process list")
     finally:
-        BUILD_STATIC.session_processes = listing
-        server.kill()
+        BUILD_STATIC.session_processes, BUILD_STATIC.TERM_GRACE = listing, grace
+        for pid in (server.pid, child):
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, signal.SIGKILL)
+        server.wait()
+
+
+def end_build(process, grace=90):
+    """Asks the build to clean up after itself, and ends it when it does not."""
+    process.terminate()
+    try:
+        process.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+
+
+def test_end_build_unit():
+    stuck = subprocess.Popen(["sh", "-c", "trap '' TERM; echo ready; while :; do sleep 0.1; done"], text=True, stdout=subprocess.PIPE)
+    stuck.stdout.readline()
+    try:
+        end_build(stuck, grace=1)
+        if stuck.returncode != -signal.SIGKILL:
+            fail(f"a build that ignores SIGTERM ended with {stuck.returncode}, want SIGKILL")
+    finally:
+        stuck.kill()
+        stuck.wait()
 
 
 def start_decoy():
@@ -220,8 +251,7 @@ def interrupted_build(sill, phase, signal_number, root):
         fail("database-start: no build PostgreSQL container appeared")
     servers = [pid for pid, args in process_arguments(work_token) if args and args[0].endswith(work_token + "/server")]
     if phase == "export" and not servers:
-        process.terminate()  # The build cleans up after SIGTERM.
-        process.wait(timeout=90)
+        end_build(process)
         fail(f"{phase}: the Sill server was not found")
     print(f"{phase}: sending {signal.Signals(signal_number).name}", flush=True)
     os.kill(process.pid, signal_number)
@@ -267,6 +297,7 @@ def main():
             test_header_rule_unit()
             test_stop_session_unit(unit)
             test_stop_session_without_process_list()
+            test_end_build_unit()
             print("processes: a child of an exited parent was stopped, a reader of the folder was not", flush=True)
             interrupted_build(sill, "database-start", signal.SIGINT, root)
             interrupted_build(sill, "import", signal.SIGTERM, root)

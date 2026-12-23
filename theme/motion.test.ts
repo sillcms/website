@@ -33,7 +33,7 @@ describe("motion that starts by itself", () => {
     expect(css).not.toContain("animation-iteration-count: infinite");
     const motion = blockAt(css, "@media (prefers-reduced-motion: no-preference)");
     const animated = rule(motion, /\.sf-flip\s*>\s*\*,\s*\.sf-n\s*\{([^}]*)\}/, "board animation");
-    expect(animated).toContain("animation-iteration-count: 1");
+    expect(animated).toMatch(/(?:^|[;\s])animation-iteration-count:\s*1\s*(?:;|$)/);
     const duration = /animation-duration:\s*([\d.]+)s/.exec(animated);
     if (!duration) throw new Error("board.css: no animation duration inside the reduced-motion condition");
     expect(Number(duration[1])).toBeLessThanOrEqual(5);
