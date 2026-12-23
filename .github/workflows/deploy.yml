@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: deploy
+  group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -39,7 +39,7 @@ jobs:
       - name: Build the production export
         env:
           SITE_URL: ${{ vars.SITE_URL }}
-          MEDIA_PUBLIC_URL: ${{ vars.MEDIA_PUBLIC_URL || vars.SITE_URL }}
+          MEDIA_PUBLIC_URL: ${{ vars.MEDIA_PUBLIC_URL }}
         run: python3 scripts/build-static.py sill site
       - name: Check the production export
         run: python3 scripts/check-export.py site production

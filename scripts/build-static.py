@@ -12,6 +12,7 @@ removes the container, its processes and its temporary copy of Sill before it
 exits.
 """
 import contextlib
+import json
 import os
 import re
 import secrets
@@ -312,13 +313,23 @@ def append_headers(staging, media_public_url):
     headers.write_text("\n".join(lines[:end] + security + lines[end:]) + "\n")
 
 
-def validate_environment():
+def has_media(content):
+    try:
+        manifest = json.loads((content / "manifest.json").read_text())
+    except (OSError, json.JSONDecodeError) as err:
+        raise BuildError(f"could not read manifest.json: {err}")
+    return any(item.get("path", "").startswith("media/") for item in manifest.get("files", []))
+
+
+def validate_environment(content):
     site_url = os.environ.get("SITE_URL", "")
     media_public_url = os.environ.get("MEDIA_PUBLIC_URL", "")
     if not site_url:
         raise BuildError("set SITE_URL to the site's public address")
     if not media_public_url:
-        raise BuildError("set MEDIA_PUBLIC_URL to the public media address")
+        if has_media(content):
+            raise BuildError("content/ has media files: set MEDIA_PUBLIC_URL to the public media address")
+        media_public_url = site_url
     site_url = absolute_http_url("SITE_URL", site_url)
     media_public_url = absolute_http_url("MEDIA_PUBLIC_URL", media_public_url)
     noindex = os.environ.get("SITE_NOINDEX", "")
@@ -347,7 +358,7 @@ def main():
     if not (source / "api" / "cmd" / "server").is_dir() or not (source / "web" / "package.json").is_file():
         raise BuildError(f"not a Sill checkout: {source}")
     refuse_existing_output(output)
-    site_url, media_public_url, noindex = validate_environment()
+    site_url, media_public_url, noindex = validate_environment(repo / "content")
     for command in ("docker", "go", "bun"):
         if not shutil.which(command):
             raise BuildError(f"missing command: {command}")

@@ -2,6 +2,7 @@
 """Prove interrupted static builds clean up the resources they own."""
 import contextlib
 import importlib.util
+import json
 import os
 import shlex
 import shutil
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import threading
 import time
+import unittest.mock
 import uuid
 from pathlib import Path
 
@@ -313,6 +315,28 @@ def wait_for_phase_trigger(phase, tmp_root, before, process, lines, timeout):
     return ""
 
 
+def test_media_address_unit(root):
+    content = root / "media-address"
+    content.mkdir()
+    env = {k: v for k, v in os.environ.items() if k not in ("MEDIA_PUBLIC_URL", "SITE_NOINDEX")}
+    env["SITE_URL"] = "https://example.com"
+
+    def address(files, **extra):
+        (content / "manifest.json").write_text(json.dumps({"files": [{"path": path} for path in files]}))
+        with unittest.mock.patch.dict(os.environ, {**env, **extra}, clear=True):
+            return BUILD_STATIC.validate_environment(content)[1]
+
+    if address(["entries.jsonl", "media.jsonl"]) != "https://example.com":
+        fail("media address: content without media files did not fall back to SITE_URL")
+    if address(["media/a.png"], MEDIA_PUBLIC_URL="https://media.example.com") != "https://media.example.com":
+        fail("media address: MEDIA_PUBLIC_URL was not used")
+    try:
+        address(["media/a.png"])
+    except BUILD_STATIC.BuildError:
+        return
+    fail("media address: content with media files built without MEDIA_PUBLIC_URL")
+
+
 def interrupted_build(sill, phase, signal_number, root):
     phase_root = root / phase
     tmp_root = phase_root / "tmp"
@@ -394,6 +418,7 @@ def main():
             unit.mkdir()
             test_output_refusal_unit(unit)
             print("output: an existing file, folder or symlink was refused", flush=True)
+            test_media_address_unit(unit)
             test_header_rule_unit()
             test_stop_session_unit(unit)
             test_stop_session_without_process_list()
