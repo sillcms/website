@@ -98,7 +98,7 @@ python3 scripts/build-static.py ../sill static-export   # a folder that does not
 
 Use the site's real public address for `SITE_URL` and the public address of the media bucket for `MEDIA_PUBLIC_URL` in a production build. Leave `SITE_NOINDEX` unset for production; `SITE_NOINDEX=1` makes Sill write `X-Robots-Tag: noindex, nofollow` and a disallowing `robots.txt` for a preview build.
 
-`scripts/build-static.test.py <sill checkout>` checks the output refusal and the process cleanup, then runs real Docker builds one after another, interrupts them during database startup, the content import and the static export, and checks that no build container, process, temporary copy, staging folder or output remains, and that a similarly named decoy container is still running.
+`scripts/build-static.test.py <sill checkout>` checks the output refusal, the process cleanup and an interrupt during `docker create`, then runs real Docker builds one after another, interrupts them during database startup, the content import and the static export, and checks that no build container, process, temporary copy, staging folder or output remains, and that a similarly named decoy container is still running.
 
 The export holds `index.html` and one directory per page, the Markdown, feed, sitemap and agent files, the theme assets, `404.html`, `_redirects` and `_headers`. The build merges `deploy/headers.template` into the `/*` rule in Sill's generated `_headers`. Its Content Security Policy has no `unsafe-inline`; `img-src` allows `'self'`, the `data:` placeholders Sill uses and the origin of `MEDIA_PUBLIC_URL`.
 

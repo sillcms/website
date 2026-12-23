@@ -132,6 +132,13 @@ describe("templates and pieces keep what the editor wrote", () => {
     expect(modes).toMatch(/class="modes" id=\{anchor \|\| undefined\}/);
     expect(modes).toMatch(/class="mode-pick" id=\{i === 0 \? pickId : undefined\}/);
   });
+  test("no section anchor can take the id of the header's menu", () => {
+    const layout = src("Layout.astro");
+    const id = /popovertarget="([^"]+)"/.exec(layout)?.[1] ?? "";
+    expect(layout).toContain(`<ul class="site-nav-list" id="${id}" popover>`);
+    // Sill accepts letters, digits, - and _ in an anchor (api/internal/content/sections.go).
+    expect(id).toMatch(/[^A-Za-z0-9_-]/);
+  });
   test("extra paragraphs in a mode or its pick column are drawn, not dropped", () => {
     const modes = src("components/live-or-static/Modes.astro");
     expect(modes.match(/<PortableText blocks=\{(mode|picks\[i\])\.extra\}/g)).toHaveLength(2);

@@ -37,15 +37,19 @@ class BuildError(Exception):
     pass
 
 
-def run(args, cwd=None, env=None, capture=False):
-    result = subprocess.run(
-        args,
-        cwd=cwd,
-        env=env,
-        text=True,
-        stdout=subprocess.PIPE if capture else None,
-        stderr=subprocess.PIPE,
-    )
+def run(args, cwd=None, env=None, capture=False, **options):
+    try:
+        result = subprocess.run(
+            args,
+            cwd=cwd,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE if capture else None,
+            stderr=subprocess.PIPE,
+            **options,
+        )
+    except subprocess.TimeoutExpired:
+        raise BuildError(f"{' '.join(args[:2])} timed out") from None
     if result.returncode:
         detail = (result.stderr or "").strip()[-2000:]
         raise BuildError(f"{' '.join(args[:2])} failed" + (f": {detail}" if detail else ""))
@@ -64,10 +68,15 @@ def absolute_http_url(name, value):
     return value.rstrip("/")
 
 
-def free_port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+def free_ports(count):
+    """Different free ports: each stays taken until all are picked."""
+    with contextlib.ExitStack() as held:
+        ports = []
+        for _ in range(count):
+            sock = held.enter_context(socket.socket())
+            sock.bind(("127.0.0.1", 0))
+            ports.append(sock.getsockname()[1])
+        return ports
 
 
 def wait_http(url, process, timeout=90):
@@ -134,28 +143,46 @@ def wait_for_port(host, port, timeout=30):
     raise BuildError("the throwaway PostgreSQL TCP endpoint did not accept a connection")
 
 
+@contextlib.contextmanager
+def interrupts_held():
+    """Ctrl+C and SIGTERM sent during the block arrive right after it."""
+    previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+
+def ensure_image(image):
+    known = subprocess.run(["docker", "image", "inspect", image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if known.returncode:
+        run(["docker", "pull", image])
+
+
 def start_postgres(resources):
     name = "sill-static-" + uuid.uuid4().hex[:16]
     password = secrets.token_hex(16)
-    created = run([
-        "docker", "create", "--rm", "--name", name,
-        "-e", "POSTGRES_USER=cms",
-        "-e", "POSTGRES_PASSWORD=" + password,
-        "-e", "POSTGRES_DB=build",
-        "-p", "127.0.0.1::5432",
-        POSTGRES_IMAGE,
-    ], capture=True).strip()
-    container = created.splitlines()[-1].strip() if created else ""
-    if not re.fullmatch(r"[0-9a-f]{64}", container):
-        raise BuildError("docker create did not return a PostgreSQL container ID")
-    resources.callback(cleanup_resource, "the PostgreSQL container", lambda: stop_postgres(container))
-    run(["docker", "start", container])
-    line = run(["docker", "port", container, "5432/tcp"], capture=True).strip().splitlines()[0]
+    ensure_image(POSTGRES_IMAGE)
+    resources.callback(cleanup_resource, "the PostgreSQL container", lambda: stop_postgres(name))
+    # Docker finishes a create whose client was stopped, possibly after the
+    # cleanup looked for the container. So the create runs to its end, in a
+    # session that a terminal's Ctrl+C does not reach.
+    with interrupts_held():
+        run([
+            "docker", "create", "--pull", "never", "--rm", "--name", name,
+            "-e", "POSTGRES_USER=cms",
+            "-e", "POSTGRES_PASSWORD=" + password,
+            "-e", "POSTGRES_DB=build",
+            "-p", "127.0.0.1::5432",
+            POSTGRES_IMAGE,
+        ], capture=True, timeout=60, start_new_session=True)
+    run(["docker", "start", name])
+    line = run(["docker", "port", name, "5432/tcp"], capture=True).strip().splitlines()[0]
     host, port_text = line.rsplit(":", 1)
     if not host or not port_text.isdigit():
         raise BuildError("could not read the throwaway PostgreSQL TCP endpoint")
     port = int(port_text)
-    wait_for_database(container, password)
+    wait_for_database(name, password)
     wait_for_port(host, port)
     return f"postgres://cms:{password}@{host}:{port}/build?sslmode=disable"
 
@@ -360,8 +387,7 @@ def main():
         token = extract_token(created)
         run([str(work / "sill-cli"), "entries", "import", str(entries)], cwd=work, env=cli_env)
 
-        api_port = free_port()
-        site_port = free_port()
+        api_port, site_port = free_ports(2)
         api_url = f"http://127.0.0.1:{api_port}"
         front_url = f"http://127.0.0.1:{site_port}"
         static_dir = work / "static-output"

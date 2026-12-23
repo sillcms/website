@@ -25,7 +25,7 @@ export const looks: Looks = {
   sectionCards: [
     { key: "white-cards", label: "White cards", description: "White cards, two per row. A card with a badge becomes a dashed note under them.", draws: Ai },
     { key: "bento", label: "Bento tiles", description: "One wide night tile, then a sand and an ink tile, each card beside a picture of the product.", draws: WhyTiles },
-    { key: "request-diagram", label: "Request diagram", description: "The cards on a request diagram: the visitor, the public front door, then the services in the private network. A badge is the small line above a name.", draws: FrontDoor },
+    { key: "request-diagram", label: "Request diagram", description: "The cards on a request diagram: the visitor, the public front door, then three services in the private network. A badge is the small line above a name. With more or fewer than five cards they show as plain cards.", draws: FrontDoor },
     { key: "steps-terminal", label: "Steps beside a terminal", description: "A numbered accordion, one card per step, beside a terminal that follows the open step.", draws: HowSteps },
     { key: "editorial-board", label: "Editorial board", description: "The editorial board picture with the cards as three columns under it. A card with a badge becomes a line below.", draws: Editors },
     { key: "language-panel", label: "Language panel", description: "Language tabs over a violet panel, with the cards as a list beside it.", draws: Languages },

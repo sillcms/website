@@ -38,8 +38,10 @@ afterAll(async () => {
 });
 
 const card = (title: string, extra: Record<string, unknown> = {}) => ({ _key: `c-${title}`, title, text: `About ${title}`, href: "/x", ...extra });
+// The request diagram draws exactly five cards; every other style draws any number.
+const fiveCards = ["One", "Two", "Three", "Four", "Five"].map((title) => card(title));
 const block = (type: string, style: string, key: string, fields: Record<string, unknown> = {}, settings: Record<string, unknown> = {}): PTBlock =>
-  ({ _type: type, _key: key, settings: { style, ...settings }, cards: [card("One"), card("Two")], ...fields }) as unknown as PTBlock;
+  ({ _type: type, _key: key, settings: { style, ...settings }, cards: style === "request-diagram" ? fiveCards : [card("One"), card("Two")], ...fields }) as unknown as PTBlock;
 const draw = (blocks: PTBlock[], isHome = false) => container.renderToString(sections, { props: { blocks, isHome, slug: "test", title: "Test" } });
 const ids = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
 const labelledBy = (html: string) => [...html.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1]!);
@@ -317,14 +319,14 @@ describe("a cards section's intro, buttons, link labels and badges", () => {
   const cards = [card("One", { href: "/one/" }), card("Two", { linkLabel: "Go to two", href: "/two/" }), card("Three", { badge: "Planned", href: "" })];
   for (const style of withHeading) {
     test(`${style}: all of them show, and only what is set`, async () => {
-      const html = await draw([block("sectionCards", style, "k1", { ...fields, cards })]);
+      const html = await draw([block("sectionCards", style, "k1", { ...fields, cards: style === "request-diagram" ? [...cards, card("Four"), card("Five")] : cards })]);
       expect(html).toContain("The intro.");
       expect(html).toMatch(/<a class="btn [^"]*" href="\/go\/"[^>]*>The button<\/a>/);
       expect(html).toMatch(/href="\/two\/"[^>]*>Go to two /);
       expect(html).toContain('href="/one/"');
       expect(html.match(/Planned/g)).toHaveLength(1);
       expect(html).not.toMatch(/Read more|Coming soon|>New</);
-      const bare = await draw([block("sectionCards", style, "k1", { heading: "The heading", cards: [card("One", { href: "" }), card("Two", { href: "" })] })]);
+      const bare = await draw([block("sectionCards", style, "k1", { heading: "The heading", cards: (style === "request-diagram" ? fiveCards : fiveCards.slice(0, 2)).map((c) => ({ ...c, href: "" })) })]);
       expect(bare).not.toMatch(/section-actions|shead-intro|fgroup-intro|fnext-intro|card-badge|fcard-new|fnext-badge/);
     });
   }
@@ -347,6 +349,28 @@ describe("a cards section's intro, buttons, link labels and badges", () => {
   });
 });
 
+describe("the request diagram", () => {
+  const diagram = (cards: unknown[]) => draw([block("sectionCards", "request-diagram", "k1", { heading: "The heading", cards }, { anchorId: "how" })]);
+
+  test("five cards are drawn as the diagram: visitor, public service, three private ones", async () => {
+    const html = await diagram(fiveCards);
+    const [open, inside] = html.split("Private network");
+    expect(open).toMatch(/door-icon-visitor[\s\S]*About One[\s\S]*door-icon-front[\s\S]*About Two/);
+    expect(inside).toMatch(/About Three[\s\S]*About Four[\s\S]*About Five/);
+  });
+
+  for (const count of [1, 4, 6]) {
+    test(`${count} cards are plain cards: none is called the visitor or public, and none is lost`, async () => {
+      const titles = ["Go front door", "Astro renderer", "Go API", "PostgreSQL", "Media", "Search"].slice(0, count);
+      const html = await diagram(titles.map((title) => card(title)));
+      expect(html).not.toMatch(/door-icon|Private network/);
+      expect(html).toContain('id="how"');
+      expect(html).toContain("The heading");
+      for (const title of titles) expect(html).toContain(`About ${title}`);
+    });
+  }
+});
+
 describe("the mode cards", () => {
   const line = (value: string, extra: Record<string, unknown> = {}) => ({ _type: "block", style: "normal", children: [{ _type: "span", text: value }], markDefs: [], ...extra });
   const modes = {
@@ -355,6 +379,16 @@ describe("the mode cards", () => {
       { blocks: [line("Static", { style: "h3" }), line("A plain item", { listItem: "bullet" })] },
     ],
   } as unknown as PTBlock;
+
+  test("a \"When to pick\" column with no mode above it is still drawn", async () => {
+    const picks = (count: number) => ({
+      _type: "sectionColumns", _key: "m2", settings: { style: "mode-picks" },
+      columns: Array.from({ length: count }, (_, i) => ({ blocks: [line(`Pick ${i + 1}`, { style: "h3" }), line(`Reason ${i + 1}`, { listItem: "bullet" })] })),
+    }) as unknown as PTBlock;
+    const html = await draw([modes, picks(3)]);
+    for (const text of ["A strength", "A plain item", "Reason 1", "Reason 2", "Pick 3", "Reason 3"]) expect(html).toContain(text);
+    for (const count of [1, 2]) expect((await draw([modes, picks(count)])).match(/class="mode-pick"/g)).toHaveLength(count);
+  });
 
   test("a caveat gets a warning icon and is announced; other items get a check", async () => {
     const html = await draw([modes]);

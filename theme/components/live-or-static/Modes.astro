@@ -7,8 +7,9 @@
 // Fed by: the sectionColumns with the style "Mode cards" (per column: an h3, a
 // paragraph, a bulleted list) paired with the one after it styled "When to pick" (per
 // column: an h3, a paragraph, a list). Column 1 of each goes in card 1. A
-// column that adds content after its list, or text structure the card cannot
-// show, falls back to Sill's renderer so nothing is lost.
+// column that adds content after its list, text structure the card cannot show,
+// or a "When to pick" column with no mode to go under falls back to Sill's
+// renderer so nothing is lost.
 import type { PTBlock } from "../../../../lib/cms";
 import type { PieceProps } from "../../pieces/types";
 import PortableText from "../../../../components/PortableText.astro";
@@ -61,13 +62,13 @@ const preservesFlattenedContent = (blocks: PTBlock[]): boolean => {
 };
 const modeColumns = objects(block.columns).map(columnBlocks);
 const pickColumns = pair ? objects(pair.columns).map(columnBlocks) : [];
-const keepsOrder = [...modeColumns, ...pickColumns].every((blocks) => keepsAuthoredOrder(blocks) && preservesFlattenedContent(blocks));
+const showsAll = pickColumns.length <= modeColumns.length && [...modeColumns, ...pickColumns].every((blocks) => keepsAuthoredOrder(blocks) && preservesFlattenedContent(blocks));
 const modes = modeColumns.map(read);
 const anchor = anchorOf(block);
 const pickId = pair ? anchorOf(pair) || undefined : undefined;
 const picks = pickColumns.map(read);
 ---
-{!keepsOrder ? (
+{!showsAll ? (
   <PortableText blocks={pair ? [block, pair] : [block]} />
 ) : (
 <section class="modes" id={anchor || undefined} aria-label={sectionName(block, "The two modes")}>

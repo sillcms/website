@@ -162,6 +162,108 @@ def test_end_build_unit():
         stuck.wait()
 
 
+def test_free_ports_unit():
+    taken = set()
+
+    class LowestFree:
+        """Hands out the lowest free port, so a port released too early comes back."""
+        def __enter__(self):
+            return self
+        def __exit__(self, *_):
+            taken.discard(self.port)
+        def bind(self, address):
+            self.port = next(port for port in range(50000, 50010) if port not in taken)
+            taken.add(self.port)
+        def getsockname(self):
+            return ("127.0.0.1", self.port)
+
+    original = BUILD_STATIC.socket.socket
+    BUILD_STATIC.socket.socket = LowestFree
+    try:
+        ports = BUILD_STATIC.free_ports(2)
+    finally:
+        BUILD_STATIC.socket.socket = original
+    if len(set(ports)) != 2:
+        fail(f"the two servers got the same port: {ports}")
+
+
+def test_unreached_phase_unit(root):
+    """A build that never reaches the interrupted phase still gets to clean up."""
+    build = root / "build.py"
+    cleaned = root / "cleaned"
+    build.write_text(
+        "import pathlib, signal, sys, time\n"
+        f"signal.signal(signal.SIGTERM, lambda *_: (pathlib.Path({str(cleaned)!r}).touch(), sys.exit(130)))\n"
+        "print('ready', flush=True)\n"
+        "time.sleep(30)\n"
+    )
+
+    def never_reached(phase, tmp_root, before, process, lines, timeout):
+        deadline = time.monotonic() + 10
+        while "ready\n" not in lines and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return ""
+
+    names = globals()
+    original = names["SCRIPT"], names["wait_for_phase_trigger"]
+    names["SCRIPT"], names["wait_for_phase_trigger"] = build, never_reached
+    try:
+        interrupted_build(root, "unreached", signal.SIGINT, root)
+    except AssertionError as err:
+        if "never reached" not in str(err):
+            raise
+    else:
+        fail("a phase that was never reached was not reported")
+    finally:
+        names["SCRIPT"], names["wait_for_phase_trigger"] = original
+    if not cleaned.exists():
+        fail("a build that never reached its phase was killed before it could clean up")
+
+
+def test_interrupted_create(root, signal_name):
+    """The interrupt lands when Docker has made the container but its client has not returned."""
+    tools = root / ("docker-" + signal_name)
+    tools.mkdir()
+    created = tools / "created"
+    shim = tools / "docker"
+    # As in a terminal, SIGINT goes to the build's whole process group.
+    target = '-"$(ps -o pgid= -p $PPID | tr -d " ")"' if signal_name == "INT" else "$PPID"
+    shim.write_text(
+        "#!/bin/sh\n"
+        f'[ "$1" = create ] || exec {shlex.quote(shutil.which("docker"))} "$@"\n'
+        f'{shlex.quote(shutil.which("docker"))} "$@" > {shlex.quote(str(created))} || exit\n'
+        f"kill -{signal_name} {target}\n"
+        f"sleep 1\ncat {shlex.quote(str(created))}\n"
+    )
+    shim.chmod(0o755)
+    driver = (
+        "import contextlib, importlib.util, signal, sys\n"
+        "spec = importlib.util.spec_from_file_location('build_static', sys.argv[1])\n"
+        "build = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(build)\n"
+        "signal.signal(signal.SIGTERM, build.interrupted)\n"
+        "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
+        "try:\n"
+        "    with contextlib.ExitStack() as resources:\n"
+        "        build.start_postgres(resources)\n"
+        "except KeyboardInterrupt:\n"
+        "    sys.exit(130)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", driver, str(SCRIPT)],
+        env={**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}"},
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, timeout=120,
+    )
+    container = created.read_text().strip() if created.exists() else ""
+    if not container:
+        fail(f"SIG{signal_name}: docker create made no container: {result.stderr}")
+    left = subprocess.run(["docker", "rm", "-f", container], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+    if left.strip():
+        fail(f"SIG{signal_name} during docker create left the container behind")
+    if result.returncode != 130:
+        fail(f"SIG{signal_name} during docker create ended with {result.returncode}, want 130: {result.stderr}")
+
+
 def start_decoy():
     name = "sill-static-proof-decoy-" + uuid.uuid4().hex[:8]
     result = subprocess.run(
@@ -242,12 +344,10 @@ def interrupted_build(sill, phase, signal_number, root):
     reader.start()
     work_token = wait_for_phase_trigger(phase, tmp_root, before, process, lines, 600)
     if not work_token:
-        process.kill()
-        process.wait()
+        end_build(process)
         fail(f"{phase}: the build never reached the interrupted operation; output was:\n" + "".join(lines))
     if phase == "database-start" and not (set(docker_prefix_containers()) - set(before)):
-        process.kill()
-        process.wait()
+        end_build(process)
         fail("database-start: no build PostgreSQL container appeared")
     servers = [pid for pid, args in process_arguments(work_token) if args and args[0].endswith(work_token + "/server")]
     if phase == "export" and not servers:
@@ -298,7 +398,12 @@ def main():
             test_stop_session_unit(unit)
             test_stop_session_without_process_list()
             test_end_build_unit()
+            test_unreached_phase_unit(unit)
+            test_free_ports_unit()
             print("processes: a child of an exited parent was stopped, a reader of the folder was not", flush=True)
+            for signal_name in ("INT", "TERM"):
+                test_interrupted_create(unit, signal_name)
+            print("docker create: an interrupt during it left no container", flush=True)
             interrupted_build(sill, "database-start", signal.SIGINT, root)
             interrupted_build(sill, "import", signal.SIGTERM, root)
             interrupted_build(sill, "export", signal.SIGINT, root)
