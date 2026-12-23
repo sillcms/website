@@ -1,8 +1,4 @@
 ---
-// The split-flap board of the front door's page cache, ported from the design.
-// Pure HTML and CSS (board.css): after a publish only one row flips from
-// CACHED to FRESH. It is a picture for screen readers (role="img"), and it
-// holds still under Reduce Motion.
 import "./board.css";
 
 interface Props {
@@ -50,8 +46,6 @@ const glyph = (ch: string) => (ch === " " ? "\u00a0" : ch);
                       <span class="sf-h sf-bot sf-b sf-bB"><span class="sf-ch">{glyph(b)}</span></span>
                       <span class="sf-h sf-top sf-fTA"><span class="sf-ch">{glyph(a)}</span></span>
                       <span class="sf-h sf-bot sf-b sf-fBB"><span class="sf-ch">{glyph(b)}</span></span>
-                      <span class="sf-h sf-top sf-b sf-fTB"><span class="sf-ch">{glyph(b)}</span></span>
-                      <span class="sf-h sf-bot sf-fBA"><span class="sf-ch">{glyph(a)}</span></span>
                     </span>
                   );
                 })

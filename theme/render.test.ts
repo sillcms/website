@@ -4,14 +4,20 @@
 // with Astro's container, loaded by a Vite dev server because bun cannot
 // compile .astro files itself (the same way Sill's Section.test.ts does it).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { getViteConfig } from "astro/config";
 import { experimental_AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import { createServer, type ViteDevServer } from "vite";
 import type { PTBlock } from "../../lib/cms";
+import { isKnownSection } from "../../lib/sections";
+import type { Looks } from "./pieces/types";
 
 let vite: ViteDevServer | undefined;
 let sections: AstroComponentFactory;
+let sectionStyles: Looks;
+let exportedStyles: unknown;
 let container: experimental_AstroContainer;
 beforeAll(async () => {
   const config = await getViteConfig({ appType: "custom", logLevel: "silent", server: { middlewareMode: true, hmr: false } })({ command: "serve", mode: "test" });
@@ -21,6 +27,10 @@ beforeAll(async () => {
   const loaded = await vite.ssrLoadModule("/src/themes/sill-site/components/Sections.astro");
   if (typeof loaded.default !== "function") throw new Error("Sections.astro has no default component");
   sections = loaded.default;
+  const loadedStyles = await vite.ssrLoadModule("/src/themes/sill-site/pieces/styles.ts");
+  sectionStyles = loadedStyles.looks;
+  const loadedTheme = await vite.ssrLoadModule("/src/themes/sill-site/index.ts");
+  exportedStyles = loadedTheme.sectionStyles;
   container = await experimental_AstroContainer.create();
 }, 60_000);
 afterAll(async () => {
@@ -28,11 +38,58 @@ afterAll(async () => {
 });
 
 const card = (title: string, extra: Record<string, unknown> = {}) => ({ _key: `c-${title}`, title, text: `About ${title}`, href: "/x", ...extra });
+// The request diagram draws exactly five cards; every other style draws any number.
+const fiveCards = ["One", "Two", "Three", "Four", "Five"].map((title) => card(title));
 const block = (type: string, style: string, key: string, fields: Record<string, unknown> = {}, settings: Record<string, unknown> = {}): PTBlock =>
-  ({ _type: type, _key: key, settings: { style, ...settings }, cards: [card("One"), card("Two")], ...fields }) as unknown as PTBlock;
-const draw = (blocks: PTBlock[]) => container.renderToString(sections, { props: { blocks, isHome: false, slug: "test", title: "Test" } });
+  ({ _type: type, _key: key, settings: { style, ...settings }, cards: style === "request-diagram" ? fiveCards : [card("One"), card("Two")], ...fields }) as unknown as PTBlock;
+const draw = (blocks: PTBlock[], isHome = false) => container.renderToString(sections, { props: { blocks, isHome, slug: "test", title: "Test" } });
 const ids = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
 const labelledBy = (html: string) => [...html.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1]!);
+const labelledSections = (html: string) =>
+  [...html.matchAll(/<section\b[^>]*aria-labelledby="([^"]+)"[^>]*>/g)].flatMap((m) => (typeof m[1] === "string" ? [{ ref: m[1], at: m.index }] : []));
+
+const registryStyles = () => Object.entries(sectionStyles).flatMap(([type, styles]) => (styles ?? []).map((style) => ({ type, ...style })));
+
+describe("the theme's section styles", () => {
+  const declared = (type: string, key: string) => registryStyles().some((style) => style.type === type && style.key === key);
+
+  test("every key is valid and unique per type, with a label and a description", () => {
+    const styles = registryStyles();
+    expect(styles.length).toBeGreaterThan(0);
+    for (const style of styles) {
+      expect(isKnownSection(style.type)).toBe(true);
+      expect(style.key).toMatch(/^[a-z0-9-]{1,40}$/);
+      expect(styles.filter((other) => other.type === style.type && other.key === style.key)).toHaveLength(1);
+      expect(style.label.trim()).not.toBe("");
+      expect(style.description.trim()).not.toBe("");
+    }
+  });
+
+  test("a pair names a declared style, and a style without a piece is some style's pair", () => {
+    const styles = registryStyles();
+    for (const style of styles) {
+      if (style.pair) expect(declared(style.pair.type, style.pair.style)).toBe(true);
+      if (!style.draws) expect(styles.some((lead) => lead.pair?.type === style.type && lead.pair.style === style.key)).toBe(true);
+    }
+  });
+
+  test("the theme module offers this registry to the admin", () => {
+    expect(exportedStyles).toBe(sectionStyles);
+  });
+
+  // In CI the website is checked out with Sill inside it, so the mounted copy
+  // finds content/ five levels up; a local mount beside the website skips this.
+  test("every style the content uses is declared for its section's type", () => {
+    const content = join(import.meta.dir, "../../../../../content/entries.jsonl");
+    if (!existsSync(content)) return;
+    for (const line of readFileSync(content, "utf8").trim().split("\n")) {
+      for (const block of JSON.parse(line).body ?? []) {
+        const style = block.settings?.style;
+        if (typeof style === "string") expect(`${block._type} ${style} ${declared(block._type, style)}`).toBe(`${block._type} ${style} true`);
+      }
+    }
+  });
+});
 
 // Every style of the sectionCards type that draws a heading, with the fields it needs.
 const withHeading = ["white-cards", "request-diagram", "editorial-board", "language-panel", "mode-shots", "importer-panel", "feature-grid", "roadmap", "numbered-steps", "bento", "steps-terminal", "numbered-cards"];
@@ -52,7 +109,17 @@ describe("two sections with the same style on one page", () => {
         const at = html.indexOf(heading);
         expect(at).toBeGreaterThan(-1);
       }
-      if (style !== "numbered-cards") expect(new Set(refs).size).toBe(refs.length);
+      if (style !== "numbered-cards") {
+        expect(new Set(refs).size).toBe(refs.length);
+        const sections = labelledSections(html);
+        expect(sections).toHaveLength(2);
+        sections.forEach((section, i) => {
+          const end = sections[i + 1]?.at ?? html.length;
+          const heading = /<h[1-6]\b[^>]*\sid="([^"]+)"/.exec(html.slice(section.at, end));
+          if (!heading) throw new Error(`${style}: no heading after ${section.ref}`);
+          expect(heading[1]).toBe(section.ref);
+        });
+      }
     });
   }
 
@@ -162,5 +229,177 @@ describe("the hero's jump links", () => {
     expect(html).toContain('aria-label="What changes"');
     expect(html.match(/What changes/g)).toHaveLength(2); // the aria-label and the jump link
     expect(jumps(html)).toEqual([["wp-changes", "What changes"]]);
+  });
+});
+
+describe("design pieces with edge-case content", () => {
+  const textBlock = (value: string, extra: Record<string, unknown> = {}): PTBlock =>
+    ({ _type: "block", style: "normal", children: [{ _type: "span", text: value }], markDefs: [], ...extra });
+  const columns = (key: string, style: string, columns: PTBlock[][]): PTBlock =>
+    ({ _type: "sectionColumns", _key: key, settings: { style }, columns: columns.map((blocks) => ({ blocks })) });
+
+  test("a closing paragraph after a mode list stays after the list", async () => {
+    const mode = columns("m1", "mode-cards", [
+      [textBlock("Live", { style: "h3" }), textBlock("The lead."), textBlock("A list item", { listItem: "bullet" }), textBlock("The closing line.")],
+      [textBlock("Static", { style: "h3" }), textBlock("The lead."), textBlock("Another item", { listItem: "bullet" })],
+    ]);
+    const pick = columns("m2", "mode-picks", [
+      [textBlock("Pick live", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick live item", { listItem: "bullet" })],
+      [textBlock("Pick static", { style: "h3" }), textBlock("Pick lead."), textBlock("Pick static item", { listItem: "bullet" })],
+    ]);
+    const html = await draw([mode, pick]);
+    expect(html).toContain("A list item");
+    expect(html).toContain("The closing line.");
+    expect(html).toContain("Pick live item");
+    expect(html.indexOf("The closing line.")).toBeGreaterThan(html.indexOf("A list item"));
+  });
+
+  // Each kind of mark on its own: one marked item sends the whole section to
+  // Sill's renderer, so two in one render would hide a kind that is not seen.
+  const link = { children: [{ _type: "span", text: "the docs", marks: ["link1"] }], markDefs: [{ _key: "link1", _type: "link", href: "/docs/" }] };
+  const bold = { children: [{ _type: "span", text: "important", marks: ["strong"] }] };
+  for (const [kind, marked, drawn] of [["a link", link, '<a href="/docs/">the docs</a>'], ["bold text", bold, "<strong>important</strong>"]] as const) {
+    test(`a mode list item with ${kind} keeps it through Sill's renderer`, async () => {
+      const mode = columns("m1", "mode-cards", [
+        [textBlock("Live", { style: "h3" }), textBlock("The lead."), textBlock("", { listItem: "bullet", ...marked })],
+        [textBlock("Static", { style: "h3" }), textBlock("The lead."), textBlock("Plain item", { listItem: "bullet" })],
+      ]);
+      const pick = columns("m2", "mode-picks", [
+        [textBlock("Pick live", { style: "h3" }), textBlock("Pick live item", { listItem: "bullet" })],
+        [textBlock("Pick static", { style: "h3" }), textBlock("Pick static item", { listItem: "bullet" })],
+      ]);
+      const html = await draw([mode, pick]);
+      expect(html).toContain(drawn);
+      expect(html).toContain("Pick live item");
+    });
+  }
+
+  test("an inner hero whose anchor is page-title keeps the section and h1 ids distinct", async () => {
+    const hero: PTBlock = { _type: "sectionHero", _key: "h1", heading: "Heading", settings: { anchorId: "page-title" } };
+    const html = await draw([hero]);
+    const all = ids(html);
+    expect(new Set(all).size).toBe(all.length);
+    for (const ref of labelledBy(html)) expect(all.filter((id) => id === ref)).toHaveLength(1);
+  });
+
+  test("a home hero whose anchor is hero-title keeps the section and h1 ids distinct", async () => {
+    const hero: PTBlock = { _type: "sectionHero", _key: "h1", heading: "Heading", settings: { anchorId: "hero-title" } };
+    const html = await draw([hero], true);
+    const all = ids(html);
+    expect(new Set(all).size).toBe(all.length);
+    for (const ref of labelledBy(html)) expect(all.filter((id) => id === ref)).toHaveLength(1);
+  });
+
+
+  test("an inner hero heading id never uses another section's anchor", async () => {
+    const hero: PTBlock = { _type: "sectionHero", _key: "h1", heading: "Heading", settings: {} };
+    const section = block("sectionCards", "white-cards", "k1", { heading: "Below" }, { anchorId: "page-title" });
+    const html = await draw([hero, section]);
+    const all = ids(html);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).toContain("page-title");
+    for (const ref of labelledBy(html)) expect(all.filter((id) => id === ref)).toHaveLength(1);
+  });
+
+  test("a home hero heading id never uses another section's anchor", async () => {
+    const hero: PTBlock = { _type: "sectionHero", _key: "h1", heading: "Heading", settings: {} };
+    const section = block("sectionCards", "white-cards", "k1", { heading: "Below" }, { anchorId: "hero-title" });
+    const html = await draw([hero, section], true);
+    const all = ids(html);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).toContain("hero-title");
+    for (const ref of labelledBy(html)) expect(all.filter((id) => id === ref)).toHaveLength(1);
+  });
+});
+
+// Intros, buttons, link labels and badges are fields of the section and its
+// cards: each style draws what the editor wrote and adds no words of its own.
+describe("a cards section's intro, buttons, link labels and badges", () => {
+  const fields = { heading: "The heading", intro: "The intro.", buttons: [{ text: "The button", href: "/go/" }] };
+  const cards = [card("One", { href: "/one/" }), card("Two", { linkLabel: "Go to two", href: "/two/" }), card("Three", { badge: "Planned", href: "" })];
+  for (const style of withHeading) {
+    test(`${style}: all of them show, and only what is set`, async () => {
+      const html = await draw([block("sectionCards", style, "k1", { ...fields, cards: style === "request-diagram" ? [...cards, card("Four"), card("Five")] : cards })]);
+      expect(html).toContain("The intro.");
+      expect(html).toMatch(/<a class="btn [^"]*" href="\/go\/"[^>]*>The button<\/a>/);
+      expect(html).toMatch(/href="\/two\/"[^>]*>Go to two /);
+      expect(html).toContain('href="/one/"');
+      expect(html.match(/Planned/g)).toHaveLength(1);
+      expect(html).not.toMatch(/Read more|Coming soon|>New</);
+      const bare = await draw([block("sectionCards", style, "k1", { heading: "The heading", cards: (style === "request-diagram" ? fiveCards : fiveCards.slice(0, 2)).map((c) => ({ ...c, href: "" })) })]);
+      expect(bare).not.toMatch(/section-actions|shead-intro|fgroup-intro|fnext-intro|card-badge|fcard-new|fnext-badge/);
+    });
+  }
+
+  test("the FAQ list shows the section's intro and button, and an item's own badge", async () => {
+    const answer = [{ _type: "block", style: "normal", markDefs: [], children: [{ _type: "span", text: "An answer." }] }];
+    // The empty first item is dropped, so the badge must follow the stored place.
+    const items = [{ question: "", answer }, { question: "First", answer }, { question: "Second", answer, badge: "Planned" }];
+    const html = await draw([{ _type: "sectionFaq", _key: "f1", settings: { style: "split-answers" }, ...fields, items } as unknown as PTBlock]);
+    expect(html).toContain("The intro.");
+    expect(html).toContain(">The button</a>");
+    expect(html).toMatch(/First<\/h3>/);
+    expect(html).toMatch(/Second <span class="split-badge">Planned<\/span><\/h3>/);
+  });
+
+  test("the page hero's label is its eyebrow, else the page title", async () => {
+    const hero = (label: string) => ({ _type: "sectionHero", _key: "h1", heading: "Heading", label, settings: {} }) as unknown as PTBlock;
+    expect(await draw([hero("Coming from elsewhere")])).toMatch(/<p class="eyebrow-caps fade">Coming from elsewhere<\/p>/);
+    expect(await draw([hero("")])).toMatch(/<p class="eyebrow-caps fade">Test<\/p>/);
+  });
+});
+
+describe("the request diagram", () => {
+  const diagram = (cards: unknown[]) => draw([block("sectionCards", "request-diagram", "k1", { heading: "The heading", cards }, { anchorId: "how" })]);
+
+  test("five cards are drawn as the diagram: visitor, public service, three private ones", async () => {
+    const html = await diagram(fiveCards);
+    const [open, inside] = html.split("Private network");
+    expect(open).toMatch(/door-icon-visitor[\s\S]*About One[\s\S]*door-icon-front[\s\S]*About Two/);
+    expect(inside).toMatch(/About Three[\s\S]*About Four[\s\S]*About Five/);
+  });
+
+  for (const count of [1, 4, 6]) {
+    test(`${count} cards are plain cards: none is called the visitor or public, and none is lost`, async () => {
+      const titles = ["Go front door", "Astro renderer", "Go API", "PostgreSQL", "Media", "Search"].slice(0, count);
+      const html = await diagram(titles.map((title) => card(title)));
+      expect(html).not.toMatch(/door-icon|Private network/);
+      expect(html).toContain('id="how"');
+      expect(html).toContain("The heading");
+      for (const title of titles) expect(html).toContain(`About ${title}`);
+    });
+  }
+});
+
+describe("the mode cards", () => {
+  const line = (value: string, extra: Record<string, unknown> = {}) => ({ _type: "block", style: "normal", children: [{ _type: "span", text: value }], markDefs: [], ...extra });
+  const modes = {
+    _type: "sectionColumns", _key: "m1", settings: { style: "mode-cards" }, columns: [
+      { blocks: [line("Live (Default)", { style: "h3" }), line("A strength", { listItem: "bullet", itemKind: "check" }), line("A drawback", { listItem: "bullet", itemKind: "caveat" })] },
+      { blocks: [line("Static", { style: "h3" }), line("A plain item", { listItem: "bullet" })] },
+    ],
+  } as unknown as PTBlock;
+
+  test("a \"When to pick\" column with no mode above it is still drawn", async () => {
+    const picks = (count: number) => ({
+      _type: "sectionColumns", _key: "m2", settings: { style: "mode-picks" },
+      columns: Array.from({ length: count }, (_, i) => ({ blocks: [line(`Pick ${i + 1}`, { style: "h3" }), line(`Reason ${i + 1}`, { listItem: "bullet" })] })),
+    }) as unknown as PTBlock;
+    const html = await draw([modes, picks(3)]);
+    for (const text of ["A strength", "A plain item", "Reason 1", "Reason 2", "Pick 3", "Reason 3"]) expect(html).toContain(text);
+    for (const count of [1, 2]) expect((await draw([modes, picks(count)])).match(/class="mode-pick"/g)).toHaveLength(count);
+  });
+
+  test("a caveat gets a warning icon and is announced; other items get a check", async () => {
+    const html = await draw([modes]);
+    expect(html.match(/mode-icon-caveat/g)).toHaveLength(1);
+    expect(html).toMatch(/mode-icon-caveat[\s\S]*?<circle[\s\S]*?Caveat: <\/span>A drawback/);
+    expect(html.match(/M20 6 9 17l-5-5/g)).toHaveLength(2);
+  });
+
+  test("words in brackets at the end of a mode's heading are its badge", async () => {
+    const html = await draw([modes]);
+    expect(html).toMatch(/<h2 class="mode-title">Live<\/h2>\s*<span class="card-badge">Default<\/span>/);
+    expect(html.match(/card-badge/g)).toHaveLength(1);
   });
 });

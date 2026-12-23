@@ -45,5 +45,6 @@ html[data-theme="sill-site"] {
     min-height: 36px;
     padding: 0 14px;
     font-size: 14px;
+    font-weight: 500;
   }
 }

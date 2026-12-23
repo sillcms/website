@@ -12,6 +12,8 @@ export interface PieceProps {
   pair?: PTBlock | undefined;
   /** The page's other sections that have an anchor id and a label (else a heading), for a hero's jump links. */
   jumps: Jump[];
+  /** Every visible section anchor on the page, so generated ids never take one. */
+  anchors: string[];
   /** The entry's title, which an inner page's hero shows as its eyebrow. */
   title: string;
 }

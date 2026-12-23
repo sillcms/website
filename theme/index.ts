@@ -11,7 +11,6 @@ export const meta = {
   description: "The Sill marketing site: ink on cream, one violet accent, and the split-flap cache board.",
 };
 export { tokens } from "./tokens";
-// The looks an editor can pick per section (Settings, Style in the admin).
 export const sectionStyles = looks;
 export const Layout = LayoutComponent;
 export const Entry = EntryComponent;

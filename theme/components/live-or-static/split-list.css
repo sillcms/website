@@ -20,6 +20,7 @@ html[data-theme="sill-site"] {
     align-items: flex-start;
     gap: 14px;
   }
+  .split-head .section-actions { margin-top: 6px; }
   .split-list {
     flex: 1.4 1 440px;
     min-width: 0;
@@ -57,6 +58,15 @@ html[data-theme="sill-site"] {
     gap: 4px;
   }
   .split-title { font-weight: 600; color: var(--ink); }
+  .split-badge {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--sill-peach-ink);
+    background: var(--sill-peach);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
   .split-text {
     font-size: 15px;
     color: var(--ink-2);
@@ -69,6 +79,10 @@ html[data-theme="sill-site"] {
   /* The fit list's questions are h3s under the section's h2, set like
      the design's row titles. */
   .split-question {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
     margin: 0;
     font-size: 16px;
     line-height: 1.55;

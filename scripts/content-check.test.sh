@@ -9,7 +9,9 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 check="$here/scripts/content-check"
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+names_tmp=""
+cleanup() { rm -rf "$work"; [[ -z "$names_tmp" ]] || rm -f "$names_tmp"; }
+trap cleanup EXIT
 fails=0
 
 # edit <dir> <python statements> [no-manifest]
@@ -110,6 +112,8 @@ d="$(case_dir quote)"; edit "$d" 'new_entry(body=[{"_type": "sectionQuote", "quo
 expect "named quote fails" 1 "quotes a named person" "$d"
 d="$(case_dir author)"; edit "$d" 'new_entry(author="Someone Else")'
 expect "named author field fails" 1 "author names a person" "$d"
+d="$(case_dir opaque-author)"; edit "$d" 'new_entry(author_id="00000000-0000-0000-0000-0000000000aa", user_id="00000000-0000-0000-0000-0000000000bb")'
+expect "populated opaque identity fields pass" 0 "content-check: ok" "$d"
 
 # --- personal names: only from a file named by CONTENT_CHECK_NAMES_FILE, outside the repo
 printf 'Testperson Example\n' >"$work/names.txt"
@@ -120,9 +124,10 @@ out="$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0="Testper
   && echo "ok   git user.name is not read" || { echo "FAIL git user.name read: $out"; fails=$((fails + 1)); }
 d="$(case_dir name-escaped)"; edit "$d" 'new_entry(title="Notes by Testperson Example"); s=open(path("entries.jsonl")).read().replace("Testperson", "\\u0054estperson"); open(path("entries.jsonl"),"w").write(s)'
 CONTENT_CHECK_NAMES_FILE="$work/names.txt" expect "listed name written with JSON escapes fails" 1 "personal name" "$d"
-cp "$work/names.txt" "$here/.names-test.tmp"
-out="$(CONTENT_CHECK_NAMES_FILE="$here/.names-test.tmp" "$check" "$here/content" 2>&1)" && code=0 || code=$?
-rm -f "$here/.names-test.tmp"
+names_tmp="$(mktemp "$here/.names-test.XXXXXX")"
+cp "$work/names.txt" "$names_tmp"
+out="$(CONTENT_CHECK_NAMES_FILE="$names_tmp" "$check" "$here/content" 2>&1)" && code=0 || code=$?
+rm -f "$names_tmp"; names_tmp=""
 if [[ "$code" == 2 && "$out" == *"outside the repository"* ]]; then echo "ok   names file inside the repo is refused (exit 2)"
 else echo "FAIL names file in repo: $code $out"; fails=$((fails + 1)); fi
 
@@ -153,6 +158,20 @@ d="$(case_dir alt-media)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"000
 expect "media record without alt fails" 1 "media.jsonl:1 (a.png): image without alt text" "$d"
 d="$(case_dir alt-media-ok)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":"a.png","mime":"image/png","alt":"A chart"}).encode()+b"\n"); write("media/ab/a.png", b"png"); m=manifest(); m["files"]=[{"path":"media/ab/a.png","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
 expect "media record with alt and its file passes" 0 "content-check: ok" "$d"
+d="$(case_dir alt-media-lang-ok)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":"a.png","mime":"image/png","alt":{"en":"A chart","fr":"Un graphique"}}).encode()+b"\n"); write("media/ab/a.png", b"png"); m=manifest(); m["files"]=[{"path":"media/ab/a.png","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
+expect "media record with alt in every entry language passes" 0 "content-check: ok" "$d"
+d="$(case_dir alt-media-lang)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":"a.png","mime":"image/png","alt":{"fr":"Un graphique"}}).encode()+b"\n"); write("media/ab/a.png", b"png"); m=manifest(); m["files"]=[{"path":"media/ab/a.png","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
+expect "media record missing alt in an entry language fails" 1 "image without alt text in en" "$d"
+d="$(case_dir media-dup)"; edit "$d" 'write("media.jsonl", b"".join(json.dumps({"id":"00000000-0000-0000-0000-0000000000aa","filename":n,"mime":"text/plain"}).encode()+b"\n" for n in ("a.txt","b.txt"))); m=manifest(); m["files"]=[]; save(m)'
+expect "two media records with one id fail" 1 "duplicate media id" "$d"
+
+media_files='write("media/ab/a.txt", b"x"); m=manifest(); m["files"]=[{"path":"media/ab/a.txt","media_id":"00000000-0000-0000-0000-0000000000aa"}]; save(m)'
+d="$(case_dir media-id-missing)"; edit "$d" 'write("media.jsonl", json.dumps({"filename":"a.txt","mime":"text/plain"}).encode()+b"\n"); '"$media_files"
+expect "media record with a missing id fails" 1 "unusable media id" "$d"
+d="$(case_dir media-id-empty)"; edit "$d" 'write("media.jsonl", json.dumps({"id":"","filename":"a.txt","mime":"text/plain"}).encode()+b"\n"); '"$media_files"
+expect "media record with an empty id fails" 1 "unusable media id" "$d"
+d="$(case_dir media-id-nonstring)"; edit "$d" 'write("media.jsonl", json.dumps({"id":42,"filename":"a.txt","mime":"text/plain"}).encode()+b"\n"); '"$media_files"
+expect "media record with a non-string id fails" 1 "unusable media id" "$d"
 
 # --- manifest: one thing wrong at a time
 d="$(case_dir m-changed)"; edit "$d" 'write("entries.jsonl", open(path("entries.jsonl"),"rb").read()+b"\n")' no-manifest
@@ -173,6 +192,8 @@ d="$(case_dir m-link)"; edit "$d" 'os.symlink("entries.jsonl", path("media.link"
 expect "linked file fails" 1 "a link" "$d"
 d="$(case_dir m-stray)"; edit "$d" 'write("notes.txt", b"hello")' no-manifest
 expect "unmanaged file fails" 1 "not a file an export writes" "$d"
+d="$(case_dir m-null)"; edit "$d" 'write("manifest.json", b"null\n")' no-manifest
+expect "manifest containing only null fails" 1 "no files list" "$d"
 
 # --- round 2: paths by policy, not by a list of folders (item 4)
 d="$(case_dir usr-path)"; edit "$d" 'new_entry(excerpt="see /usr/local/share/site.png")'
@@ -271,7 +292,7 @@ fresh_repo() {
 same_as_before() { diff -r "$work/before" "$work/repo/content" >/dev/null && ! ls -A "$work/repo" | grep -q '^\.content-'; }
 : >"$work/export.zip"
 python3 -I "$work/fake-sill.py" "$work/export.zip" "$work/port" & server=$!; disown "$server"
-trap 'kill $server 2>/dev/null; rm -rf "$work"' EXIT
+trap 'kill $server 2>/dev/null; cleanup' EXIT
 for _ in $(seq 50); do [[ -s "$work/port" ]] && break; sleep 0.1; done
 export SILL_API="http://127.0.0.1:$(cat "$work/port")" SILL_EMAIL=admin@example.org SILL_PASSWORD=x
 d="$(case_dir export-new)"; edit "$d" 'new_entry()'
@@ -304,6 +325,25 @@ EOF
 if [[ "$code" != 0 && "$out" == *"injected failure"* ]] && same_as_before; then
   echo "ok   a failed move during the swap restores the previous export"
 else echo "FAIL rollback: $code $out"; fails=$((fails + 1)); fi
+
+make_zip "$d"; fresh_repo
+out="$(python3 -I - "$work/repo/scripts/content-export" 2>&1 <<'EOF'
+import os, runpy, sys
+real = os.rename
+def interrupting(src, dst, *a, **kw):  # an interrupt lands just after entries.jsonl is moved aside
+    result = real(src, dst, *a, **kw)
+    if os.path.basename(str(src)) == "entries.jsonl" and ".content-previous-" in str(dst):
+        print("INJECTED-INTERRUPT-AFTER-MOVE", file=sys.stderr)
+        raise KeyboardInterrupt
+    return result
+os.rename = interrupting
+sys.argv = [sys.argv[1]]
+runpy.run_path(sys.argv[0], run_name="__main__")
+EOF
+)" && code=0 || code=$?
+if [[ "$code" != 0 && "$out" == *"INJECTED-INTERRUPT-AFTER-MOVE"* ]] && same_as_before; then
+  echo "ok   an interrupt after moving a file aside restores the previous export"
+else echo "FAIL interrupted rollback: $code $out"; fails=$((fails + 1)); fi
 
 if (( fails )); then echo "$fails failed"; exit 1; fi
 echo "all passed"

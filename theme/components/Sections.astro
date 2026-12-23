@@ -24,6 +24,10 @@ const opening = opensWithHero(blocks);
 
 const runs = runsFor(visible, isHome, opening);
 
+const anchors = visible.flatMap((block) => {
+  const id = anchorOf(block);
+  return id ? [id] : [];
+});
 const jumps: Jump[] = visible.flatMap((block) => {
   const id = anchorOf(block);
   // A section's label names its jump link; one with no label uses its heading,
@@ -36,5 +40,5 @@ const warn = (type: string) => console.warn(`[cms] no renderer for block "${type
 {runs.map((run) => {
   if (run.kind === "plain") return <div class="plain-run"><PortableText blocks={run.blocks} onUnknown={warn} idPrefix={`b${run.start}-`} /></div>;
   const Component = run.draw;
-  return <Component block={run.block} pair={run.pair} jumps={jumps} title={title} />;
+  return <Component block={run.block} pair={run.pair} jumps={jumps} anchors={anchors} title={title} />;
 })}

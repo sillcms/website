@@ -3,7 +3,8 @@
 import type { PTBlock } from "../../lib/cms";
 import { buttons, href, isObj, objects, sectionHidden, sectionId, sectionLabel, text, type SectionButton } from "../../lib/sections";
 
-export type Card = { title: string; text: string; href: string };
+/** linkLabel is "" when the title itself is the link. */
+export type Card = { title: string; text: string; href: string; linkLabel: string; badge: string };
 
 /** The section's anchor id (Settings, Anchor in the admin), or "". */
 export function anchorOf(block: PTBlock): string {
@@ -22,16 +23,38 @@ export function opensWithHero(blocks: PTBlock[]): boolean {
   return first?._type === "sectionHero";
 }
 
+const oneLine = (value: unknown): string => text(value).replace(/\s+/g, " ").trim();
+
 /** The cards of a cards section that have a title. */
 export function cardsOf(block: PTBlock): Card[] {
   return objects(block.cards).flatMap((card) => {
     const title = text(card.title).trim();
-    return title ? [{ title, text: text(card.text).trim(), href: href(card.href) }] : [];
+    return title ? [{ title, text: text(card.text).trim(), href: href(card.href), linkLabel: oneLine(card.linkLabel), badge: oneLine(card.badge) }] : [];
   });
 }
 
 export function headingOf(block: PTBlock): string {
   return text(block.heading).trim();
+}
+
+/** The section's intro, the paragraph under or beside its heading. */
+export function introOf(block: PTBlock): string {
+  return text(block.intro).trim();
+}
+
+/** The badge of one FAQ item, by the item's place in the stored list (FaqItem.index). */
+export function faqBadge(block: PTBlock, index: number): string {
+  const item: unknown = Array.isArray(block.items) ? block.items[index] : undefined;
+  return isObj(item) ? oneLine(item.badge) : "";
+}
+
+/**
+ * A column has no badge field, so words in brackets at the end of its heading
+ * are its badge: "Live, from the cache (Default)".
+ */
+export function splitBadge(heading: string): [title: string, badge: string] {
+  const match = /^(.+?)\s*\(([^()]+)\)$/.exec(heading.trim());
+  return match ? [match[1]!, match[2]!.trim()] : [heading.trim(), ""];
 }
 
 /**
@@ -69,10 +92,11 @@ export function buttonsOf(block: PTBlock): SectionButton[] {
 /**
  * The design sets most section headings in two tones: the first clause in
  * ink, the rest dimmed. The split falls after the first comma or full stop
- * inside the heading, so an editor changes the split by changing the words.
+ * inside the heading, else before "and" or "on", so an editor changes the
+ * split by changing the words. A heading with none of these has one tone.
  */
 export function splitHeading(heading: string): [string, string] {
-  const match = /^(.+?[,.])\s+(.+)$/.exec(heading);
+  const match = /^(.+?[,.])\s+(.+)$/.exec(heading) ?? /^(.+?)\s+((?:and|on)\s.+)$/.exec(heading);
   return match ? [match[1]!, match[2]!] : [heading, ""];
 }
 
@@ -82,13 +106,27 @@ export function splitLastWord(heading: string): [string, string] {
   return at > 0 ? [heading.slice(0, at + 1), heading.slice(at + 1)] : ["", heading];
 }
 
+/** A heading id near base that no authored anchor on the page already uses. */
+export function headingIdAgainstAnchors(base: string, anchors: string[]): string {
+  if (!anchors.includes(base)) return base;
+  const stem = `${base}-heading`;
+  if (!anchors.includes(stem)) return stem;
+  let n = 2;
+  while (anchors.includes(`${stem}-${n}`)) n++;
+  return `${stem}-${n}`;
+}
+
 /**
- * A card whose title starts with "Coming soon:" is a planned feature: the
- * design shows it as a dashed note under the cards, not as a card.
+ * Cards apart from the ones with a badge ("Coming soon"): some styles draw
+ * planned work as a note under the cards, not as a card.
  */
-export function comingSoon(card: Card): { label: string; title: string } | null {
-  const match = /^(Coming soon):\s*(.+)$/i.exec(card.title);
-  return match ? { label: match[1]!, title: match[2]! } : null;
+export function splitPlanned(cards: Card[]): { regular: Card[]; planned: Card[] } {
+  return { regular: cards.filter((card) => !card.badge), planned: cards.filter((card) => card.badge) };
+}
+
+/** True for the address of a GitHub repository itself, not of a page inside one. */
+export function isRepository(target: string): boolean {
+  return /^https:\/\/(www\.)?github\.com\/[^/?#]+\/[^/?#]+\/?$/.test(target);
 }
 
 export function isExternal(target: string): boolean {

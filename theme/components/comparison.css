@@ -23,8 +23,12 @@ html[data-theme="sill-site"] {
     font-size: 15px;
     color: var(--ink);
   }
-  .compare-wide { min-width: 900px; }
-  .compare-corner { width: 24%; padding: 16px 20px; }
+  .compare-corner { width: 26%; padding: 16px 20px; }
+  .compare-table:not(.compare-wide) .compare-col.compare-hl { width: 38%; }
+  .compare-wide {
+    min-width: 900px;
+    .compare-corner { width: 23%; }
+  }
   .compare-col {
     text-align: left;
     padding: 16px 20px;

@@ -1,12 +1,15 @@
 ---
-// One box in the front-door diagram: a coloured icon tile, the service name
-// and one line on what it does. The icons are the design's, chosen by look.
+// One box in the front-door diagram: a coloured icon tile, the card's badge,
+// the service name and one line on what it does. The icons are the design's, chosen by look.
+import type { Card } from "../../lib";
+import CardLink from "../CardLink.astro";
+import CardTitle from "../CardTitle.astro";
+
 interface Props {
   look: "visitor" | "front" | "renderer" | "api" | "db";
-  title: string;
-  text: string;
+  card: Card;
 }
-const { look, title, text } = Astro.props;
+const { look, card } = Astro.props;
 const icons: Record<Props["look"], string[]> = {
   visitor: ["M4 21a8 8 0 0 1 16 0"],
   front: ["M13 4h3a2 2 0 0 1 2 2v14", "M2 20h3", "M13 20h9", "M10 12v.01", "M13 4.56v16.88a.5.5 0 0 1-.68.47L5 19V5.6a1 1 0 0 1 .65-.94l6.68-2.53a.5.5 0 0 1 .67.43z"],
@@ -24,7 +27,9 @@ const icons: Record<Props["look"], string[]> = {
     </svg>
   </span>
   <span class="door-text">
-    <span class="door-name">{title}</span>
-    <span class="door-desc">{text}</span>
+    {card.badge && <span class="door-kicker">{card.badge}</span>}
+    <span class="door-name"><CardTitle card={card} badgeClass={null} /></span>
+    {card.text && <span class="door-desc">{card.text}</span>}
+    <CardLink card={card} />
   </span>
 </div>

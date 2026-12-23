@@ -1,6 +1,5 @@
-/* The split-flap cache board, ported from the design's BoardFlap board.
-   One 7 s loop: the /en/blog row's six cells flip CACHED -> FRESH in turn,
-   70 ms apart, hold, then flip back. Under Reduce Motion it stays on CACHED. */
+/* The split-flap cache board. The row's cells flip once from CACHED to
+   FRESH, then hold that state; without motion the board is already there. */
 :where(html[data-theme="sill-site"]) {
   .sf {
     container-type: inline-size;
@@ -44,7 +43,7 @@
 
   .sf-ns { display: inline-grid; }
   .sf-n { grid-area: 1 / 1; }
-  .sf-n11 { visibility: hidden; }
+  .sf-n12 { visibility: hidden; }
 
   .sf-rows {
     display: flex;
@@ -130,13 +129,13 @@
   .sf-top.sf-b { background: #ee8544; color: #1c1538; }
   .sf-bot.sf-b { background: #e06d22; color: #1c1538; }
 
-  .sf-tB, .sf-bB, .sf-fTA, .sf-fBB, .sf-fTB, .sf-fBA { opacity: 0; }
+  .sf-tA, .sf-bA, .sf-fTA, .sf-fBB { opacity: 0; }
 
   @media (prefers-reduced-motion: no-preference) {
     .sf-flip > *,
     .sf-n {
-      animation-duration: 7s;
-      animation-iteration-count: infinite;
+      animation-duration: 2.4s;
+      animation-iteration-count: 1;
       animation-timing-function: linear;
     }
 
@@ -157,22 +156,18 @@
     .sf-bB { animation-name: sill-sf-bB; }
     .sf-fTA { animation-name: sill-sf-fTA; }
     .sf-fBB { animation-name: sill-sf-fBB; }
-    .sf-fTB { animation-name: sill-sf-fTB; }
-    .sf-fBA { animation-name: sill-sf-fBA; }
     .sf-n12 { animation-name: sill-sf-n12; }
     .sf-n11 { animation-name: sill-sf-n11; }
   }
 }
 
 /* Static halves: tops switch when the top flap starts falling, bottoms when the bottom flap lands. */
-@keyframes sill-sf-tA { 0%, 22.843% { opacity: 1 } 22.857%, 71.414% { opacity: 0 } 71.429%, 100% { opacity: 1 } }
-@keyframes sill-sf-tB { 0%, 22.843% { opacity: 0 } 22.857%, 71.414% { opacity: 1 } 71.429%, 100% { opacity: 0 } }
-@keyframes sill-sf-bA { 0%, 26.843% { opacity: 1 } 26.857%, 75.414% { opacity: 0 } 75.429%, 100% { opacity: 1 } }
-@keyframes sill-sf-bB { 0%, 26.843% { opacity: 0 } 26.857%, 75.414% { opacity: 1 } 75.429%, 100% { opacity: 0 } }
+@keyframes sill-sf-tA { 0%, 49.999% { opacity: 1 } 50%, 100% { opacity: 0 } }
+@keyframes sill-sf-tB { 0%, 49.999% { opacity: 0 } 50%, 100% { opacity: 1 } }
+@keyframes sill-sf-bA { 0%, 65.999% { opacity: 1 } 66%, 100% { opacity: 0 } }
+@keyframes sill-sf-bB { 0%, 65.999% { opacity: 0 } 66%, 100% { opacity: 1 } }
 /* Falling top flap (old character), then rising bottom flap (new character). */
-@keyframes sill-sf-fTA { 0%, 22.843% { opacity: 0; transform: rotateX(0) } 22.857% { opacity: 1; transform: rotateX(0); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45) } 24.857% { opacity: 1; transform: rotateX(-90deg) } 24.871%, 100% { opacity: 0; transform: rotateX(-90deg) } }
-@keyframes sill-sf-fBB { 0%, 24.843% { opacity: 0; transform: rotateX(90deg) } 24.857% { opacity: 1; transform: rotateX(90deg); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1) } 26.857% { opacity: 1; transform: rotateX(0) } 26.871%, 100% { opacity: 0; transform: rotateX(0) } }
-@keyframes sill-sf-fTB { 0%, 71.414% { opacity: 0; transform: rotateX(0) } 71.429% { opacity: 1; transform: rotateX(0); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45) } 73.429% { opacity: 1; transform: rotateX(-90deg) } 73.443%, 100% { opacity: 0; transform: rotateX(-90deg) } }
-@keyframes sill-sf-fBA { 0%, 73.414% { opacity: 0; transform: rotateX(90deg) } 73.429% { opacity: 1; transform: rotateX(90deg); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1) } 75.429% { opacity: 1; transform: rotateX(0) } 75.443%, 100% { opacity: 0; transform: rotateX(0) } }
-@keyframes sill-sf-n12 { 0%, 22.843% { visibility: visible } 22.857%, 80% { visibility: hidden } 80.014%, 100% { visibility: visible } }
-@keyframes sill-sf-n11 { 0%, 22.843% { visibility: hidden } 22.857%, 80% { visibility: visible } 80.014%, 100% { visibility: hidden } }
+@keyframes sill-sf-fTA { 0%, 49.999% { opacity: 0; transform: rotateX(0) } 50% { opacity: 1; transform: rotateX(0); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45) } 58% { opacity: 1; transform: rotateX(-90deg) } 58.001%, 100% { opacity: 0; transform: rotateX(-90deg) } }
+@keyframes sill-sf-fBB { 0%, 57.999% { opacity: 0; transform: rotateX(90deg) } 58% { opacity: 1; transform: rotateX(90deg); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1) } 66% { opacity: 1; transform: rotateX(0) } 66.001%, 100% { opacity: 0; transform: rotateX(0) } }
+@keyframes sill-sf-n12 { 0%, 81.999% { visibility: visible } 82%, 100% { visibility: hidden } }
+@keyframes sill-sf-n11 { 0%, 81.999% { visibility: hidden } 82%, 100% { visibility: visible } }

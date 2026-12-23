@@ -12,6 +12,25 @@ html[data-theme="sill-site"] {
     margin-inline: auto;
     text-align: center;
   }
+  /* The heading on the left and the intro beside it, on its last line. */
+  .shead-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 390px);
+    align-items: end;
+    gap: 16px 40px;
+    max-width: none;
+    .kicker { grid-column: 1 / -1; }
+    .shead-title { max-width: 560px; }
+    .shead-intro { grid-column: 2; font-size: 19px; }
+    @media (max-width: 800px) {
+      grid-template-columns: minmax(0, 1fr);
+      .shead-intro { grid-column: 1; }
+    }
+  }
+  .shead-wide {
+    max-width: none;
+    .shead-intro { max-width: 670px; font-size: 19px; }
+  }
   .kicker {
     margin: 0;
     display: inline-flex;
@@ -65,6 +84,29 @@ html[data-theme="sill-site"] {
     .shead-intro { color: #d9d3f2; }
   }
 
+  /* A section's own buttons, and the parts every card shares. */
+  .section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .card-title-link { color: inherit; text-underline-offset: 3px; }
+  .card-badge {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.55;
+    letter-spacing: 0;
+    color: var(--ink);
+    background: var(--lav);
+    border-radius: 999px;
+    padding: 2px 10px;
+    white-space: nowrap;
+  }
+  .tile-night, .tile-ink, .langs-list, .wpp-card, .wpp-soon {
+    .card-link { color: #fff; }
+  }
+
   /* Inner pages (live or static, Sill and WordPress, features). */
   .eyebrow-caps {
     margin: 0;
@@ -85,6 +127,7 @@ html[data-theme="sill-site"] {
       font-weight: 700;
       line-height: 1.04;
       letter-spacing: -0.035em;
+      text-wrap: wrap;
     }
   }
 }

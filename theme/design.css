@@ -4,8 +4,10 @@
    its values unchanged; every rule sits under html[data-theme="sill-site"]
    because a Sill build bundles every theme's CSS, and the keyframe names
    carry a sill- prefix for the same reason. The split-flap board's rules are
-   in components/board.css. */
-html[data-theme="sill-site"] {
+   in components/board.css.
+   :where() keeps these rules weaker than a component's own CSS whatever order
+   a build puts the files in. */
+:where(html[data-theme="sill-site"]) {
   & {
       --cream: #FAF7F2; --ink: #241C4A; --ink-2: #4E4670; --muted: #6B6489; --dim: #8A84A3;
       --violet: #6347E0; --lav: #EFEAFF; --orange: #E8772E; --pink: #D9578F; --green: #2A8C5C; --blue: #3B6FE0;
@@ -175,7 +177,7 @@ html[data-theme="sill-site"] {
     .grain { position: relative; isolation: isolate; }
     .grain::before {
       content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-image: var(--sill-grain);
       mix-blend-mode: soft-light; opacity: 0.5;
     }
     .rise { animation: sill-rise 700ms var(--ease-out) backwards; }
@@ -202,13 +204,6 @@ html[data-theme="sill-site"] {
   }
   /* A request travels visitor -> front door -> renderer -> API, then rests. */
   .conduit { position: relative; overflow: hidden; }
-  @media (max-width: 640px) {
-    .door, .door-g { flex-direction: column; flex-wrap: nowrap; gap: 0; }
-    .door > div, .door-g > div { flex: none !important; }
-    .door-g[data-private] { padding-top: 32px !important; }
-    .door .conduit { flex: 0 0 18px !important; width: 2px; height: auto !important; align-self: flex-start !important; margin-left: 31px; }
-    .door .conduit::after { display: none; }
-  }
   .conduit::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 12px; border-radius: 2px; background: #6347E0; opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .conduit::after { animation: sill-packet 4.8s cubic-bezier(0.77, 0, 0.175, 1) infinite; animation-delay: calc(var(--w) * 360ms); }
@@ -281,8 +276,9 @@ html[data-theme="sill-site"] {
   .mcard { display: flex; flex-direction: column; min-width: 0; }
   .shot { border-radius: 16px; background: #FFFFFF; padding: clamp(18px, 2.4vw, 28px); box-shadow: 0 1px 2px rgba(36, 28, 74, 0.06), 0 30px 60px -36px rgba(36, 28, 74, 0.35); min-height: 280px; font-size: 14px; }
   .mlink { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; color: #6347E0; text-decoration: none; }
-  .mlink svg { transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1); }
-  @media (hover: hover) and (pointer: fine) { .mlink:hover { color: #4A32C0; } .mlink:hover svg { translate: 3px 0; } }
+  @media (prefers-reduced-motion: no-preference) { .mlink svg { transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1); } }
+  @media (hover: hover) and (pointer: fine) { .mlink:hover { color: #4A32C0; } }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) { .mlink:hover svg { translate: 3px 0; } &:root[dir="rtl"] .mlink:hover svg { translate: -3px 0; } }
   .mlink:focus-visible { outline: 2px solid #6347E0; outline-offset: 3px; border-radius: 4px; }
   /* Editorial board: an approved card leaves In review and lands in Published. */
   .bslot { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 320ms cubic-bezier(0.77, 0, 0.175, 1), margin-bottom 320ms cubic-bezier(0.77, 0, 0.175, 1); }

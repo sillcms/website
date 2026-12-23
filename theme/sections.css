@@ -4,7 +4,6 @@
    comparison table with Sill's violet column, and the install command on ink.
    Scoped to this theme, since a build bundles every theme's CSS. */
 :where(html[data-theme="sill-site"]) {
-  /* Rhythm: 64-128 px between sections, none before the first. */
   .cms-section {
     --cms-section-pad: 0px;
     margin-block: var(--sill-section-gap) 0;
@@ -43,7 +42,6 @@
     border-radius: 0;
   }
 
-  /* Section headings: medium weight, tight, large (Main: 36-56 px). */
   .cms-section h2 {
     max-inline-size: 22ch;
     margin-block: 0 var(--space-5);
@@ -76,7 +74,6 @@
     outline-color: #fff;
   }
 
-  /* Buttons: the first is ink (main action), the rest are white ghosts. */
   .cms-section-actions {
     gap: 10px;
     max-inline-size: none;

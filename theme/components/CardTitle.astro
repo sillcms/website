@@ -1,0 +1,15 @@
+---
+// A card's title inside the heading the caller draws. The title is the link
+// when the card has an address and no link label of its own, as in Sill's own
+// cards; with a label, CardLink.astro draws the link instead.
+// Fed by: a card of a sectionCards section (title, href, linkLabel, badge).
+import { isExternal, type Card } from "../lib";
+
+interface Props {
+  card: Card;
+  /** The badge's class, or null where the style draws the badge elsewhere. */
+  badgeClass?: string | null;
+}
+const { card, badgeClass = "card-badge" } = Astro.props;
+---
+{card.href && !card.linkLabel ? <a class="card-title-link" href={card.href} rel={isExternal(card.href) ? "noopener" : undefined}>{card.title}</a> : card.title}{card.badge && badgeClass && <> <span class={badgeClass}>{card.badge}</span></>}

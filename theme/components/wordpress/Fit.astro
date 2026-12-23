@@ -1,12 +1,13 @@
 ---
 // "When WordPress may still be the better fit": the heading on the left and,
 // on the right, a white card listing each case with its answer.
-// Fed by: a sectionFaq with the style "Heading beside answers" (heading; each item's question
-// and answer). The answer is rich text, drawn by Sill's PortableText.
+// Fed by: a sectionFaq with the style "Heading beside answers" (label, heading,
+// intro, buttons; each item's question, badge and answer). The answer is rich text, drawn by Sill's PortableText.
 import type { PieceProps } from "../../pieces/types";
 import PortableText from "../../../../components/PortableText.astro";
 import { faqItems, sectionId, sectionLabel } from "../../../../lib/sections";
-import { anchorOf, headingOf } from "../../lib";
+import { anchorOf, faqBadge, headingOf, introOf } from "../../lib";
+import SectionActions from "../SectionActions.astro";
 import SectionHead from "../SectionHead.astro";
 import "../live-or-static/split-list.css";
 
@@ -14,16 +15,17 @@ type Props = PieceProps;
 const { block } = Astro.props;
 const anchor = anchorOf(block);
 const titleId = `${sectionId(block, "fit").id}-title`;
-const items = faqItems(block);
+const items = faqItems(block).map((item) => ({ ...item, badge: faqBadge(block, item.index) }));
 ---
 <section class="split" id={anchor || undefined} aria-labelledby={titleId}>
   <div class="split-head">
-    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} variant="page" />
+    <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} intro={introOf(block)} variant="page" />
+    <SectionActions block={block} />
   </div>
   <ul class="split-list">
     {items.map((item) => (
       <li class="split-row">
-        <h3 class="split-title split-question">{item.question}</h3>
+        <h3 class="split-title split-question">{item.question}{item.badge && <> <span class="split-badge">{item.badge}</span></>}</h3>
         <div class="split-answer"><PortableText blocks={item.answer} /></div>
       </li>
     ))}
