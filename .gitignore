@@ -1,2 +1,4 @@
+static-export/
+.static-export.stage-*/
 .content-stage-*/
 .content-check-names

@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Prove interrupted static builds clean up the resources they own."""
+import contextlib
+import importlib.util
+import os
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SCRIPT = REPO / "scripts" / "build-static.py"
+RESET_SIGINT = "import os,signal,sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.execv(sys.executable, [sys.executable] + sys.argv[1:])"
+SPEC = importlib.util.spec_from_file_location("build_static", SCRIPT)
+BUILD_STATIC = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(BUILD_STATIC)
+
+
+def fail(message):
+    raise AssertionError(message)
+
+
+def docker_prefix_containers(running_only=False):
+    result = subprocess.run(
+        ["docker", "ps"] + ([] if running_only else ["-a"]) + ["--no-trunc", "--format", "{{.ID}} {{.Names}}"],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if result.returncode:
+        fail("docker ps failed: " + result.stderr.strip())
+    rows = {}
+    for line in result.stdout.splitlines():
+        container_id, name = line.split(" ", 1)
+        if name.startswith("sill-static-"):
+            rows[name] = container_id
+    return rows
+
+
+def process_arguments(token):
+    result = subprocess.run(["ps", "-axo", "pid=,args="], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    processes = []
+    for line in result.stdout.splitlines():
+        parts = line.strip().split(None, 1)
+        # Only the build's own lines are parsed.
+        if len(parts) != 2 or token not in parts[1]:
+            continue
+        try:
+            processes.append((int(parts[0]), shlex.split(parts[1])))
+        except ValueError:
+            continue
+    return processes
+
+
+def test_output_refusal_unit(root):
+    sill = root / "sill"
+    (sill / "api" / "cmd" / "server").mkdir(parents=True)
+    (sill / "web").mkdir()
+    (sill / "web" / "package.json").write_text("{}")
+    (root / "file").write_text("keep")
+    (root / "folder").mkdir()
+    (root / "link").symlink_to(root / "folder")
+    (root / "dangling").symlink_to(root / "nowhere")
+    for name in ("file", "folder", "link", "dangling"):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), str(sill), str(root / name)],
+            env={"PATH": ""}, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        if result.returncode != 1 or "delete it or name another" not in result.stderr:
+            fail(f"an existing output {name} was not refused: {result.stderr}")
+    if (root / "file").read_text() != "keep" or not (root / "link").is_symlink():
+        fail("a refused output was changed")
+
+
+def test_header_rule_unit():
+    lines = ["/*", "  A: 1", "/preview/*", "  X-Robots-Tag: noindex"]
+    if BUILD_STATIC.first_rule_end(lines) != 2:
+        fail("an unindented line did not start a new header rule")
+
+
+def pid_running(pid):
+    result = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], text=True, stdout=subprocess.PIPE)
+    return bool(result.stdout.strip()) and not result.stdout.strip().startswith("Z")
+
+
+def test_stop_session_unit(root):
+    work = root / "work"
+    work.mkdir()
+    log = work / "server.log"
+    log.touch()
+    # The child has its own process group and outlives its parent; the reader only has the folder open.
+    script = "import os, subprocess; print(subprocess.Popen(['sleep', '30'], stdout=subprocess.DEVNULL, preexec_fn=os.setpgrp).pid)"
+    parent = subprocess.Popen([sys.executable, "-c", script], cwd=work, text=True, stdout=subprocess.PIPE, start_new_session=True)
+    reader = subprocess.Popen(["tail", "-f", str(log)], cwd=work, stdout=subprocess.DEVNULL)
+    child = int(parent.stdout.read())
+    parent.wait(timeout=10)
+    try:
+        if not pid_running(child) or os.getpgid(child) == parent.pid:
+            fail("the fixture did not leave a child in its own group behind its exited parent")
+        BUILD_STATIC.stop_session(parent)
+        if pid_running(child):
+            fail("a child of an exited parent survived")
+        if not pid_running(reader.pid):
+            fail("a program that only reads the build's folder was stopped")
+    finally:
+        reader.kill()
+        reader.wait()
+        if pid_running(child):
+            os.kill(child, signal.SIGKILL)
+
+
+def test_stop_session_without_process_list():
+    server = subprocess.Popen(["sleep", "30"], start_new_session=True)
+    listing = BUILD_STATIC.session_processes
+    def no_listing(session):
+        raise subprocess.TimeoutExpired("ps", 10)
+    BUILD_STATIC.session_processes = no_listing
+    try:
+        BUILD_STATIC.stop_session(server)
+        fail("a failed process list was not reported")
+    except subprocess.TimeoutExpired:
+        server.wait(timeout=5)
+    finally:
+        BUILD_STATIC.session_processes = listing
+        server.kill()
+
+
+def start_decoy():
+    name = "sill-static-proof-decoy-" + uuid.uuid4().hex[:8]
+    result = subprocess.run(
+        [
+            "docker", "run", "-d", "--rm", "--name", name,
+            "--entrypoint", "sh", BUILD_STATIC.POSTGRES_IMAGE,
+            "-c", "while true; do sleep 60; done",
+        ],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if result.returncode:
+        fail("could not start the decoy container: " + result.stderr.strip())
+    return name, result.stdout.strip()
+
+
+def decoy_running(container):
+    result = subprocess.run(
+        ["docker", "inspect", "-f", "{{.State.Running}}", container],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    return result.stdout.strip() == "true"
+
+
+def wait_for_phase_trigger(phase, tmp_root, before, process, lines, timeout):
+    deadline = time.monotonic() + timeout
+    work_token = ""
+    while time.monotonic() < deadline:
+        workdirs = list(tmp_root.glob("sill-static-work-*"))
+        if workdirs:
+            work_token = workdirs[0].name
+        if process.poll() is not None:
+            return ""
+        if phase == "database-start" and set(docker_prefix_containers(running_only=True)) - set(before):
+            return work_token
+        # The real import is too short to catch in a process list. After the dry run's result, the signal lands in it or just before it.
+        if phase == "import" and any(line.startswith("validated ") for line in lines):
+            return work_token
+        if work_token:
+            processes = process_arguments(work_token)
+            if phase == "export" and any("build" in args and any(os.path.basename(arg) == "astro" for arg in args) and any(work_token in arg for arg in args) for _, args in processes):
+                return work_token
+        time.sleep(0.01)
+    return ""
+
+
+def interrupted_build(sill, phase, signal_number, root):
+    phase_root = root / phase
+    tmp_root = phase_root / "tmp"
+    tmp_root.mkdir(parents=True)
+    output = phase_root / "output"
+    before = docker_prefix_containers()
+    env = os.environ.copy()
+    env.update({
+        "SITE_URL": "https://example.com",
+        "MEDIA_PUBLIC_URL": "https://media.example.com",
+        "SITE_NOINDEX": "1",
+        "TMPDIR": str(tmp_root),
+    })
+    process = subprocess.Popen(
+        [sys.executable, "-c", RESET_SIGINT, str(SCRIPT), str(sill), str(output)],
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        stdin=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    lines = []
+    def read_output():
+        for line in process.stdout:
+            lines.append(line)
+
+    reader = threading.Thread(target=read_output, daemon=True)
+    reader.start()
+    work_token = wait_for_phase_trigger(phase, tmp_root, before, process, lines, 600)
+    if not work_token:
+        process.kill()
+        process.wait()
+        fail(f"{phase}: the build never reached the interrupted operation; output was:\n" + "".join(lines))
+    if phase == "database-start" and not (set(docker_prefix_containers()) - set(before)):
+        process.kill()
+        process.wait()
+        fail("database-start: no build PostgreSQL container appeared")
+    servers = [pid for pid, args in process_arguments(work_token) if args and args[0].endswith(work_token + "/server")]
+    if phase == "export" and not servers:
+        process.terminate()  # The build cleans up after SIGTERM.
+        process.wait(timeout=90)
+        fail(f"{phase}: the Sill server was not found")
+    print(f"{phase}: sending {signal.Signals(signal_number).name}", flush=True)
+    os.kill(process.pid, signal_number)
+    try:
+        returncode = process.wait(timeout=90)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+        fail(f"{phase}: the build did not exit after the interrupt")
+    reader.join(timeout=5)
+    text = "".join(lines)
+    if returncode != 130:
+        fail(f"{phase}: interrupted build exited {returncode}, want 130; output was:\n{text}")
+
+    after = docker_prefix_containers()
+    if set(after) != set(before):
+        fail(f"{phase}: build containers remain or the decoy changed: before={before}, after={after}\n{text}")
+    leftovers = list(tmp_root.iterdir())
+    if leftovers:
+        fail(f"{phase}: temporary build folders remain: {leftovers}\n{text}")
+    remaining = process_arguments(work_token) + [pid for server in servers for pid in BUILD_STATIC.session_processes(server)]
+    if remaining:
+        fail(f"{phase}: build processes remain: {remaining}\n{text}")
+    if os.path.lexists(output) or list(phase_root.glob(".output.stage-*")):
+        fail(f"{phase}: an interrupted build left an output or staging folder\n{text}")
+    print(f"{phase}: interrupted build cleaned its container, processes and folders", flush=True)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: scripts/build-static.test.py <sill checkout>", file=sys.stderr)
+        return 1
+    sill = Path(sys.argv[1]).resolve()
+    root = Path(tempfile.mkdtemp(prefix="sill-static-proof-"))
+    decoy_name, decoy_id = start_decoy()
+    try:
+        with contextlib.ExitStack() as resources:
+            resources.callback(lambda: shutil.rmtree(root, ignore_errors=True))
+            unit = root / "unit"
+            unit.mkdir()
+            test_output_refusal_unit(unit)
+            print("output: an existing file, folder or symlink was refused", flush=True)
+            test_header_rule_unit()
+            test_stop_session_unit(unit)
+            test_stop_session_without_process_list()
+            print("processes: a child of an exited parent was stopped, a reader of the folder was not", flush=True)
+            interrupted_build(sill, "database-start", signal.SIGINT, root)
+            interrupted_build(sill, "import", signal.SIGTERM, root)
+            interrupted_build(sill, "export", signal.SIGINT, root)
+        if not decoy_running(decoy_id):
+            fail("the similarly named decoy container was stopped")
+        print("decoy: the similarly named container is still running", flush=True)
+        print("build-static proof: all interruption and cleanup checks passed", flush=True)
+        return 0
+    finally:
+        subprocess.run(["docker", "stop", decoy_id], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        shutil.rmtree(root, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except AssertionError as err:
+        print(f"build-static proof: {err}", file=sys.stderr)
+        sys.exit(1)
