@@ -274,6 +274,13 @@ class UploadMediaTest(unittest.TestCase):
                     UPLOAD_MEDIA.upload(self.content)
         self.assertEqual(FakeS3.puts, [])
 
+    def test_an_export_without_media_needs_no_bucket(self):
+        (self.content / "manifest.json").write_text('{"files": []}')
+        env = {k: v for k, v in os.environ.items() if not k.startswith("MEDIA_S3_")}
+        run = subprocess.run([sys.executable, str(SCRIPT), str(self.content)], env=env, text=True, capture_output=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(FakeS3.puts, [])
+
     def test_manifest_mismatch_uploads_nothing(self):
         path = self.content / "media" / "2026/12/photo.png"
         path.write_bytes(b"changed without updating the manifest")
