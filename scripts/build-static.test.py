@@ -86,6 +86,31 @@ def test_header_rule_unit():
         fail("an unindented line did not start a new header rule")
 
 
+def test_empty_blog_unit(root):
+    entry = "  <url>\n    <loc>https://example.com%s</loc>\n  </url>\n"
+    sitemap = "<urlset>\n" + entry % "/blog/" + entry % "/features/" + "</urlset>\n"
+    feed = "<channel><link>https://example.com%s</link></channel>"
+    redirects = "# Managed\n/blog/page/1/ /blog/ 301\n/old/ /features/ 301\n"
+
+    def export(name, post):
+        site = root / name
+        (site / "blog").mkdir(parents=True)
+        (site / "blog" / "index.html").write_text("index")
+        if post:
+            (site / "blog" / "hello").mkdir()
+        (site / "sitemap-en.xml").write_text(sitemap)
+        (site / "_redirects").write_text(redirects)
+        (site / "rss-en.xml").write_text(feed % "/blog/")
+        BUILD_STATIC.hide_empty_blog(site)
+        files = [(site / file).read_text() for file in ("sitemap-en.xml", "_redirects", "rss-en.xml")]
+        return (site / "blog").exists(), files
+
+    if export("no-posts", False) != (False, ["<urlset>\n" + entry % "/features/" + "</urlset>\n", "# Managed\n/old/ /features/ 301\n", feed % "/"]):
+        fail("empty blog: the page or a pointer to it stayed, or something else went")
+    if export("one-post", True) != (True, [sitemap, redirects, feed % "/blog/"]):
+        fail("blog with a post: the export was changed")
+
+
 def pid_running(pid):
     result = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], text=True, stdout=subprocess.PIPE)
     return bool(result.stdout.strip()) and not result.stdout.strip().startswith("Z")
@@ -420,6 +445,7 @@ def main():
             print("output: an existing file, folder or symlink was refused", flush=True)
             test_media_address_unit(unit)
             test_header_rule_unit()
+            test_empty_blog_unit(unit)
             test_stop_session_unit(unit)
             test_stop_session_without_process_list()
             test_end_build_unit()

@@ -287,6 +287,28 @@ def copy_export(static_dir, staging):
             raise BuildError(f"the static export has no {required}")
 
 
+def hide_empty_blog(staging):
+    """Drop the blog index and what points to it until a post is published.
+
+    Sill builds the index even without posts. Posts are written beside it, so the
+    first one brings the page back.
+    """
+    blog = staging / "blog"
+    if [item.name for item in blog.iterdir()] != ["index.html"]:
+        return
+    shutil.rmtree(blog)
+    sitemap = staging / "sitemap-en.xml"
+    xml, removed = re.subn(r"\s*<url>\s*<loc>[^<]*/blog/</loc>.*?</url>", "", sitemap.read_text(), flags=re.S)
+    if removed != 1:
+        raise BuildError(f"sitemap-en.xml has {removed} entries for the empty blog index, not 1")
+    sitemap.write_text(xml)
+    redirects = staging / "_redirects"
+    lines = redirects.read_text().splitlines(keepends=True)
+    redirects.write_text("".join(line for line in lines if line.split()[1:2] != ["/blog/"]))
+    feed = staging / "rss-en.xml"
+    feed.write_text(feed.read_text().replace("/blog/</link>", "/</link>"))
+
+
 def first_rule_end(lines):
     """Index of the line after the first _headers rule: a blank or unindented line ends it."""
     for index in range(1, len(lines)):
@@ -463,6 +485,7 @@ def main():
 
         resources.callback(cleanup_resource, "the staging export", lambda: remove_tree(staging))
         copy_export(static_dir, staging)
+        hide_empty_blog(staging)
         append_headers(staging, media_public_url)
         refuse_existing_output(output)
         os.rename(staging, output)
