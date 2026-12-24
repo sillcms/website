@@ -113,7 +113,7 @@ const looseLinks = footerLinks.filter((link) => link.children.length === 0);
       <div class="site-footer-inner">
         <div class="site-footer-brand">
           <a class="site-footer-logo" href={home}><Logo class="site-logo site-logo-small" label={siteName} /></a>
-          <GlobalsFooter globals={globals} />
+          <GlobalsFooter globals={globals} lang={lang} />
         </div>
         {(footerColumns.length > 0 || looseLinks.length > 0) && (
           <nav class="footer-nav" aria-label="Footer">
