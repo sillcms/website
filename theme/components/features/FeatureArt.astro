@@ -55,6 +55,9 @@ const label = `${title} in the Sill admin`;
 {title === "Focus mode" && (
   <div class="fart" role="img" aria-label={label}><div class="fa-77"><div class="fa-78"><div class="fa-79"></div><div class="fa-64"></div><div class="fa-80"></div><div class="fa-81"></div><div class="fa-82"></div></div><span class="fa-83"><span class="fa-84">Exit focus  Esc</span></span></div></div>
 )}
+{title === "Custom content types" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-75">Event</span><span class="fa-25"></span><span class="fa-59">/events/…</span></div><div class="fa-17"><span class="fa-58">Starts at</span><span class="fa-25"></span><span class="fa-59">Date and time</span></div><div class="fa-17"><span class="fa-58">Tickets left</span><span class="fa-25"></span><span class="fa-76">Admin only</span></div><div class="fa-17"><span class="fa-58">Venue</span><span class="fa-25"></span><span class="fa-59">Text</span></div></div></div>
+)}
 {title === "SEO checks as you type" && (
   <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Title is 52 characters</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Description set</span></div><div class="fa-17"><span class="fa-36" aria-hidden="true"></span><span class="fa-23">Share image missing</span></div><div class="fa-17"><span class="fa-85" aria-hidden="true"></span><span class="fa-23">2 images have no alt text</span></div></div></div>
 )}
@@ -116,11 +119,12 @@ const label = `${title} in the Sill admin`;
   …15 more</pre></div>
 )}
 {title === "The sill CLI" && (
-  <div class="fart" role="img" aria-label={label}><pre class="fa-98">$ sill export --lang en &gt; site.jsonl
-$ sill import site.jsonl
-imported 248 entries, 61 media
-$ sill wp-import site.xml
-✓ permalinks kept</pre></div>
+  <div class="fart" role="img" aria-label={label}><pre class="fa-98">$ sill entries export &gt; site.jsonl
+$ sill entries import site.jsonl
+$ sill entries import \
+    --bundle site.zip
+$ sill wordpress scan
+$ sill wordpress import &lt;scan&gt;</pre></div>
 )}
 {title === "Astro themes" && (
   <div class="fart" role="img" aria-label={label}><pre class="fa-98">themes/starter/

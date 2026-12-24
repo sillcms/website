@@ -59,9 +59,9 @@ default language.
 
 ### Media
 
-`sill entries import` reads `entries.jsonl` only: it does not read `media.jsonl` or the files, so images would not
-come across. The pages use no images today, so nothing is lost. Importing the media is sillcms/sill#766. Until it
-lands, do not add images to the pages expecting this export to carry them.
+`sill entries import <file>` reads `entries.jsonl` only. To bring the media files too, import the folder as a bundle:
+`go run ./cmd/sill entries import --bundle <this repo>/content`. The pages use no images today, so both give the same
+site.
 
 ## Check
 
