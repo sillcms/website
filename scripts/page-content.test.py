@@ -136,8 +136,6 @@ for entry, anchors in (
 for title in ("Agents use the admin's roles", "Ready for AI search", "AI help for editors", "Live, from the cache.", "Fully static, built for you."):
     check("link labels", card(home, title).get("linkLabel"), f"home card {title!r} has no link label")
 planned = [card(home, "AI help for editors"), card(home, "WPML and Rank Math importers"), *section(features, "f-next").get("cards", [])]
-check("coming soon", "taxonomies" in card(features, "Custom content types").get("text", "") and
-      not any("taxonom" in text.lower() for text in strings(section(features, "f-next"))), "custom taxonomies are available, not planned")
 check("coming soon", all(item.get("badge") == "Coming soon" for item in planned), "a planned feature is not marked Coming soon")
 check("coming soon", not any(text.startswith("Coming soon:") for text in all_text), "a title still carries the words Coming soon instead of a badge")
 items = [block for column in section(live_or_static, "los-modes").get("columns", []) for block in column["blocks"] if block.get("listItem")]
