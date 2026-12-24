@@ -78,8 +78,7 @@ renderer's own URL) to see a change at once.
    (menus and globals only; it never writes a page, so the export stays the one source of page text).
 
 After editing pages in the admin, run `scripts/content-export` and commit `content/` when the check passes.
-[content/README.md](content/README.md) has the details, the capabilities each step needs, and what the import does
-not carry yet (media, sillcms/sill#766).
+[content/README.md](content/README.md) has the details, the capabilities each step needs, and how to import media files.
 
 ## Build the static export
 
@@ -102,7 +101,7 @@ Use the site's real public address for `SITE_URL` and the public address of the 
 
 The export holds `index.html` and one directory per page, the Markdown, feed, sitemap and agent files, the theme assets, `404.html`, `_redirects` and `_headers`. The build merges `deploy/headers.template` into the `/*` rule in Sill's generated `_headers`. Its Content Security Policy has no `unsafe-inline`; `img-src` allows `'self'`, the `data:` placeholders Sill uses and the origin of `MEDIA_PUBLIC_URL`.
 
-`content/` currently has no media records or files because `sill entries import` does not import them yet ([sillcms/sill#766](https://github.com/sillcms/sill/issues/766)). The current pages use no uploaded images, so this does not change the exported site; it does mean the media upload path cannot yet be exercised end to end from a CMS upload.
+`content/` has no media records or files, because the pages use no uploaded images. The build imports `content/entries.jsonl` only; once a page uses an image, the build has to import the folder with `sill entries import --bundle` instead.
 
 ## Upload media
 
