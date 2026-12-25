@@ -99,7 +99,7 @@ Use the site's real public address for `SITE_URL` and the public address of the 
 
 `scripts/build-static.test.py <sill checkout>` checks the output refusal, the process cleanup and an interrupt during `docker create`, then runs real Docker builds one after another, interrupts them during database startup, the content import and the static export, and checks that no build container, process, temporary copy, staging folder or output remains, and that a similarly named decoy container is still running.
 
-The export holds `index.html` and one directory per page, the Markdown, feed, sitemap and agent files, the theme assets, `404.html`, `_redirects` and `_headers`. The build merges `deploy/headers.template` into the `/*` rule in Sill's generated `_headers`. Its Content Security Policy has no `unsafe-inline`; `img-src` allows `'self'`, the `data:` placeholders Sill uses and the origin of `MEDIA_PUBLIC_URL`.
+The export holds `index.html` and one directory per page, the Markdown, feed, sitemap and agent files, the theme assets, `404.html`, `_redirects` and `_headers`. The build merges `deploy/headers.template` into the `/*` rule in Sill's generated `_headers`. Its Content Security Policy has no `unsafe-inline`; `'wasm-unsafe-eval'` lets the search page run its index, a WebAssembly file on the same site; `img-src` allows `'self'`, the `data:` placeholders Sill uses and the origin of `MEDIA_PUBLIC_URL`.
 
 `content/` has no media records or files, because the pages use no uploaded images. The build imports `content/entries.jsonl` only; once a page uses an image, the build has to import the folder with `sill entries import --bundle` instead.
 
