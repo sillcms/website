@@ -22,18 +22,18 @@ const steps = [
     <div class="demo-window">
       <div class="demo-bar">
         <SillMark size={16} class="demo-mark" />
-        <span class="demo-bar-label">Try it</span>
-        <span class="demo-bar-hint">Pick an entry, press Publish, watch only its pages refresh.</span>
+        <span class="demo-bar-label" data-live-text="Try it">Live mode</span>
+        <span class="demo-bar-hint" data-live-text="Pick an entry, press Publish, watch only its pages refresh.">One publish, and only its pages refresh.</span>
       </div>
       <div class="demo-stage">
         <div class="demo-admin">
           <div class="demo-head">
             <span class="demo-head-text">
               <span class="demo-eyebrow">Admin · Entries</span>
-              <span class="demo-title">Pick one to publish</span>
+              <span class="demo-title" data-live-text="Pick one to publish">Just published</span>
             </span>
             <span class="btn btn-ink demo-publish" data-hero-publish>
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>Publish
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg><span data-live-text="Publish">Published</span>
             </span>
           </div>
           <div class="demo-entries" data-hero-entries>

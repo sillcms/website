@@ -37,7 +37,7 @@ export type HeroState = {
 // The server-side picture is the finished December publish: the first entry
 // is published, every workflow node is lit and its three pages are purged.
 export function initialHeroState(): HeroState {
-  const first = entries[0]!;
+  const first = entryById("e41");
   return {
     selected: first.id,
     statuses: Object.fromEntries(entries.map((entry) => [entry.id, entry.status])),
@@ -75,16 +75,19 @@ function toastFor(entry: HeroEntry, key: string): Toast {
   };
 }
 
-// A run reserves its paths before its timers land. When two runs overlap, a
+// The opening picture's purged pages belong to no run, so the first publish
+// puts them back in the cache. A run reserves its paths before its timers land. When two runs overlap, a
 // later run owns the shared paths and stale timers from the earlier one are
 // ignored instead of putting a tile back into an old state.
 export function startPublish(state: HeroState, id = state.selected): HeroState {
   const entry = entryById(id);
   const run = state.seq + 1;
   const pageRuns = { ...state.pageRuns };
+  const pageState = Object.fromEntries(Object.entries(state.pageState).filter(([page]) => state.pageRuns[page]));
   for (const page of entry.pages) pageRuns[page] = run;
   return {
     ...state,
+    pageState,
     seq: run,
     step: 1,
     stepRun: run,
@@ -116,6 +119,18 @@ export function publishPages(state: HeroState, run: number, entryId: string, pha
     }
   }
   return changed ? { ...state, pageState } : state;
+}
+
+// Reduced motion: one publish straight to its finished picture, which stays.
+export function finishPublish(state: HeroState, id = state.selected): HeroState {
+  const started = startPublish(state, id);
+  return {
+    ...started,
+    step: 5,
+    pageRuns: {},
+    pageState: Object.fromEntries(entryById(id).pages.map((page) => [page, "purged" as const])),
+    toasts: started.toasts.map((toast) => ({ ...toast, phase: "shown" as const })),
+  };
 }
 
 export function toastPhase(state: HeroState, key: string, phase: Toast["phase"]): HeroState {
@@ -220,7 +235,7 @@ export function initHeroDemos(scope: ParentNode = document) {
       return button;
     });
     roving(radios, 0, {
-      vertical: true,
+      axis: "both",
       onSelect(index) {
         const id = radios[index]?.dataset.heroEntry;
         if (!id || id === state.selected) return;
@@ -231,14 +246,25 @@ export function initHeroDemos(scope: ParentNode = document) {
 
     const publishSpan = root.querySelector<HTMLElement>("[data-hero-publish]");
     const publish = publishSpan ? buttonFrom(publishSpan) : null;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     publish?.addEventListener("click", () => {
-      state = startPublish(state);
+      const reduced = motion.matches;
+      state = reduced ? finishPublish(state) : startPublish(state);
       const toast = state.toasts[0];
       render(root, state);
       announce(root, toast);
       const run = state.seq;
       const entryId = state.selected;
       const key = toast?.key ?? "";
+      window.setTimeout(() => {
+        state = toastPhase(state, key, "leaving");
+        render(root, state);
+        window.setTimeout(() => {
+          state = removeToast(state, key);
+          render(root, state);
+        }, 320);
+      }, 6000);
+      if (reduced) return;
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           state = toastPhase(state, key, "shown");
@@ -264,16 +290,10 @@ export function initHeroDemos(scope: ParentNode = document) {
         state = publishStep(state, run, 0);
         render(root, state);
       }, 3400);
-      window.setTimeout(() => {
-        state = toastPhase(state, key, "leaving");
-        render(root, state);
-        window.setTimeout(() => {
-          state = removeToast(state, key);
-          render(root, state);
-        }, 320);
-      }, 6000);
     });
 
+    // The instructions replace the caption only now that they can be followed.
+    for (const text of Array.from(root.querySelectorAll<HTMLElement>("[data-live-text]"))) text.textContent = text.dataset.liveText ?? "";
     render(root, state);
   }
 }

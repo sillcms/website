@@ -278,7 +278,8 @@ A demo is a small progressive enhancement, not a framework island:
 3. Load the module with a processed Astro `<script>` that imports it. Astro writes an external file, so the
    `script-src 'self'` policy stays unchanged.
 4. When the script runs, replace the spans with real `button type="button"` elements and add only then the control
-   semantics the pattern needs (`radiogroup`/`radio` or `tablist`/`tab`/`tabpanel`), roving tabindex and arrow keys.
+   semantics the pattern needs (`radiogroup`/`radio` or `tablist`/`tab`/`tabpanel`), roving tabindex and arrow keys
+   (`roving` in `demo-controls.ts`). Instructions such as "press Publish" also appear only then.
    Give the demo a group label and one polite live region. Hide only decorative details with `aria-hidden`, never a
    control or its ancestor.
 5. State belongs in classes, data attributes and ARIA attributes, never in a `style` attribute. Hover rules go under

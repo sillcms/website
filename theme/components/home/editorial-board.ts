@@ -62,5 +62,12 @@ export function initEditorialBoards(scope: ParentNode = document) {
     approve.addEventListener("click", () => apply(true, undo));
     undo.addEventListener("click", () => apply(false, approve));
     render(root, boardView(false));
+    // The button nudges twice once it is on screen, see .attn in design.css.
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      seen.disconnect();
+      approve.dataset.seen = "true";
+    }, { threshold: 1 });
+    seen.observe(approve);
   }
 }

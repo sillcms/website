@@ -415,6 +415,10 @@ describe("home demos are progressive enhancements", () => {
   test("the hero server HTML is today's finished publish and has no dead control", async () => {
     const html = await draw([{ _type: "sectionHero", _key: "h1", heading: "Side by side", settings: {} } as unknown as PTBlock], true);
     expect(html).toContain('data-hero-publish');
+    // Instructions nobody can follow without the script stay out of the text.
+    const words = html.replace(/<[^>]*>/g, " ");
+    expect(words).toContain("One publish, and only its pages refresh.");
+    expect(words).not.toMatch(/Try it|press Publish|Pick one/);
     expect(html).toContain('data-hero-entry="e41"');
     expect(html).toContain('data-status="Published"');
     expect(html).toContain('data-page="/en/release-notes-december" data-state="purged"');

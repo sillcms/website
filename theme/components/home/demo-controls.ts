@@ -15,25 +15,37 @@ export function bool(value: boolean): "true" | "false" {
 }
 
 export type RovingKeys = {
-  vertical?: boolean;
+  // Radio groups move with both arrow pairs, a row of tabs only with Left and Right.
+  axis: "both" | "horizontal";
   onSelect: (index: number) => void;
 };
 
-// Radio groups and tabs share the same arrow-key movement: selection follows
-// focus, Home and End go to the ends, and only the selected item is a tab stop.
+type Key = Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">;
+
+// The item a key press moves to, or undefined when the key isn't ours. Keys
+// with a modifier belong to the browser: Alt+Left is Back on Windows.
+export function keyTarget(event: Key, index: number, length: number, axis: RovingKeys["axis"], rtl = false): number | undefined {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return undefined;
+  const next = (index + 1) % length;
+  const previous = (index - 1 + length) % length;
+  switch (event.key) {
+    case "ArrowRight": return rtl ? previous : next;
+    case "ArrowLeft": return rtl ? next : previous;
+    case "ArrowDown": return axis === "both" ? next : undefined;
+    case "ArrowUp": return axis === "both" ? previous : undefined;
+    case "Home": return 0;
+    case "End": return length - 1;
+    default: return undefined;
+  }
+}
+
+// Radio groups and tabs share the same movement: selection follows focus and
+// only the selected item is a tab stop.
 export function roving(items: HTMLElement[], initial: number, options: RovingKeys) {
-  let selected = initial;
-  const update = (next: number) => {
-    selected = next;
+  const update = (selected: number) => {
     items.forEach((item, index) => {
       item.tabIndex = index === selected ? 0 : -1;
     });
-  };
-  const pick = (index: number) => {
-    const wrapped = (index + items.length) % items.length;
-    update(wrapped);
-    items[wrapped]?.focus();
-    options.onSelect(wrapped);
   };
   items.forEach((item, index) => {
     item.addEventListener("click", () => {
@@ -41,22 +53,12 @@ export function roving(items: HTMLElement[], initial: number, options: RovingKey
       options.onSelect(index);
     });
     item.addEventListener("keydown", (event) => {
-      let forward = options.vertical ? "ArrowDown" : "ArrowRight";
-      let back = options.vertical ? "ArrowUp" : "ArrowLeft";
-      if (!options.vertical && getComputedStyle(item).direction === "rtl") [forward, back] = [back, forward];
-      if (event.key === forward) {
-        event.preventDefault();
-        pick(index + 1);
-      } else if (event.key === back) {
-        event.preventDefault();
-        pick(index - 1);
-      } else if (event.key === "Home") {
-        event.preventDefault();
-        pick(0);
-      } else if (event.key === "End") {
-        event.preventDefault();
-        pick(items.length - 1);
-      }
+      const target = keyTarget(event, index, items.length, options.axis, getComputedStyle(item).direction === "rtl");
+      if (target === undefined) return;
+      event.preventDefault();
+      update(target);
+      items[target]?.focus();
+      options.onSelect(target);
     });
   });
   update(initial);

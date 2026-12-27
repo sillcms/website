@@ -17,10 +17,6 @@ export const languageDemos: LanguageDemo[] = [
   { code: "DE", name: "Deutsch", colorClass: "ltab-de", title: "Versionshinweise, Dezember", path: "/de/versionshinweise-dezember", status: "Out of date", note: "The English source changed after this was translated.", link: '<link rel="alternate" hreflang="de" href="/de/versionshinweise-dezember">' },
 ];
 
-export function wrapIndex(index: number, length: number): number {
-  return (index + length) % length;
-}
-
 function render(root: HTMLElement, selected: number, announceResult = true) {
   const language = languageDemos[selected];
   if (!language) return;
@@ -58,8 +54,9 @@ export function initLanguageDemos(scope: ParentNode = document) {
       return button;
     });
     const rovingKeys = roving(tabs, selected, {
+      axis: "horizontal",
       onSelect(index) {
-        selected = wrapIndex(index, languageDemos.length);
+        selected = index;
         render(root, selected);
       },
     });

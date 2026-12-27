@@ -55,6 +55,20 @@ export function roleIndex(role: AgentRole): 0 | 1 {
 
 type SessionState = { role: AgentRole; step: number };
 
+// When each step of a replay shows, in milliseconds. The replay that starts by
+// itself has to end within five seconds, the typed reply (1.4 s) included,
+// because nothing pauses it.
+export function replayTimes(role: AgentRole, startedByVisitor: boolean): number[] {
+  const pace = startedByVisitor ? 1 : 0.5;
+  const times = [500];
+  let time = 1600;
+  for (let step = 1; step <= doneStep(role); step += 1) {
+    times.push(time);
+    time += step % 2 ? 750 : 250;
+  }
+  return times.map((ms) => Math.round(ms * pace));
+}
+
 function render(root: HTMLElement, state: SessionState) {
   root.dataset.roleIndex = String(roleIndex(state.role));
   const calls = callsForRole(state.role);
@@ -73,8 +87,10 @@ function render(root: HTMLElement, state: SessionState) {
     if (mark) mark.textContent = inRole && visibility.done ? ((publish?.pass ?? true) ? "✓" : "✕") : "";
     if (result && publish) result.textContent = publish.result;
   });
-  root.querySelector<HTMLElement>("[data-agent-user]")!.dataset.vis = bool(state.step >= 0);
-  root.querySelector<HTMLElement>("[data-agent-thinking]")!.dataset.vis = bool(state.step === 0);
+  const user = root.querySelector<HTMLElement>("[data-agent-user]");
+  const thinking = root.querySelector<HTMLElement>("[data-agent-thinking]");
+  if (user) user.dataset.vis = bool(state.step >= 0);
+  if (thinking) thinking.dataset.vis = bool(state.step === 0);
   const finished = state.step >= doneStep(state.role);
   for (const reply of Array.from(root.querySelectorAll<HTMLElement>("[data-agent-reply]"))) {
     const mine = reply.dataset.agentReply === state.role;
@@ -119,32 +135,22 @@ export function initAgentSessions(scope: ParentNode = document) {
     const announce = () => {
       if (live) live.textContent = `${state.role === "editor" ? "Editor" : "Contributor"} session finished. ${replyForRole(state.role)}`;
     };
-    const play = (announceResult = false) => {
+    const play = (startedByVisitor = false) => {
       stop();
       if (motion?.matches) {
         finish();
-        if (announceResult) announce();
+        if (startedByVisitor) announce();
         return;
       }
-      const count = callsForRole(state.role).length;
       state = { ...state, step: -1 };
       root.dataset.chatLive = "true";
       render(root, state);
-      const at = (ms: number, step: number) => {
+      replayTimes(state.role, startedByVisitor).forEach((ms, step) => {
         timers.push(window.setTimeout(() => {
           state = { ...state, step };
-          const finished = render(root, state);
-          if (finished && step === count * 2 + 1) announce();
+          if (render(root, state) && startedByVisitor) announce();
         }, ms));
-      };
-      let time = 500;
-      at(time, 0);
-      time += 1100;
-      for (let index = 1; index <= count * 2; index += 1) {
-        at(time, index);
-        time += index % 2 ? 750 : 250;
-      }
-      at(time, count * 2 + 1);
+      });
     };
     const choose = (index: number) => {
       const role: AgentRole = index === 1 ? "editor" : "contributor";
@@ -153,7 +159,7 @@ export function initAgentSessions(scope: ParentNode = document) {
       render(root, state);
       play(true);
     };
-    roving(options, 0, { onSelect: choose });
+    roving(options, 0, { axis: "both", onSelect: choose });
 
     render(root, state);
     if ("IntersectionObserver" in window) {
