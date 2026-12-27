@@ -53,6 +53,8 @@ export function initLanguageDemos(scope: ParentNode = document) {
       const language = languageDemos[index];
       button.setAttribute("role", "tab");
       if (language) button.setAttribute("aria-label", `${language.code} ${language.name}`);
+      const panel = root.querySelector<HTMLElement>(`[data-language-panel="${index}"]`);
+      if (panel?.id) button.setAttribute("aria-controls", panel.id);
       return button;
     });
     const rovingKeys = roving(tabs, selected, {

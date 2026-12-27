@@ -119,10 +119,11 @@ export function initAgentSessions(scope: ParentNode = document) {
     const announce = () => {
       if (live) live.textContent = `${state.role === "editor" ? "Editor" : "Contributor"} session finished. ${replyForRole(state.role)}`;
     };
-    const play = () => {
+    const play = (announceResult = false) => {
       stop();
       if (motion?.matches) {
         finish();
+        if (announceResult) announce();
         return;
       }
       const count = callsForRole(state.role).length;
@@ -150,7 +151,7 @@ export function initAgentSessions(scope: ParentNode = document) {
       if (role === state.role) return;
       state = { ...state, role };
       render(root, state);
-      play();
+      play(true);
     };
     roving(options, 0, { onSelect: choose });
 

@@ -35,7 +35,7 @@ const cards = cardsOf(block);
     <div class="langpanel langs-panel" data-language-panel-shell data-lang="en">
       <div class="langs-entry-stack">
         {languageDemos.map((language, index) => (
-          <div class="langs-entry" data-language-panel={index} aria-labelledby={`${titleId}-tab-${language.code.toLowerCase()}`} hidden={index === 0 ? undefined : "until-found"}>
+          <div class="langs-entry" id={`${titleId}-panel-${language.code.toLowerCase()}`} data-language-panel={index} aria-labelledby={`${titleId}-tab-${language.code.toLowerCase()}`} hidden={index === 0 ? undefined : "until-found"}>
             <div class="langs-entry-head">
               <span class="langs-entry-title">
                 <span class="langs-code">{language.code}</span>
