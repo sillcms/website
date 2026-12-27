@@ -116,6 +116,10 @@
       &[data-hidden="true"] { opacity: 0; }
       &[data-phase="entering"] { translate: 0 100%; opacity: 0; }
       &[data-phase="leaving"] { opacity: 0; transition-duration: 300ms; }
+      .toast-mark { flex: none; inline-size: 22px; block-size: 22px; border-radius: 7px; display: grid; place-items: center; margin-block-start: 1px; background: var(--green); }
+      .toast-copy { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+      .toast-title { font-size: 14px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .toast-desc { font-family: var(--sill-mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
     @media (hover: hover) and (pointer: fine) {
       .toaster:hover .toast:not([data-phase="entering"]) { translate: 0 calc(var(--i) * var(--gap) * -1); scale: 1; }
