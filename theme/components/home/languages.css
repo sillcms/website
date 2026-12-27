@@ -32,7 +32,7 @@ html[data-theme="sill-site"] {
     font-family: var(--sill-font);
     font-size: clamp(18px, 2vw, 26px);
     line-height: 1.15;
-    text-align: left;
+    text-align: start;
   }
   .langs-panel[data-lang="fr"] { --c: #2a2152; }
   .langs-panel[data-lang="de"] { --c: #4e4670; }

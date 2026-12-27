@@ -22,12 +22,6 @@ export function boardView(approved: boolean): BoardView {
   };
 }
 
-export function boardAnnouncement(view: BoardView): string {
-  return view.approved
-    ? "Release notes, January moved to Published. Nothing waiting on you"
-    : "Release notes, January moved back to In review. 1 review waiting on you";
-}
-
 function render(root: HTMLElement, view: BoardView) {
   const reviewSlot = root.querySelector<HTMLElement>("[data-board-review-slot]");
   const publishedSlot = root.querySelector<HTMLElement>("[data-board-published-slot]");
@@ -57,14 +51,12 @@ export function initEditorialBoards(scope: ParentNode = document) {
     if (!approveSpan || !undoSpan) continue;
     const approve = buttonFrom(approveSpan);
     const undo = buttonFrom(undoSpan);
-    const live = root.querySelector<HTMLElement>("[data-board-live]");
     let approved = false;
 
     const apply = (next: boolean, focus: HTMLButtonElement) => {
       approved = next;
       const view = boardView(approved);
       render(root, view);
-      if (live) live.textContent = boardAnnouncement(view);
       focus.focus();
     };
     approve.addEventListener("click", () => apply(true, undo));
