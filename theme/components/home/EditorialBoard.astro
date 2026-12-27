@@ -1,54 +1,71 @@
 ---
 // The editorial board picture from the design: two drafts, two entries in
-// review (one waiting on you), and the published column. Decorative: the
-// columns of the "For editors" section say the same in words, so the picture
-// is hidden from screen readers and holds no controls.
+// review (one waiting on you), and the published column. The server draws the
+// Approve and Undo positions as inert spans; editorial-board.ts swaps each for
+// a button and moves the card between its two slots.
 // Fed by: nothing editable; the sample entries are illustration.
-const columns = [
-  {
-    name: "Draft · 2",
-    items: [
-      { title: "Spring opening hours", who: "Maya · en", status: "Draft", look: "pill-draft" },
-      { title: "Notes de version, janvier", who: "Agent · fr", status: "Draft", look: "pill-draft" },
-    ],
-  },
-  {
-    name: "In review · 2",
-    items: [
-      { title: "Release notes, January", who: "Agent · en", status: "Waiting on you", look: "pill-waiting", approve: true },
-      { title: "Pricing FAQ", who: "Dan · en", status: "Changes asked", look: "pill-changes" },
-    ],
-  },
-  {
-    name: "Published · 1",
-    items: [{ title: "Release notes, December", who: "Maya · en", status: "Published", look: "pill-published" }],
-  },
-];
+import "./editors.css";
 ---
-<div class="board-pic reveal" aria-hidden="true">
+<div class="board-pic reveal" role="group" aria-label="Demo: editorial board" data-editorial-board>
   <div class="board-pic-inner">
     <div class="board-pic-head">
       <span class="board-pic-title">Editorial board</span>
-      <span class="board-pic-note">1 review waiting on you</span>
+      <span class="board-pic-note" aria-live="polite" data-board-note>1 review waiting on you</span>
     </div>
     <div class="board-pic-columns">
-      {columns.map((column) => (
-        <div class="board-pic-column">
-          <span class="board-pic-name">{column.name}</span>
-          <ul class="board-pic-list">
-            {column.items.map((item) => (
-              <li class="board-pic-card">
-                <span class="board-pic-entry">{item.title}</span>
-                <span class="board-pic-meta">
-                  <span>{item.who}</span>
-                  <span class:list={["board-pill", item.look]}>{item.status}</span>
-                </span>
-                {"approve" in item && item.approve && <span class="btn btn-ink board-pic-approve">Approve</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <div class="board-pic-column">
+        <span class="board-pic-name">Draft · 2</span>
+        <ul class="board-pic-list">
+          <li class="board-pic-card">
+            <span class="board-pic-entry">Spring opening hours</span>
+            <span class="board-pic-meta"><span>Maya · en</span><span class="board-pill pill-draft">Draft</span></span>
+          </li>
+          <li class="board-pic-card">
+            <span class="board-pic-entry">Notes de version, janvier</span>
+            <span class="board-pic-meta"><span>Agent · fr</span><span class="board-pill pill-draft">Draft</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="board-pic-column">
+        <span class="board-pic-name">In review · <span data-board-review-count>2</span></span>
+        <ul class="board-pic-list">
+          <li class="bslot" data-board-review-slot data-from="right" data-open="true">
+            <div class="bclip">
+              <div class="board-pic-card board-pic-moving">
+                <span class="board-pic-entry">Release notes, January</span>
+                <span class="board-pic-meta"><span>Agent · en</span><span class="board-pill pill-waiting">Waiting on you</span></span>
+                <span class="btn btn-ink board-pic-approve attn" data-board-action="approve">Approve</span>
+              </div>
+            </div>
+          </li>
+          <li class="board-pic-card">
+            <span class="board-pic-entry">Pricing FAQ</span>
+            <span class="board-pic-meta"><span>Dan · en</span><span class="board-pill pill-changes">Changes asked</span></span>
+          </li>
+        </ul>
+      </div>
+      <div class="board-pic-column">
+        <span class="board-pic-name">Published · <span data-board-published-count>1</span></span>
+        <ul class="board-pic-list">
+          <li class="bslot" data-board-published-slot data-from="left" data-open="false" aria-hidden="true">
+            <div class="bclip">
+              <div class="board-pic-card board-pic-moving">
+                <span class="board-pic-entry">Release notes, January</span>
+                <span class="board-pic-meta"><span>Agent · en</span><span class="board-pill pill-published">Published</span></span>
+                <span class="btn board-pic-undo" data-board-action="undo">Undo</span>
+              </div>
+            </div>
+          </li>
+          <li class="board-pic-card">
+            <span class="board-pic-entry">Release notes, December</span>
+            <span class="board-pic-meta"><span>Maya · en</span><span class="board-pill pill-published">Published</span></span>
+          </li>
+        </ul>
+      </div>
     </div>
   </div>
 </div>
+<script>
+  import { initEditorialBoards } from "./editorial-board";
+  initEditorialBoards();
+</script>

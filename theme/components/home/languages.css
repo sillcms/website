@@ -18,9 +18,8 @@ html[data-theme="sill-site"] {
   .ltab-en { --c: #6347e0; }
   .ltab-fr { --c: #2a2152; }
   .ltab-de { --c: #4e4670; }
-  /* The tabs are a picture (spans), so the selected look hangs on a class. */
-  .ltab { cursor: default; }
   .ltab.is-on { background: var(--c); color: #fff; }
+  button.ltab { cursor: pointer; }
   .langs-tab-code {
     font-family: var(--sill-font);
     font-weight: 600;
@@ -33,8 +32,10 @@ html[data-theme="sill-site"] {
     font-family: var(--sill-font);
     font-size: clamp(18px, 2vw, 26px);
     line-height: 1.15;
-    text-align: left;
+    text-align: start;
   }
+  .langs-panel[data-lang="fr"] { --c: #2a2152; }
+  .langs-panel[data-lang="de"] { --c: #4e4670; }
   .langs-panel {
     --c: #6347e0;
     display: flex;
@@ -44,14 +45,20 @@ html[data-theme="sill-site"] {
     padding: clamp(20px, 3vw, 36px);
     border-radius: 0 0 18px 18px;
   }
-  .langs-entry {
+  .langs-entry-stack {
     flex: 1 1 420px;
+    min-width: 0;
+    display: grid;
+  }
+  .langs-entry {
+    grid-area: 1 / 1;
     min-width: 0;
     border-radius: 12px;
     background: #fff;
     overflow: hidden;
     box-shadow: rgba(28, 21, 56, 0.55) 0 24px 48px -28px;
   }
+  .langs-entry[hidden] { display: block; visibility: hidden; }
   .langs-entry-head {
     display: flex;
     flex-wrap: wrap;

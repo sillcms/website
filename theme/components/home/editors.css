@@ -82,15 +82,23 @@ html[data-theme="sill-site"] {
   .pill-waiting { background: rgb(253, 235, 217); color: rgb(138, 61, 11); }
   .pill-changes { background: rgb(226, 234, 255); color: rgb(47, 95, 208); }
   .pill-published { background: rgb(221, 243, 230); color: rgb(31, 122, 79); }
-  .board-pic-approve {
+  .board-pic-approve,
+  .board-pic-undo {
     align-self: flex-start;
     min-height: 44px;
     padding: 0 16px;
     font-size: 13px;
     font-weight: 600;
-    background: var(--violet);
     cursor: default;
   }
+  .board-pic-approve { background: var(--violet); }
+  .board-pic-undo {
+    background: rgb(238, 235, 245);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  button.board-pic-approve,
+  button.board-pic-undo { cursor: pointer; }
   .editors-columns {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));

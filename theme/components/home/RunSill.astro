@@ -1,8 +1,8 @@
 ---
 // "Run Sill on your own machine": a white card, the head, the install
 // command on an ink strip, the call to action, and the split-flap cache board
-// on a lavender half. The command is selectable text (one click selects it
-// all), so the piece needs no copy script.
+// on a lavender half. The command remains selectable text; run-sill.ts swaps
+// the reserved copy icon shape for a real button.
 // Fed by: sectionInstall (heading, intro, commands) and the sectionCta right
 // after it with the style "Install call to action", paired in pieces/styles.ts (heading and text become the note under
 // the button, button the link).
@@ -23,14 +23,21 @@ const cta = pair
   ? { heading: headingOf(pair), text: text(pair.text).trim(), buttons: buttonsOf(pair) }
   : undefined;
 ---
-<section class="run" id={anchor || undefined} aria-labelledby={titleId}>
+<section class="run" id={anchor || undefined} aria-labelledby={titleId} data-run-sill>
   <div class="run-card">
     <div class="run-copy">
       <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} intro={text(block.intro).trim()} />
       {commands.map((command) => (
-        <div class="run-command">
+        <div class="run-command" data-run-command>
           {command.label && <span class="visually-hidden">{command.label}:</span>}
-          <code class="run-code"><span class="run-prompt" aria-hidden="true">$</span> <span class="run-cmd">{command.command}</span></code>
+          <code class="run-code"><span class="run-prompt" aria-hidden="true">$</span> <span class="run-cmd" data-command-text>{command.command}</span></code>
+          <span class="btn copy run-copy-button" data-copy-button aria-hidden="true">
+            <span class="copy-icons">
+              <svg class="ico ico-copy" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+              <svg class="ico ico-done" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6EE7A8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+            </span>
+          </span>
+          <span class="run-copy-status" data-copy-status data-vis="false" aria-hidden="true"></span>
         </div>
       ))}
       {cta && (
@@ -57,4 +64,9 @@ const cta = pair
       <Board />
     </div>
   </div>
+  <div class="visually-hidden" aria-live="polite" data-run-live></div>
 </section>
+<script>
+  import { initRunSillCopies } from "./run-sill";
+  initRunSillCopies();
+</script>

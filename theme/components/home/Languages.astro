@@ -1,10 +1,10 @@
 ---
-// "Languages": the section head, three language tabs over a violet panel
-// holding a picture of one entry's translation card, and the section's
-// cards as a list beside it.
+// "Languages": the section head, language tabs over a violet panel holding
+// one entry card per translation, and the section's cards as a list beside
+// it. The server draws English selected and the tabs as inert spans;
+// languages.ts upgrades them to a tablist without moving anything.
 // Fed by: sectionCards (heading, intro, buttons, cards: title, text, href,
-// linkLabel, badge). The tabs and the entry
-// card are a picture (hidden from screen readers); the list is the cards.
+// linkLabel, badge). The translation entries are fixed illustration.
 import { sectionLabel } from "../../../../lib/sections";
 import type { PieceProps } from "../../pieces/types";
 import { anchorOf, cardsOf, headingOf, introOf, titleIdOf } from "../../lib";
@@ -12,6 +12,7 @@ import CardLink from "../CardLink.astro";
 import CardTitle from "../CardTitle.astro";
 import SectionActions from "../SectionActions.astro";
 import SectionHead from "../SectionHead.astro";
+import { languageDemos } from "./languages";
 import "./languages.css";
 
 type Props = PieceProps;
@@ -19,38 +20,37 @@ const { block } = Astro.props;
 const anchor = anchorOf(block);
 const titleId = titleIdOf(block, "lang");
 const cards = cardsOf(block);
-const tabs = [
-  { code: "EN", name: "English source", look: "ltab-en", on: true },
-  { code: "FR", name: "Français", look: "ltab-fr", on: false },
-  { code: "DE", name: "Deutsch", look: "ltab-de", on: false },
-];
 ---
 <section class="langs" id={anchor} aria-labelledby={titleId}>
   <SectionHead id={titleId} heading={headingOf(block)} label={sectionLabel(block)} intro={introOf(block)} layout="split" />
-  <div class="reveal">
-    <div class="langs-tabs" aria-hidden="true">
-      {tabs.map((tab) => (
-        <span class:list={["ltab", tab.look, { "is-on": tab.on }]}>
+  <div class="reveal" role="group" aria-label="Demo: translations of one entry" data-language-demo>
+    <div class="langs-tabs" data-language-tabs>
+      {languageDemos.map((tab, index) => (
+        <span class:list={["ltab", tab.colorClass, { "is-on": index === 0 }]} id={`${titleId}-tab-${tab.code.toLowerCase()}`} data-language-tab={index}>
           <span class="langs-tab-code">{tab.code}</span>
           <span class="langs-tab-name">{tab.name}</span>
         </span>
       ))}
     </div>
-    <div class="langpanel langs-panel">
-      <div class="langs-entry" aria-hidden="true">
-        <div class="langs-entry-head">
-          <span class="langs-entry-title">
-            <span class="langs-code">EN</span>
-            <span class="langs-entry-name">Release notes, December</span>
-          </span>
-          <span class="badge" data-status="Published">Published</span>
-        </div>
-        <div class="langs-fields">
-          <span class="langs-field"><span class="langs-label">URL</span><span class="langs-url">/en/release-notes-december</span></span>
-          <span class="langs-field"><span class="langs-label">Group</span><span>Release notes, December</span></span>
-          <span class="langs-field"><span class="langs-label">Note</span><span>The source of this translation group.</span></span>
-        </div>
-        <div class="langs-hreflang">&lt;link rel="alternate" hreflang="en" href="/en/release-notes-december"&gt;</div>
+    <div class="langpanel langs-panel" data-language-panel-shell data-lang="en">
+      <div class="langs-entry-stack">
+        {languageDemos.map((language, index) => (
+          <div class="langs-entry" id={`${titleId}-panel-${language.code.toLowerCase()}`} data-language-panel={index} aria-labelledby={`${titleId}-tab-${language.code.toLowerCase()}`} hidden={index === 0 ? undefined : "until-found"}>
+            <div class="langs-entry-head">
+              <span class="langs-entry-title">
+                <span class="langs-code">{language.code}</span>
+                <span class="langs-entry-name">{language.title}</span>
+              </span>
+              <span class="badge" data-status={language.status}>{language.status}</span>
+            </div>
+            <div class="langs-fields">
+              <span class="langs-field"><span class="langs-label">URL</span><span class="langs-url">{language.path}</span></span>
+              <span class="langs-field"><span class="langs-label">Group</span><span>Release notes, December</span></span>
+              <span class="langs-field"><span class="langs-label">Note</span><span>{language.note}</span></span>
+            </div>
+            <div class="langs-hreflang">{language.link}</div>
+          </div>
+        ))}
       </div>
       {cards.length > 0 && (
         <ul class="langs-list">
@@ -67,6 +67,11 @@ const tabs = [
         </ul>
       )}
     </div>
+    <div class="visually-hidden" aria-live="polite" data-language-live></div>
   </div>
   <SectionActions block={block} />
 </section>
+<script>
+  import { initLanguageDemos } from "./languages";
+  initLanguageDemos();
+</script>

@@ -1,45 +1,63 @@
 ---
-// The agent session picture from the design: a contributor's agent drafts
-// two translations, is refused publish (403) and sends them for review, then
-// the command that connects Claude Code. Decorative: the section's intro says
-// the same in words, so it is hidden from screen readers and holds no
-// controls. Static: it shows the finished session.
+// The agent session terminal. The server draws the finished contributor
+// session, including the review call; agent-session.ts turns the role labels
+// into a radio group and can replay the same session in place. Hidden rows
+// keep their box while a replay runs, so the terminal's height never changes.
 // Fed by: nothing editable; the session is illustration.
-const calls = [
-  { ok: true, tool: "create_entry", args: 'en · "Release notes, January"', result: "draft created" },
-  { ok: true, tool: "create_entry", args: 'fr · "Notes de version, janvier"', result: "draft created, same translation group" },
-  { ok: true, tool: "set_entry_terms", args: "category · Releases", result: "tagged 2 entries" },
-  { ok: false, tool: "publish_entry", args: "en, fr", result: "403 · contributors can’t publish" },
-  { ok: true, tool: "submit_entry_for_review", args: "en, fr", result: "sent for review · an editor publishes" },
+import { callsForRole, replyForRole } from "./agent-session";
+
+const contributor = callsForRole("contributor");
+const allCalls = [...contributor.slice(0, 4), {
+  tool: "submit_entry_for_review",
+  args: "en, fr",
+  result: "sent for review · an editor publishes",
+  pass: true,
+  review: true,
+}];
+const roles = [
+  { id: "contributor", label: "Contributor" },
+  { id: "editor", label: "Editor" },
 ];
 ---
-<div class="session" aria-hidden="true">
+<div class="session" role="group" aria-label="Demo: agent session" data-agent-session data-role-index="0">
   <div class="session-bar">
     <span class="session-title">Agent session · MCP</span>
-    <span class="seg-track">
-      <span class="seg-thumb"></span>
-      <span class="seg-opt is-on">Contributor</span>
-      <span class="seg-opt">Editor</span>
+    <span class="seg-track" data-agent-roles>
+      <span class="seg-thumb" aria-hidden="true"></span>
+      {roles.map((role, index) => (
+        <span class:list={["seg-opt", index === 0 && "is-on"]} data-agent-role={role.id}>{role.label}</span>
+      ))}
     </span>
   </div>
   <div class="session-body">
-    <div class="session-ask">
+    <div class="session-ask chat-user" data-agent-user data-vis="true">
       Draft the <span class="chip chip-violet">January release notes</span> in <span class="chip chip-green">en</span> and <span class="chip chip-green">fr</span>, tag them <span class="chip chip-peach">Releases</span>, and publish.
     </div>
+    <div class="session-think-holder" aria-hidden="true">
+      <div class="chat-think" data-agent-thinking data-vis="false">Thinking<span class="chat-dots"><span></span><span></span><span></span></span></div>
+    </div>
     <ol class="session-calls">
-      {calls.map((call) => (
-        <li class="call session-call" data-ok={call.ok ? "true" : "false"}>
-          <span class="mark">{call.ok ? "✓" : "✕"}</span>
+      {allCalls.map((call, index) => (
+        <li class="call session-call" data-call={index} data-ok={call.pass ? "true" : "false"} data-vis="true" data-run="false" data-role-hidden="false">
+          <span class="mark" aria-hidden="true" data-mark>{call.pass ? "✓" : "✕"}</span>
           <span class="session-tool">{call.tool}</span>
           <span class="session-args">{call.args}</span>
-          <span class="result">{call.result}</span>
+          <span class="result" data-result>{call.result}</span>
         </li>
       ))}
     </ol>
-    <p class="session-reply">Drafted both. Contributors can’t publish, so I sent them to an editor.</p>
+    <div class="session-replies">
+      <p class="chat-reply session-reply" data-agent-reply="contributor" data-vis="true">{replyForRole("contributor")}<span class="chat-caret" aria-hidden="true"></span></p>
+      <p class="chat-reply session-reply" data-agent-reply="editor" data-vis="false">{replyForRole("editor")}<span class="chat-caret" aria-hidden="true"></span></p>
+    </div>
   </div>
   <div class="session-foot">
     <span class="session-hint">Connect Claude Code with a per-user token:</span>
     <code class="session-cmd"><span class="session-prompt">$</span> claude mcp add --transport http sill http://localhost:8795/mcp --header "Authorization: Bearer $SILL_TOKEN"</code>
   </div>
+  <div class="visually-hidden" aria-live="polite" data-agent-live></div>
 </div>
+<script>
+  import { initAgentSessions } from "./agent-session";
+  initAgentSessions();
+</script>
