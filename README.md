@@ -26,10 +26,11 @@ Sill is in early access. This repository holds the site's theme and its pages, a
 | `scripts/upload-media.py` | Uploads media files named in the content export's manifest to an S3-compatible bucket, only when their SHA-256 changed |
 | `deploy/headers.template` | The security response headers merged into the static export |
 
-The theme has no inline JavaScript or CSS: no `<style>` element, no `style` attribute and no inline `<script>`, so it
-runs under a strict Content Security Policy. Styles are `.css` files, each rule scoped to
-`html[data-theme="sill-site"]`, because a Sill build bundles every theme's CSS. The design has one colour scheme,
-light, so the theme pins it and has no dark-mode toggle.
+The theme's rendered HTML has no inline JavaScript or CSS: no `<style>` element, no `style` attribute and no inline
+`<script>`, so it runs under a strict Content Security Policy. Styles are `.css` files, each rule scoped to
+`html[data-theme="sill-site"]`, because a Sill build bundles every theme's CSS. Small client behaviours live in
+TypeScript modules and reach the page as external files. The design has one colour scheme, light, so the theme pins
+it and has no dark-mode toggle.
 
 ## Run it locally
 
@@ -239,9 +240,9 @@ Two rules keep the words in the admin:
   badges the editor types. A list item marked as a caveat in the admin gets the warning icon on the mode cards. A column
   has no badge field, so there the words in brackets at the end of a heading are its badge: "Live, from the cache
   (Default)".
-- **Pictures are art, not copy.** The product pictures (the hero demo, terminals, the editorial board, feature
-  previews) are the design's markup drawn as static HTML. They are hidden from screen readers or labelled as one
-  image, and nothing in them is a control.
+- **Pictures are art, not copy.** The product pictures and demos use fixed sample entries and commands rather than
+  page fields. Decorative previews stay hidden from screen readers or labelled as one image. The home page's working
+  demos are drawn as accessible groups and their fixed sample text is part of the design, not editable copy.
 
 The diagram stopgaps are written down where they live: the front-door diagram's "Private network"
 label is component text until Sill's page sections have a field that can carry it. The features page's admin
@@ -253,17 +254,36 @@ pictures are keyed by card title until cards have a stable key.
   their values unchanged. Component CSS uses those variables, never new colours, unless the design used a one-off.
 - Every rule sits under `html[data-theme="sill-site"]` (CSS nesting), because a Sill build bundles every theme's CSS.
   Keyframes carry a `sill-` prefix for the same reason.
-- No inline CSS or JavaScript: no `<style>`, no `style=`, no `<script>`. The site runs under a strict Content
-  Security Policy, and Sill's `web/test/inline.test.ts` fails the build otherwise.
-- No client JavaScript. The "How it works" list is an exclusive `<details name>` accordion, and the terminal beside
-  it follows the open item with `:has()`. The design's live demos (publish, approve, role switch, language tabs) are
-  shown in one state.
+- No inline CSS or JavaScript in the rendered HTML: no `<style>`, no `style=`, no inline `<script>`. The site runs
+  under a strict Content Security Policy, and Sill's `web/test/inline.test.ts` fails the build otherwise.
+- Client JavaScript is progressive enhancement. The server draws each demo in its finished state with inert spans;
+  its script swaps only the parts it wires up for same-sized buttons, so JavaScript-off pages have no dead control,
+  hand cursor, hover state or pressed look. The "How it works" list needs no script at all: it is an exclusive
+  `<details name>` accordion, and the terminal beside it follows the open item with `:has()`.
 - Layout follows the design's own rules: flex-wrap and `auto-fit` grids, and container queries where the design has
   them (`.cache-grid` in the hero demo).
 - Motion only under `prefers-reduced-motion: no-preference`: the scroll reveal, the packet on the diagram's wires
   and the split-flap board hold still otherwise. Focus rings are visible on every link and summary.
 - Contrast: `tokens.test.ts` checks the theme's text pairs to WCAG AA. The dimmed half of a heading
   (`#8A84A3` on cream, 3.5:1) is only ever large text.
+
+### Adding a demo
+
+A demo is a small progressive enhancement, not a framework island:
+
+1. Draw the finished state in the Astro component as ordinary HTML. Use spans where a control will appear, never a
+   disabled or dead `<button>`, and reserve the control's size so hydration does not move the page.
+2. Put the demo in one sibling TypeScript module (`Piece.astro` with `piece.ts`). Keep state transitions as exported
+   pure functions and cover them with `bun test`; keep DOM lookup behind one `data-` attribute on the root.
+3. Load the module with a processed Astro `<script>` that imports it. Astro writes an external file, so the
+   `script-src 'self'` policy stays unchanged.
+4. When the script runs, replace the spans with real `button type="button"` elements and add only then the control
+   semantics the pattern needs (`radiogroup`/`radio` or `tablist`/`tab`/`tabpanel`), roving tabindex and arrow keys.
+   Give the demo a group label and one polite live region. Hide only decorative details with `aria-hidden`, never a
+   control or its ancestor.
+5. State belongs in classes, data attributes and ARIA attributes, never in a `style` attribute. Hover rules go under
+   `(hover: hover) and (pointer: fine)`, reduced motion shows the finished state at once, and the layout must hold
+   for right-to-left text and long strings.
 
 ### Adding a piece
 

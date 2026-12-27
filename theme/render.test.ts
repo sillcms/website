@@ -403,3 +403,61 @@ describe("the mode cards", () => {
     expect(html.match(/card-badge/g)).toHaveLength(1);
   });
 });
+
+
+describe("home demos are progressive enhancements", () => {
+  const noDeadControls = (html: string) => {
+    expect(html).not.toMatch(/<button\b/);
+    expect(html).not.toMatch(/role="(?:radio|radiogroup|tab|tablist|tabpanel)"/);
+    expect(html).not.toMatch(/\stabindex="/);
+  };
+
+  test("the hero server HTML is today's finished publish and has no dead control", async () => {
+    const html = await draw([{ _type: "sectionHero", _key: "h1", heading: "Side by side", settings: {} } as unknown as PTBlock], true);
+    expect(html).toContain('data-hero-publish');
+    expect(html).toContain('data-hero-entry="e41"');
+    expect(html).toContain('data-status="Published"');
+    expect(html).toContain('data-page="/en/release-notes-december" data-state="purged"');
+    expect(html).toContain('<strong class="demo-count-n" data-hero-kept>9</strong>');
+    expect(html.match(/data-node="\d" data-on="true"/g)).toHaveLength(4);
+    noDeadControls(html);
+  });
+
+  test("the editorial board server HTML is in review and has no dead control", async () => {
+    const html = await draw([block("sectionCards", "editorial-board", "ed1", { heading: "For editors" })]);
+    expect(html).toContain('data-board-action="approve"');
+    expect(html).toContain('data-board-action="undo"');
+    expect(html).toContain('data-board-review-count>2</span>');
+    expect(html).toContain('data-board-published-count>1</span>');
+    expect(html).toContain('data-board-review-slot data-from="right" data-open="true"');
+    expect(html).toContain('data-board-published-slot data-from="left" data-open="false" aria-hidden="true"');
+    noDeadControls(html);
+  });
+
+  test("the agent server HTML is the finished contributor session and has no dead control", async () => {
+    const html = await draw([{ _type: "sectionCta", _key: "a1", heading: "Agents", text: "x", settings: { style: "night-terminal" } } as unknown as PTBlock]);
+    expect(html).toContain('data-agent-role="contributor"');
+    expect(html).toContain('data-agent-role="editor"');
+    expect(html).toContain('403 · contributors can’t publish');
+    expect(html).toContain('submit_entry_for_review');
+    expect(html).toContain('data-agent-reply="contributor" data-vis="true"');
+    noDeadControls(html);
+  });
+
+  test("the language server HTML selects English and has no dead tab", async () => {
+    const html = await draw([block("sectionCards", "language-panel", "l1", { heading: "Languages" })]);
+    expect(html).toContain('data-language-tab="0"');
+    expect(html).toContain('Release notes, December');
+    expect(html).toContain('Notes de version, décembre');
+    expect(html).toContain('hidden="until-found"');
+    noDeadControls(html);
+  });
+
+  test("the install server HTML keeps the command selectable and has no dead copy control", async () => {
+    const install = { _type: "sectionInstall", _key: "i1", heading: "Run Sill", commands: [{ label: "Run it locally", command: "docker compose --profile app up -d --build" }], settings: { style: "install-card" } } as unknown as PTBlock;
+    const html = await draw([install]);
+    expect(html).toContain('data-command-text>docker compose --profile app up -d --build</span>');
+    expect(html).toContain('data-copy-button');
+    noDeadControls(html);
+  });
+});

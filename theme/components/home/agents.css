@@ -76,7 +76,6 @@ html[data-theme="sill-site"] {
     text-transform: uppercase;
     color: rgb(185, 174, 230);
   }
-  .session .seg-thumb { --i: 0; }
   .session .seg-opt {
     display: inline-flex;
     align-items: center;
@@ -84,6 +83,7 @@ html[data-theme="sill-site"] {
     &.is-on { color: #1c1538; }
   }
   .session-body {
+    position: relative;
     padding: 18px 16px 8px;
     display: flex;
     flex-direction: column;
@@ -127,6 +127,15 @@ html[data-theme="sill-site"] {
   }
   .session-tool { color: #fff; font-weight: 500; }
   .session-args { color: rgb(143, 134, 184); }
+  .session-think-holder {
+    position: relative;
+    height: 0;
+    color: rgb(185, 174, 230);
+    font-size: 13px;
+  }
+  .session-replies { display: grid; }
+  .session-replies .session-reply { grid-area: 1 / 1; }
+  button.seg-opt.is-on { color: #1c1538; }
   .session-reply {
     margin: 0;
     padding-bottom: 6px;
