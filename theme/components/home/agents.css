@@ -47,8 +47,11 @@ html[data-theme="sill-site"] {
     text-decoration: underline rgba(185, 166, 255, 0.6);
     text-underline-offset: 4px;
     svg { color: #b9a6ff; }
-    &:hover { color: #fff; text-decoration-color: #fff; }
     &:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .agents-link:hover { color: #fff; text-decoration-color: #fff; }
   }
 
   .session {

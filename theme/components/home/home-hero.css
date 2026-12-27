@@ -58,6 +58,8 @@ html[data-theme="sill-site"] {
     background-size: 72px 72px;
     background-position: center -64px;
   }
-  .hh-devlink:hover { color: #fff; }
+  @media (hover: hover) and (pointer: fine) {
+    .hh-devlink:hover { color: #fff; }
+  }
   .hh-devlink:focus-visible, .hh .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 }
