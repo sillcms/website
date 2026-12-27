@@ -32,9 +32,9 @@ TOKEN = os.environ.get("SILL_TOKEN", "")
 LANG = os.environ.get("SILL_LANG", "en")
 
 REPO = "https://github.com/sillcms/sill"
-DOCS = REPO + "/tree/main/docs"
-GUIDES = REPO + "/blob/main/docs/guides"
-QUICK_START = REPO + "#quick-start"
+DOCS = "https://sill-docs-4am.pages.dev/"
+GUIDES = DOCS + "guides"
+QUICK_START = DOCS + "start-here/install-with-docker/"
 ROADMAP = REPO + "/issues?q=is%3Aissue+is%3Aopen+label%3Aepic"
 CONTRIBUTING = REPO + "/blob/main/CONTRIBUTING.md"
 SECURITY = REPO + "/security"
@@ -106,8 +106,8 @@ def main():
     call("PUT", f"/menus/footer/{LANG}", {"name": "Footer", "items": [
         heading("Product", [url("Home", "/"), url("Features", "/features/"), url("Live or static", "/live-or-static/"),
                             url("Sill and WordPress", "/sill-vs-wordpress/"), url("Roadmap", ROADMAP)]),
-        heading("Docs", [url("Quick start", QUICK_START), url("Connect agents over MCP", GUIDES + "/mcp.md"),
-                         url("Hosting", GUIDES + "/hosting.md")]),
+        heading("Docs", [url("Quick start", QUICK_START), url("Connect agents over MCP", GUIDES + "/mcp/"),
+                         url("Hosting", GUIDES + "/hosting/")]),
         heading("Project", [url("GitHub", REPO), url("Contributing", CONTRIBUTING), url("Security policy", SECURITY)]),
     ]})
     globals_list, _ = call("GET", "/globals")
