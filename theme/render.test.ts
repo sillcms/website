@@ -478,6 +478,13 @@ test("the page frame links the tab icon as external SVG and ICO files that exist
   expect(icons[1]?.href).toMatch(/\.svg(\?|$)/);
   expect(icons[1]?.rest).toContain('type="image/svg+xml"');
   expect(readFileSync(join(import.meta.dir, "Layout.astro"), "utf8")).toContain("<TabIcon />");
-  // An ICO file starts with 0, 0, 1, 0; a renamed PNG does not.
-  expect([...readFileSync(join(import.meta.dir, "icons/favicon.ico")).subarray(0, 4)]).toEqual([0, 0, 1, 0]);
+  // The ICO directory: type 1, then per image its size and where its data lies.
+  const ico = readFileSync(join(import.meta.dir, "icons/favicon.ico"));
+  expect([ico.readUInt16LE(0), ico.readUInt16LE(2), ico.readUInt16LE(4)]).toEqual([0, 1, 2]);
+  expect([ico[6], ico[7], ico[22], ico[23]]).toEqual([16, 16, 32, 32]);
+  for (const entry of [6, 22]) {
+    const size = ico.readUInt32LE(entry + 8);
+    expect(size).toBeGreaterThan(0);
+    expect(ico.readUInt32LE(entry + 12) + size).toBeLessThanOrEqual(ico.length);
+  }
 });

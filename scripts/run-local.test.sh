@@ -124,6 +124,34 @@ echo changed >"$icon"
 check "changed tab icon: remove" run --remove
 check "changed tab icon: kept by remove" grep -qxF changed "$icon"
 
+# an icon that is a link, even to the same bytes, belongs to somebody else
+fresh
+check "linked tab icon: install" run
+cp "$here/../theme/icons/favicon.ico" "$work/linked.ico"
+rm "$icon" && ln -s "$work/linked.ico" "$icon"
+newer="$work/newer"; mkdir -p "$newer" && cp -R "$here/../scripts" "$here/../theme" "$newer/"
+echo newer >"$newer/theme/icons/favicon.ico"
+check "linked tab icon: refresh" "$newer/scripts/run-local.sh" "$work/sill"
+check "linked tab icon: its target kept by refresh" cmp -s "$here/../theme/icons/favicon.ico" "$work/linked.ico"
+fresh
+check "linked tab icon: install again" run
+rm "$icon" && ln -s "$work/linked.ico" "$icon"
+check "linked tab icon: remove" run --remove
+check "linked tab icon: link kept by remove" test -L "$icon"
+
+# a newer theme icon replaces the copy this script made
+fresh
+check "newer tab icon: install" run
+check "newer tab icon: refresh" "$newer/scripts/run-local.sh" "$work/sill"
+check "newer tab icon: copied" grep -qxF newer "$icon"
+
+# an icon that appears while the theme is being copied is kept
+fresh
+mkdir -p "$work/slow"
+printf '#!/bin/sh\nmkdir -p "%s" && echo own >"%s"\nexec "%s" "$@"\n' "$(dirname "$icon")" "$icon" "$(command -v rsync)" >"$work/slow/rsync"; chmod +x "$work/slow/rsync"
+PATH="$work/slow:$PATH" run >/dev/null 2>&1 && ok "late tab icon: install" || bad "late tab icon: install"
+check "late tab icon: kept" grep -qxF own "$icon"
+
 # forced copy failure: index.ts byte-identical, no half-made folder
 fresh
 mkdir -p "$work/bin"
