@@ -15,7 +15,7 @@ Sill is in early access. This repository holds the site's theme and its pages, a
 | `theme/design.css` | The design's own variables and shared pieces (buttons, badges, demo widgets, bento tiles, scroll reveal) |
 | `theme/sections.css` | The look of Sill's own section renderer, for any section no design piece draws (FAQ, quote, logos and the rest) |
 | `theme/tokens.ts` | Colour tokens; `tokens.test.ts` holds every text pair to WCAG AA |
-| `theme/icons/`, `theme/TabIcon.astro` | The browser tab icon, the "s" of the Sill mark, as SVG and ICO; `run-local.sh` also puts the ICO at `/favicon.ico` |
+| `theme/icons/`, `theme/TabIcon.astro` | The browser tab icon, the "s" of the Sill mark, as SVG and ICO |
 | `theme/fonts/` | Schibsted Grotesk and Fragment Mono, self-hosted (SIL Open Font License) |
 | `scripts/run-local.sh` | Mounts the theme into a Sill checkout |
 | `scripts/seed-local.py` | Fills a local Sill with a test page, placeholder home sections, menus and the footer text |
@@ -45,11 +45,10 @@ You need a Sill checkout and what Sill itself needs to run (see its README).
 
    Sill registers themes statically in `web/src/themes/index.ts`; a theme from another repository cannot be loaded
    by configuration yet. So the script copies `theme/` to `web/src/themes/sill-site/` in the checkout and adds the
-   theme to `index.ts` there. It also copies the tab icon to `web/public/favicon.ico`, unless that file is already
-   there. These changes are for local use only; do not commit them to Sill. The script is safe to
+   theme to `index.ts` there. Both changes are for local use only; do not commit them to Sill. The script is safe to
    run again: it refreshes the copy after each edit here and adds the registration only once. It marks the folder
    it creates with a `.sill-site-mount` file and refuses to touch a `sill-site/` folder (or link) without it.
-   `scripts/run-local.sh ../sill --remove` takes them out again, except an icon that was changed since.
+   `scripts/run-local.sh ../sill --remove` takes both out again.
 
 2. Start Sill with the theme active, for example with Sill's isolated stack:
 

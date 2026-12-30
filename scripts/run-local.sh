@@ -36,13 +36,6 @@ index="$sill/web/src/themes/index.ts"
 target="$sill/web/src/themes/$key"
 
 marker=".sill-site-mount"
-# Some clients ask for /favicon.ico without a link, so the icon also lies in Sill's public folder.
-icon="$here/theme/icons/favicon.ico"
-public_icon="$sill/web/public/favicon.ico"
-# Whether the public icon is the unchanged copy an earlier run made.
-icon_is_ours() {
-  [[ ! -L "$public_icon" ]] && grep -qxF favicon "$target/$marker" 2>/dev/null && cmp -s "$target/icons/favicon.ico" "$public_icon"
-}
 
 [[ -f "$index" ]] || { echo "not a Sill checkout (no web/src/themes/index.ts): $sill" >&2; exit 1; }
 
@@ -89,8 +82,6 @@ if [[ "$mode" == "--remove" ]]; then
       { print }
     ')" && mv "$tmp" "$index" || { echo "could not rewrite $index; nothing was removed" >&2; exit 1; }
   fi
-  # Only the copy this script made, and only while nobody changed it.
-  if icon_is_ours; then rm -f "$public_icon"; fi
   rm -rf "$target"
   echo "removed $key from $sill"
   exit 0
@@ -130,13 +121,9 @@ fi
 
 # 3. Copy the theme and write the marker (a copy, not a link: Vite resolves a
 #    link to its real path, and the theme's ../../lib imports only resolve
-#    inside the checkout). The marker lists what this script added.
+#    inside the checkout). The marker lists the lines this script added.
 created=0
 [[ -d "$target" ]] || created=1
-# An icon somebody else put there, or changed, is left alone.
-own_icon="" old_icon=""
-if [[ ! -e "$public_icon" && ! -L "$public_icon" ]]; then own_icon=new
-elif icon_is_ours; then own_icon=refresh old_icon="$(cksum <"$public_icon")"; fi
 names="$( { printf '%s\n' "$recorded"
   (( need_import )) && echo import
   (( need_const )) && echo const
@@ -154,25 +141,6 @@ fi
 # 4. Only now publish the registration.
 if [[ -n "$tmp" ]]; then
   mv "$tmp" "$index" || { rm -f "$tmp"; echo "could not update $index" >&2; exit 1; }
-fi
-
-# 5. Put the icon in place in one step, then record it. Checked again here,
-#    because somebody may have put an icon there meanwhile; ln never replaces one.
-if [[ -n "$own_icon" ]]; then
-  mkdir -p "$(dirname "$public_icon")"
-  tmp_icon="$(mktemp "$public_icon.XXXXXX")"
-  trap 'rm -f "$tmp_icon"' EXIT
-  cp "$icon" "$tmp_icon"
-  chmod 644 "$tmp_icon"
-  placed=0
-  if [[ "$own_icon" == new ]]; then
-    if ln "$tmp_icon" "$public_icon" 2>/dev/null; then placed=1
-    elif [[ ! -e "$public_icon" && ! -L "$public_icon" ]]; then echo "could not write $public_icon" >&2; exit 1; fi
-  elif [[ ! -L "$public_icon" && "$(cksum <"$public_icon")" == "$old_icon" ]]; then
-    mv "$tmp_icon" "$public_icon"
-    placed=1
-  fi
-  if (( placed )); then echo favicon >>"$target/$marker"; else echo "kept the icon that is already at $public_icon" >&2; fi
 fi
 
 echo "theme $key is in $target and registered in web/src/themes/index.ts"
