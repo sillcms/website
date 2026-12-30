@@ -101,6 +101,29 @@ check "partial marker: remove" run --remove
 [[ "$(count 'import * as sillSiteTheme from "./sill-site";')" == 1 ]] && ok "remove keeps unrecorded line" || bad "remove keeps unrecorded line"
 [[ "$(count '  "sill-site": sillSite,')" == 0 ]] && ok "remove drops recorded line" || bad "remove drops recorded line"
 
+# /favicon.ico: some clients ask for it without a link, so it lies in Sill's public folder
+fresh
+icon="$work/sill/web/public/favicon.ico"
+check "tab icon: install" run
+check "tab icon: in the public folder" cmp -s "$here/../theme/icons/favicon.ico" "$icon"
+check "tab icon: install again" run
+check "tab icon: remove" run --remove
+check "tab icon: gone after remove" test ! -e "$icon"
+
+fresh
+mkdir -p "$work/sill/web/public"
+echo own >"$icon"
+check "own tab icon: install" run
+check "own tab icon: kept by install" grep -qxF own "$icon"
+check "own tab icon: remove" run --remove
+check "own tab icon: kept by remove" grep -qxF own "$icon"
+
+fresh
+check "changed tab icon: install" run
+echo changed >"$icon"
+check "changed tab icon: remove" run --remove
+check "changed tab icon: kept by remove" grep -qxF changed "$icon"
+
 # forced copy failure: index.ts byte-identical, no half-made folder
 fresh
 mkdir -p "$work/bin"

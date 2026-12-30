@@ -36,6 +36,9 @@ index="$sill/web/src/themes/index.ts"
 target="$sill/web/src/themes/$key"
 
 marker=".sill-site-mount"
+# Some clients ask for /favicon.ico without a link, so the icon also lies in Sill's public folder.
+icon="$here/theme/icons/favicon.ico"
+public_icon="$sill/web/public/favicon.ico"
 
 [[ -f "$index" ]] || { echo "not a Sill checkout (no web/src/themes/index.ts): $sill" >&2; exit 1; }
 
@@ -82,6 +85,10 @@ if [[ "$mode" == "--remove" ]]; then
       { print }
     ')" && mv "$tmp" "$index" || { echo "could not rewrite $index; nothing was removed" >&2; exit 1; }
   fi
+  # Only the copy this script made, and only while nobody changed it.
+  if grep -qxF favicon "$target/$marker" && cmp -s "$target/icons/favicon.ico" "$public_icon"; then
+    rm -f "$public_icon"
+  fi
   rm -rf "$target"
   echo "removed $key from $sill"
   exit 0
@@ -121,16 +128,20 @@ fi
 
 # 3. Copy the theme and write the marker (a copy, not a link: Vite resolves a
 #    link to its real path, and the theme's ../../lib imports only resolve
-#    inside the checkout). The marker lists the lines this script added.
+#    inside the checkout). The marker lists what this script added.
 created=0
 [[ -d "$target" ]] || created=1
+# An icon somebody else put there, or changed, is left alone.
+own_icon=0
+if [[ ! -e "$public_icon" && ! -L "$public_icon" ]]; then own_icon=1
+elif grep -qxF favicon <<<"$recorded" && cmp -s "$target/icons/favicon.ico" "$public_icon"; then own_icon=1; fi
 names="$( { printf '%s\n' "$recorded"
   (( need_import )) && echo import
   (( need_const )) && echo const
   (( need_entry )) && echo entry
   true; } | grep -xE 'import|const|entry' | sort -u || true)"
 if ! { mkdir -p "$target" &&
-       printf '%s\n' "$names" >"$target/$marker" &&
+       { printf '%s\n' "$names"; if (( own_icon )); then echo favicon; fi; } >"$target/$marker" &&
        rsync -a --checksum --delete --exclude README.md --exclude "$marker" "$here/theme/" "$target/"; }; then
   [[ -n "$tmp" ]] && rm -f "$tmp"
   (( created )) && rm -rf "$target"
@@ -141,6 +152,10 @@ fi
 # 4. Only now publish the registration.
 if [[ -n "$tmp" ]]; then
   mv "$tmp" "$index" || { rm -f "$tmp"; echo "could not update $index" >&2; exit 1; }
+fi
+
+if (( own_icon )); then
+  mkdir -p "$(dirname "$public_icon")" && cp "$icon" "$public_icon"
 fi
 
 echo "theme $key is in $target and registered in web/src/themes/index.ts"

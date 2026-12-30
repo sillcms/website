@@ -465,3 +465,19 @@ describe("home demos are progressive enhancements", () => {
     noDeadControls(html);
   });
 });
+
+test("the page frame links the tab icon as external SVG and ICO files that exist", async () => {
+  if (!vite) throw new Error("the dev server did not start");
+  const loaded = await vite.ssrLoadModule("/src/themes/sill-site/TabIcon.astro");
+  if (typeof loaded.default !== "function") throw new Error("TabIcon.astro has no default component");
+  const html = await container.renderToString(loaded.default);
+  const icons = [...html.matchAll(/<link rel="icon" href="([^"]+)"([^>]*)>/g)].map((m) => ({ href: m[1] ?? "", rest: m[2] ?? "" }));
+  expect(icons).toHaveLength(2);
+  expect(icons[0]?.href).toMatch(/\.ico(\?|$)/);
+  expect(icons[0]?.rest).toContain('sizes="32x32"');
+  expect(icons[1]?.href).toMatch(/\.svg(\?|$)/);
+  expect(icons[1]?.rest).toContain('type="image/svg+xml"');
+  expect(readFileSync(join(import.meta.dir, "Layout.astro"), "utf8")).toContain("<TabIcon />");
+  // An ICO file starts with 0, 0, 1, 0; a renamed PNG does not.
+  expect([...readFileSync(join(import.meta.dir, "icons/favicon.ico")).subarray(0, 4)]).toEqual([0, 0, 1, 0]);
+});
