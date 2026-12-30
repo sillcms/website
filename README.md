@@ -15,6 +15,7 @@ Sill is in early access. This repository holds the site's theme and its pages, a
 | `theme/design.css` | The design's own variables and shared pieces (buttons, badges, demo widgets, bento tiles, scroll reveal) |
 | `theme/sections.css` | The look of Sill's own section renderer, for any section no design piece draws (FAQ, quote, logos and the rest) |
 | `theme/tokens.ts` | Colour tokens; `tokens.test.ts` holds every text pair to WCAG AA |
+| `theme/icons/`, `theme/TabIcon.astro` | The browser tab icon, the "s" of the Sill mark, as SVG and ICO |
 | `theme/fonts/` | Schibsted Grotesk and Fragment Mono, self-hosted (SIL Open Font License) |
 | `scripts/run-local.sh` | Mounts the theme into a Sill checkout |
 | `scripts/seed-local.py` | Fills a local Sill with a test page, placeholder home sections, menus and the footer text |

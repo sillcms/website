@@ -465,3 +465,27 @@ describe("home demos are progressive enhancements", () => {
     noDeadControls(html);
   });
 });
+
+test("the page frame links the tab icon as external SVG and ICO files that exist", async () => {
+  if (!vite) throw new Error("the dev server did not start");
+  const loaded = await vite.ssrLoadModule("/src/themes/sill-site/TabIcon.astro");
+  if (typeof loaded.default !== "function") throw new Error("TabIcon.astro has no default component");
+  const html = await container.renderToString(loaded.default);
+  const icons = [...html.matchAll(/<link rel="icon" href="([^"]+)"([^>]*)>/g)].map((m) => ({ href: m[1] ?? "", rest: m[2] ?? "" }));
+  expect(icons).toHaveLength(2);
+  expect(icons[0]?.href).toMatch(/\.ico(\?|$)/);
+  expect(icons[0]?.rest).toContain('sizes="32x32"');
+  expect(icons[1]?.href).toMatch(/\.svg(\?|$)/);
+  expect(icons[1]?.rest).toContain('type="image/svg+xml"');
+  expect(readFileSync(join(import.meta.dir, "Layout.astro"), "utf8")).toContain("<TabIcon />");
+  // The ICO directory: type 1, then per image its size and where its data lies.
+  const ico = readFileSync(join(import.meta.dir, "icons/favicon.ico"));
+  expect([ico.readUInt16LE(0), ico.readUInt16LE(2), ico.readUInt16LE(4)]).toEqual([0, 1, 2]);
+  expect([ico[6], ico[7], ico[22], ico[23]]).toEqual([16, 16, 32, 32]);
+  for (const entry of [6, 22]) {
+    const size = ico.readUInt32LE(entry + 8);
+    expect(size).toBeGreaterThan(0);
+    expect(ico.readUInt32LE(entry + 12)).toBeGreaterThanOrEqual(6 + 2 * 16);
+    expect(ico.readUInt32LE(entry + 12) + size).toBeLessThanOrEqual(ico.length);
+  }
+});
