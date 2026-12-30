@@ -152,6 +152,22 @@ printf '#!/bin/sh\nmkdir -p "%s" && echo own >"%s"\nexec "%s" "$@"\n' "$(dirname
 PATH="$work/slow:$PATH" run >/dev/null 2>&1 && ok "late tab icon: install" || bad "late tab icon: install"
 check "late tab icon: kept" grep -qxF own "$icon"
 
+# the same bytes from somebody else are still somebody else's
+fresh
+printf '#!/bin/sh\nmkdir -p "%s" && cp "%s" "%s"\nexec "%s" "$@"\n' "$(dirname "$icon")" "$here/../theme/icons/favicon.ico" "$icon" "$(command -v rsync)" >"$work/slow/rsync"
+PATH="$work/slow:$PATH" run >/dev/null 2>&1 && ok "late same tab icon: install" || bad "late same tab icon: install"
+check "late same tab icon: remove" run --remove
+check "late same tab icon: kept by remove" test -f "$icon"
+
+# an icon that cannot be written is an error, not a kept icon
+fresh
+mkdir -p "$work/sill/web/public" && chmod 555 "$work/sill/web/public"
+if run >/dev/null 2>&1; then bad "unwritable public folder: fails"; else ok "unwritable public folder: fails"; fi
+chmod 755 "$work/sill/web/public"
+check "unwritable public folder: nothing left there" test -z "$(ls -A "$work/sill/web/public")"
+check "unwritable public folder: next install" run
+check "unwritable public folder: icon there" cmp -s "$here/../theme/icons/favicon.ico" "$icon"
+
 # forced copy failure: index.ts byte-identical, no half-made folder
 fresh
 mkdir -p "$work/bin"

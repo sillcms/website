@@ -143,7 +143,7 @@ names="$( { printf '%s\n' "$recorded"
   (( need_entry )) && echo entry
   true; } | grep -xE 'import|const|entry' | sort -u || true)"
 if ! { mkdir -p "$target" &&
-       { printf '%s\n' "$names"; if [[ -n "$own_icon" ]]; then echo favicon; fi; } >"$target/$marker" &&
+       printf '%s\n' "$names" >"$target/$marker" &&
        rsync -a --checksum --delete --exclude README.md --exclude "$marker" "$here/theme/" "$target/"; }; then
   [[ -n "$tmp" ]] && rm -f "$tmp"
   (( created )) && rm -rf "$target"
@@ -156,13 +156,23 @@ if [[ -n "$tmp" ]]; then
   mv "$tmp" "$index" || { rm -f "$tmp"; echo "could not update $index" >&2; exit 1; }
 fi
 
-# Checked again here, because somebody may have put an icon there meanwhile;
-# noclobber creates the file only if there is none.
-mkdir -p "$(dirname "$public_icon")"
-if [[ "$own_icon" == new ]]; then
-  (set -o noclobber; cat "$icon" >"$public_icon") 2>/dev/null || echo "kept the icon that is already at $public_icon" >&2
-elif [[ "$own_icon" == refresh && ! -L "$public_icon" && "$(cksum <"$public_icon")" == "$old_icon" ]]; then
-  cp "$icon" "$public_icon"
+# 5. Put the icon in place in one step, then record it. Checked again here,
+#    because somebody may have put an icon there meanwhile; ln never replaces one.
+if [[ -n "$own_icon" ]]; then
+  mkdir -p "$(dirname "$public_icon")"
+  tmp_icon="$(mktemp "$public_icon.XXXXXX")"
+  trap 'rm -f "$tmp_icon"' EXIT
+  cp "$icon" "$tmp_icon"
+  chmod 644 "$tmp_icon"
+  placed=0
+  if [[ "$own_icon" == new ]]; then
+    if ln "$tmp_icon" "$public_icon" 2>/dev/null; then placed=1
+    elif [[ ! -e "$public_icon" && ! -L "$public_icon" ]]; then echo "could not write $public_icon" >&2; exit 1; fi
+  elif [[ ! -L "$public_icon" && "$(cksum <"$public_icon")" == "$old_icon" ]]; then
+    mv "$tmp_icon" "$public_icon"
+    placed=1
+  fi
+  if (( placed )); then echo favicon >>"$target/$marker"; else echo "kept the icon that is already at $public_icon" >&2; fi
 fi
 
 echo "theme $key is in $target and registered in web/src/themes/index.ts"

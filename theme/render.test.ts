@@ -485,6 +485,7 @@ test("the page frame links the tab icon as external SVG and ICO files that exist
   for (const entry of [6, 22]) {
     const size = ico.readUInt32LE(entry + 8);
     expect(size).toBeGreaterThan(0);
+    expect(ico.readUInt32LE(entry + 12)).toBeGreaterThanOrEqual(6 + 2 * 16);
     expect(ico.readUInt32LE(entry + 12) + size).toBeLessThanOrEqual(ico.length);
   }
 });
