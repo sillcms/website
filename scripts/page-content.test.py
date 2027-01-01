@@ -99,7 +99,7 @@ if visual_cards:
     for phrase in ("Visual", "column text", "FAQ answers", "600 px", "form"):
         check("visual editing", phrase in visual, f"visual-editing card missing {phrase!r}: {visual!r}")
 
-intro = features["body"][9].get("intro", "")
+intro = next((block.get("intro", "") for block in features["body"] if block.get("_type") == "sectionComparison"), "")
 check("plugin qualification", "able to run in the application request path" in intro, f"features comparison intro says {intro!r}")
 generic = comparison_row(features, "Between visitor and database")["cells"][2].get("text", "")
 check("plugin qualification", "when the application handles the request" in generic and "on each request" not in generic,
@@ -127,7 +127,7 @@ def section(entry, anchor):
 
 for entry, anchors in (
     (home, ("ai", "editors", "languages", "live-or-static", "wordpress")),
-    (features, ("g-write", "g-seo", "g-deliver", "g-users", "g-dev", "f-next")),
+    (features, ("g-write", "g-seo", "g-deliver", "g-users", "g-dev", "g-monitor", "f-next")),
     (live_or_static, ("los-switch",)),
     (wordpress, ("wp-fit",)),
 ):

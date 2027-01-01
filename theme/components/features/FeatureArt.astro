@@ -109,6 +109,15 @@ const label = `${title} in the Sill admin`;
 {title === "Sessions you can see" && (
   <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-23">Firefox · Leipzig</span><span class="fa-25"></span><span class="fa-26">This device</span></div><div class="fa-17"><span class="fa-23">Safari · iPhone</span><span class="fa-25"></span><span class="fa-118">Sign out</span></div><div class="fa-17"><span class="fa-33">Login history</span><span class="fa-25"></span><span class="fa-35">12 this month</span></div></div></div>
 )}
+{title === "Logs where you want them" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-23">Splunk</span><span class="fa-25"></span><span class="fa-35">by collector</span></div><div class="fa-17"><span class="fa-23">groundcover</span><span class="fa-25"></span><span class="fa-35">direct</span></div><div class="fa-17"><span class="fa-23">Grafana Cloud</span><span class="fa-25"></span><span class="fa-35">direct</span></div><div class="fa-17"><span class="fa-23">Better Stack</span><span class="fa-25"></span><span class="fa-35">direct</span></div></div></div>
+)}
+{title === "Dashboard and alerts" && (
+  <div class="fart" role="img" aria-label="Dashboard and alerts in Grafana"><div class="fa-16"><div class="fa-17"><span class="fa-33">API response time</span><span class="fa-25"></span><span class="fa-108">48 ms</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Cache hits</span><span class="fa-25"></span><span class="fa-35">95 %</span></div><div class="fa-17"><span class="fa-85" aria-hidden="true"></span><span class="fa-23">Alert · a publish run failed</span></div></div></div>
+)}
+{title === "Know that it arrives" && (
+  <div class="fart" role="img" aria-label={label}><div class="fa-16"><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Logs</span><span class="fa-25"></span><span class="fa-37">Accepted</span></div><div class="fa-17"><span class="fa-32" aria-hidden="true"></span><span class="fa-23">Metrics</span><span class="fa-25"></span><span class="fa-37">Accepted</span></div><div class="fa-17"><span class="fa-33">Test log from Sill</span><span class="fa-25"></span><span class="fa-38">Send</span></div></div></div>
+)}
 {title === "MCP server" && (
   <div class="fart" role="img" aria-label={label}><pre class="fa-98">tools
   search_entries
